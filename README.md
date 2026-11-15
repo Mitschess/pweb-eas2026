@@ -20,6 +20,14 @@ http://localhost/gki. Pastikan `mod_rewrite` aktif agar `.htaccess` bekerja.
 
 Butuh PHP 8.0 atau lebih baru.
 
+**Opsi C, Vercel:**
+cukup hubungkan repo ini ke project Vercel. `vercel.json` memakai runtime komunitas
+[`vercel-php`](https://github.com/vercel-community/php). Semua URL halaman diarahkan ke
+`api/index.php`, yang meneruskannya ke halaman PHP di folder utama. Folder `assets/`
+dilayani sebagai file statis.
+Catatan: di Vercel, sistem berkas hanya bisa dibaca, jadi pesan formulir tidak tersimpan
+ke `storage/pesan.csv`. Isi `whatsapp` atau `email` di `inc/data.php` agar pesan tetap diteruskan.
+
 ## Struktur
 
 | Lokasi | Isi |
