@@ -1,0 +1,31 @@
+<?php
+/**
+ * Router untuk server bawaan PHP (hanya untuk uji coba lokal):
+ *   php -S localhost:8080 router.php
+ * Di Apache/XAMPP/hosting, aturan yang sama ada di .htaccess.
+ */
+$path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+
+if (preg_match('#^/(inc|storage|router\.php)(/|$)#i', $path)) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
+$file = realpath(__DIR__ . $path);
+$inside = $file !== false && str_starts_with($file, __DIR__);
+
+// berkas statis & skrip .php yang ada: layani langsung
+if ($inside && is_file($file)) return false;
+if ($path === '/' || $path === '') return false; // index.php
+
+// URL rapi: /tentang -> tentang.php
+$slug = trim($path, '/');
+if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.php")) {
+    $_SERVER['SCRIPT_NAME'] = "/$slug.php";
+    require __DIR__ . "/$slug.php";
+    return true;
+}
+
+$_SERVER['SCRIPT_NAME'] = '/404.php';
+require __DIR__ . '/404.php';
+return true;
