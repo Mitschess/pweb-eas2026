@@ -1,0 +1,6 @@
+# Pesan dari formulir kontak (data pribadi pengunjung)
+storage/*.csv
+
+# Sistem
+.DS_Store
+Thumbs.db
