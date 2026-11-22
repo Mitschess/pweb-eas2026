@@ -96,29 +96,8 @@ function icon_cross(string $class = ''): string
     return '<svg class="' . e($class) . '" viewBox="0 0 100 100" aria-hidden="true"><path d="' . CROSS_PATH . '" fill="currentColor"/></svg>';
 }
 
-/* ------------------------------------------------------------------ */
-/* CSRF untuk formulir (pola "double submit cookie")                    */
-/* Token disimpan di cookie & di kolom tersembunyi, lalu dicocokkan.    */
-/* Tidak butuh sesi server, jadi aman juga di Vercel (serverless).      */
-/* ------------------------------------------------------------------ */
-const CSRF_COOKIE = 'gki_csrf';
-
-function csrf_token(): string
+function is_https(): bool
 {
-    static $token = null;
-    if ($token !== null) return $token;
-    $token = $_COOKIE[CSRF_COOKIE] ?? '';
-    if (!is_string($token) || !preg_match('/^[a-f0-9]{32}$/', $token)) {
-        $token = bin2hex(random_bytes(16));
-        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
-            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-        setcookie(CSRF_COOKIE, $token, ['path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => $https]);
-    }
-    return $token;
-}
-
-function csrf_check(?string $token): bool
-{
-    $cookie = $_COOKIE[CSRF_COOKIE] ?? '';
-    return is_string($token) && is_string($cookie) && $cookie !== '' && hash_equals($cookie, $token);
+    return (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
+        || ($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "") === "https";
 }

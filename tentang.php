@@ -1,14 +1,37 @@
 <?php
 require __DIR__ . '/inc/layout.php';
-page_start('Tentang Kami · GKI Kemang Pratama');
+page_start('Tentang Kami · GKI Kemang Pratama', 'Visi, misi, sejarah, dan Majelis Jemaat GKI Kemang Pratama, Bekasi.');
 
-page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutuan doa kecil di Bekasi, menjadi jemaat yang terus bertumbuh.', $photos['window']);
+$anchors = ['#visi' => 'Visi', '#misi' => 'Misi', '#sejarah' => 'Sejarah', '#majelis' => 'Majelis Jemaat'];
+
+page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutuan doa kecil di Bekasi, menjadi jemaat yang terus bertumbuh.', $photos['window'], anchor_nav($anchors));
 ?>
 
-<section class="wrap sec">
-  <div class="story">
+<!-- Visi -->
+<section class="wrap sec visi" id="visi">
+  <?= kicker('Visi') ?>
+  <p class="visi__text reveal"><?= e($visi) ?></p>
+</section>
+
+<!-- Misi -->
+<section class="wrap sec-b" id="misi">
+  <?= kicker('Misi') ?>
+  <div class="tenets">
+    <?php foreach ($misi as $i => $t): ?>
+      <div class="tenets__item reveal" style="--d:<?= $i * 0.1 ?>s">
+        <p class="label mute tnum"><?= str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) ?></p>
+        <p class="tenets__title mt-4"><?= e($t['title']) ?><span class="red">.</span></p>
+        <p class="tenets__body"><?= e($t['body']) ?></p>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+
+<!-- Sejarah -->
+<section class="bg-paper2" id="sejarah">
+  <div class="wrap sec story">
     <div>
-      <?= kicker('Kisah') ?>
+      <?= kicker('Sejarah') ?>
       <?= lines(['Bermula dari', '<i class="red">obrolan para ibu.</i>'], 'h-md mt-8') ?>
     </div>
     <div class="story__text reveal">
@@ -19,22 +42,19 @@ page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutu
   </div>
 </section>
 
-<?php history_scroller(); ?>
+<?php timeline(); ?>
 
-<section class="wrap sec">
-  <?= kicker('Yang kami pegang') ?>
-  <div class="tenets">
-    <?php foreach ($tenets as $i => $t): ?>
-      <div class="tenets__item reveal" style="--d:<?= $i * 0.1 ?>s">
-        <p class="tenets__title"><?= e($t['title']) ?><span class="red">.</span></p>
-        <p class="tenets__body"><?= e($t['body']) ?></p>
+<!-- Majelis Jemaat -->
+<section class="wrap sec" id="majelis">
+  <?= kicker('Majelis Jemaat') ?>
+  <?= lines(['Melayani', '<i>bersama jemaat.</i>'], 'h-md mt-8') ?>
+  <div class="majelis">
+    <?php foreach ($majelis as $i => $m): ?>
+      <div class="majelis__item reveal" style="--d:<?= $i * 0.1 ?>s">
+        <p class="label red"><?= e($m['role']) ?></p>
+        <p class="majelis__name<?= $m['name'] === '' ? ' is-empty' : '' ?>"><?= $m['name'] !== '' ? e($m['name']) : 'Nama menyusul' ?></p>
       </div>
     <?php endforeach; ?>
-  </div>
-
-  <div class="pastor">
-    <?= kicker('Pendeta jemaat') ?>
-    <p class="pastor__name"><?= e($church['pastor']) ?></p>
   </div>
 </section>
 

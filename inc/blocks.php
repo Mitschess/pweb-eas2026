@@ -54,9 +54,20 @@ function arrow_link(string $href, string $text, string $class = ''): string
     return '<a href="' . e($href) . '" class="arrow-link label ' . $class . '">' . e($text) . ' ' . icon_arrow() . '</a>';
 }
 
-function pill(string $href, string $text, string $variant = 'ink'): string
+function pill(string $href, string $text, string $variant = 'ink', bool $external = false): string
 {
-    return '<span class="magnetic"><a href="' . e($href) . '" class="pill pill--' . $variant . ' label">' . e($text) . ' ' . icon_arrow() . '</a></span>';
+    $ext = $external ? ' target="_blank" rel="noreferrer"' : '';
+    return '<a href="' . e($href) . '" class="pill pill--' . $variant . ' label"' . $ext . '>' . e($text) . ' ' . ($external ? icon_arrow_up() : icon_arrow()) . '</a>';
+}
+
+/** Tautan lompat ke bagian di halaman yang sama, mis. Visi · Misi · Sejarah */
+function anchor_nav(array $items, string $class = ''): string
+{
+    $h = '<nav class="anchors label ' . $class . '" aria-label="Bagian halaman">';
+    foreach ($items as $href => $text) {
+        $h .= '<a href="' . e($href) . '">' . e($text) . '</a>';
+    }
+    return $h . '</nav>';
 }
 
 /** Foto: terbuka seperti tirai + parallax */
@@ -77,7 +88,8 @@ function photo(string $src, string $alt = '', string $class = '', array $o = [])
 /* ================================================================== */
 /* Header halaman dalam                                                */
 /* ================================================================== */
-function page_head(string $kicker, array $title, string $lede = '', string $photo = ''): void
+/** $extra: HTML tepercaya di bawah judul, mis. anchor_nav() atau tombol */
+function page_head(string $kicker, array $title, string $lede = '', string $photo = '', string $extra = ''): void
 {
     ?>
     <header class="page-head wrap">
@@ -86,6 +98,7 @@ function page_head(string $kicker, array $title, string $lede = '', string $phot
         <?= lines($title, 't-display', 'h1', false) ?>
         <?php if ($lede): ?><p class="page-head__lede reveal" style="--d:.4s"><?= e($lede) ?></p><?php endif; ?>
       </div>
+      <?php if ($extra): ?><div class="page-head__extra reveal" style="--d:.5s"><?= $extra ?></div><?php endif; ?>
       <?php if ($photo): ?><?= photo($photo, '', 'page-head__photo', ['eager' => true]) ?><?php endif; ?>
     </header>
     <?php
@@ -128,71 +141,83 @@ function categorical_table(): void
 }
 
 /* ================================================================== */
-/* Sejarah: scroll horizontal (desktop) / daftar (mobile)              */
+/* Sejarah: garis waktu (statis, tanpa scroll horizontal)              */
 /* ================================================================== */
-function history_scroller(): void
+function timeline(): void
 {
     global $timeline;
     ?>
-    <div class="history on-dark" data-nav-dark data-history>
-      <div class="history__sticky">
-        <div class="history__track" data-track>
-          <div class="history__intro">
-            <?= kicker('Perjalanan', true) ?>
-            <p class="history__title">Penyertaan-Nya <i class="red2">nyata.</i></p>
-          </div>
-          <?php foreach ($timeline as $i => $t): ?>
-            <article class="history__item">
-              <p class="history__year<?= $i % 2 ? ' outline-text outline-light' : '' ?>"><?= e($t['year']) ?></p>
-              <div class="history__body">
-                <?php if (!empty($t['photo'])): ?><?= photo($t['photo'], $t['title'], 'history__photo', ['archive' => $t['archive'] ?? false, 'parallax' => 0]) ?><?php endif; ?>
-                <h3><?= e($t['title']) ?></h3>
-              </div>
-            </article>
-          <?php endforeach; ?>
-          <div class="history__item history__item--now">
-            <p class="history__year red2"><i>Kini</i></p>
-            <h3 class="history__body">Masih terus bertumbuh, bersama Anda.</h3>
-          </div>
-          <div class="history__spacer"></div>
+    <section class="history on-dark" data-nav-dark>
+      <div class="wrap history__inner">
+        <div class="history__head">
+          <?= kicker('Perjalanan', true) ?>
+          <p class="history__title"><span class="nowrap">Penyertaan-Nya</span> <i class="red2">nyata.</i></p>
         </div>
-        <div class="history__bar"><div data-bar></div></div>
+        <ol class="history__list">
+          <?php foreach ($timeline as $i => $t): ?>
+            <li class="history__row reveal" style="--d:<?= $i * 0.05 ?>s">
+              <p class="history__year tnum<?= $i % 2 ? ' outline-text outline-light' : '' ?>"><?= e($t['year']) ?></p>
+              <h3 class="history__text"><?= e($t['title']) ?></h3>
+              <?php if (!empty($t['photo'])): ?>
+                <div class="history__thumb"><img src="<?= e($t['photo']) ?>" alt="<?= e($t['title']) ?>" loading="lazy" class="<?= !empty($t['archive']) ? 'is-archive' : 'is-warm' ?>"></div>
+              <?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+          <li class="history__row history__row--now reveal">
+            <p class="history__year red2"><i>Kini</i></p>
+            <h3 class="history__text">Masih terus bertumbuh, bersama Anda.</h3>
+          </li>
+        </ol>
       </div>
-    </div>
-
-    <section class="history-m on-dark" data-nav-dark>
-      <?= kicker('Perjalanan', true) ?>
-      <p class="history-m__title">Penyertaan-Nya <i class="red2">nyata.</i></p>
-      <ol>
-        <?php foreach ($timeline as $t): ?>
-          <li><p class="history-m__year"><?= e($t['year']) ?></p><h3><?= e($t['title']) ?></h3></li>
-        <?php endforeach; ?>
-      </ol>
     </section>
     <?php
 }
 
 /* ================================================================== */
-/* Indeks pelayanan dengan foto yang mengikuti kursor                  */
+/* Persekutuan: daftar komisi (beranda)                                */
 /* ================================================================== */
-function ministry_index(array $items, bool $withGroups = false, string $filter = 'Semua'): void
+function komisi_index(): void
 {
-    $n = 0;
+    global $persekutuan;
     ?>
-    <div class="mindex" data-mindex>
-      <ul class="mindex__list">
-        <?php foreach ($items as $m): $show = $filter === 'Semua' || $m['group'] === $filter; ?>
-          <li class="mindex__item" data-group="<?= e($m['group']) ?>"<?= $show ? '' : ' hidden' ?><?= $m['photo'] ? ' data-photo="' . e($m['photo']) . '"' : '' ?>>
-            <a href="<?= e(url('pelayanan#' . $m['slug'])) ?>"<?= $withGroups ? ' id="' . e($m['slug']) . '"' : '' ?> class="mindex__link">
-              <span class="label mindex__no"><?= $show ? str_pad((string) ++$n, 2, '0', STR_PAD_LEFT) : '' ?></span>
-              <span class="mindex__name"><?= e($m['name']) ?></span>
-              <span class="mindex__blurb"><?= e($m['blurb']) ?></span>
-            </a>
-          </li>
-        <?php endforeach; ?>
-      </ul>
-      <div class="mindex__preview" aria-hidden="true"><div class="mindex__card"><img alt=""></div></div>
-    </div>
+    <ul class="kindex">
+      <?php foreach ($persekutuan as $i => $k): ?>
+        <li><a href="<?= e(url('persekutuan#' . $k['slug'])) ?>" class="kindex__link">
+          <span class="label kindex__no"><?= str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
+          <span class="kindex__name">Komisi <i><?= e($k['short']) ?></i></span>
+          <span class="kindex__meta">
+            <span class="label red"><?= e($k['usia']) ?></span>
+            <span><?= e(implode(' · ', array_column($k['groups'], 'name'))) ?></span>
+          </span>
+        </a></li>
+      <?php endforeach; ?>
+    </ul>
+    <?php
+}
+
+/* ================================================================== */
+/* Kontak: media sosial & email                                        */
+/* ================================================================== */
+function social_list(): void
+{
+    global $socials;
+    ?>
+    <ul class="slist">
+      <?php foreach ($socials as $s): $has = $s['url'] !== ''; $mail = str_starts_with($s['url'], 'mailto:'); ?>
+        <li>
+          <?php if ($has): ?>
+            <a href="<?= e($s['url']) ?>" class="slist__row"<?= $mail ? '' : ' target="_blank" rel="noreferrer"' ?>>
+          <?php else: ?>
+            <div class="slist__row is-empty">
+          <?php endif; ?>
+              <span class="label mute slist__kind"><?= e($s['kind']) ?></span>
+              <span class="slist__name"><?= e($s['label']) ?></span>
+              <span class="slist__handle"><?= $has ? e($s['handle'] ?: preg_replace('#^(mailto:|https?://(www\.)?)#', '', $s['url'])) : 'Tautan menyusul' ?></span>
+              <?= $has ? icon_arrow_up() : '<span></span>' ?>
+          <?= $has ? '</a>' : '</div>' ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
     <?php
 }
 
@@ -281,7 +306,7 @@ function closing(?string $photo = null): void
           <a href="<?= e($dir) ?>" target="_blank" rel="noreferrer" class="closing__addr"><?= e($church['address']) ?></a>
           <div class="closing__btns">
             <?= pill(url('ibadah'), 'Ibadah', 'paper') ?>
-            <?= pill(url('bergabung'), 'Bergabung', 'ghost') ?>
+            <?= pill(url('persekutuan'), 'Persekutuan', 'ghost') ?>
           </div>
         </div>
       </div>
