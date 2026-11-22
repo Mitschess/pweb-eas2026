@@ -1,25 +1,21 @@
 <?php
 /**
  * Dashboard admin presensi: mencatat jumlah kehadiran per ibadah/persekutuan.
- * Buka di /admin. Data disimpan di storage/presensi.sqlite.
+ * Buka di /admin. Data disimpan di database dari DATABASE_URL (mis. Supabase),
+ * atau di storage/presensi.sqlite bila DATABASE_URL kosong (lihat inc/db.php).
  */
 declare(strict_types=1);
 
 require __DIR__ . '/inc/layout.php';
 require __DIR__ . '/inc/db.php';
 
-/* ================================================================== */
-/* Sesi & keamanan                                                     */
-/* ================================================================== */
-session_name('gki_admin');
-session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https()]);
-session_start();
 header('X-Frame-Options: DENY');
 header('Cache-Control: no-store');
 header('Referrer-Policy: same-origin');
 header('X-Robots-Tag: noindex');
 
 const SETUP_FILE = __DIR__ . '/storage/kode-pemasangan.txt';
+const SESSION_TTL = 7200; // keluar otomatis setelah 2 jam tidak aktif
 const MAX_JUMLAH = 100000;
 const BULAN = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -65,13 +61,61 @@ function me(): ?array
     return $st->fetch() ?: null;
 }
 
+/**
+ * Kode untuk membuat akun admin pertama.
+ * Dari ADMIN_SETUP_CODE (wajib di Vercel), atau dibuat otomatis di storage/kode-pemasangan.txt.
+ * String kosong = belum ada kode, pemasangan ditolak.
+ */
 function setup_code(): string
 {
-    if (!is_file(SETUP_FILE)) {
-        $code = strtoupper(substr(bin2hex(random_bytes(4)), 0, 4) . '-' . substr(bin2hex(random_bytes(4)), 0, 4));
-        file_put_contents(SETUP_FILE, $code . PHP_EOL);
+    if (setup_source() === 'env') {
+        $code = strtoupper(config('ADMIN_SETUP_CODE'));
+        return strlen($code) >= 8 ? $code : '';
     }
-    return trim((string) file_get_contents(SETUP_FILE));
+    if (!is_file(SETUP_FILE)) {
+        if (on_vercel() || !is_writable(dirname(SETUP_FILE))) return '';
+        $code = strtoupper(substr(bin2hex(random_bytes(4)), 0, 4) . '-' . substr(bin2hex(random_bytes(4)), 0, 4));
+        if (@file_put_contents(SETUP_FILE, $code . PHP_EOL) === false) return '';
+    }
+    return strtoupper(trim((string) @file_get_contents(SETUP_FILE)));
+}
+
+/** 'env' bila ADMIN_SETUP_CODE diisi, selain itu 'file' */
+function setup_source(): string
+{
+    return config('ADMIN_SETUP_CODE') !== '' ? 'env' : 'file';
+}
+
+/** IP pengunjung. Di Vercel alamat asli ada di header x-real-ip (ditulis ulang oleh Vercel, tidak bisa dipalsukan). */
+function client_ip(): string
+{
+    if (on_vercel()) {
+        $ip = trim(explode(',', (string) ($_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+        if (filter_var($ip, FILTER_VALIDATE_IP)) return $ip;
+    }
+    return (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+}
+
+/** Batas 5 percobaan gagal per 15 menit per IP (login & kode pemasangan) */
+function too_many_attempts(PDO $pdo, string $ip): bool
+{
+    $pdo->prepare('DELETE FROM login_attempts WHERE waktu < ?')->execute([time() - 900]);
+    $st = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
+    $st->execute([$ip]);
+    return (int) $st->fetchColumn() >= 5;
+}
+
+function record_attempt(PDO $pdo, string $ip): void
+{
+    $pdo->prepare('INSERT INTO login_attempts (ip, waktu) VALUES (?, ?)')->execute([$ip, time()]);
+}
+
+function user_id_by_name(PDO $pdo, string $username): ?int
+{
+    $st = $pdo->prepare('SELECT id FROM users WHERE lower(username) = lower(?)');
+    $st->execute([$username]);
+    $id = $st->fetchColumn();
+    return $id === false ? null : (int) $id;
 }
 
 function post(string $k): string
@@ -287,21 +331,42 @@ function admin_page(string $title, string $active, callable $body, string $actio
 }
 
 /* ================================================================== */
-/* Database belum bisa dipakai (mis. di Vercel yang hanya-baca)        */
+/* Database belum bisa dipakai                                         */
 /* ================================================================== */
 try {
     $pdo = db();
 } catch (Throwable $err) {
+    error_log('Dashboard presensi: ' . $err->getMessage());
     http_response_code(503);
-    auth_page('Belum tersedia', function () {
+    $configured = database_url() !== '';
+    // Hanya pesan buatan sendiri yang ditampilkan; pesan PDO bisa memuat nama host/pengguna
+    $reason = $err instanceof RuntimeException && !$err instanceof PDOException ? $err->getMessage() : '';
+    auth_page('Belum tersedia', function () use ($configured, $reason) {
         ?>
-        <h1 class="auth__title">Dashboard belum bisa dipakai di server ini.</h1>
-        <p class="mute">Data presensi disimpan di berkas <code>storage/presensi.sqlite</code>, tetapi server ini tidak mengizinkan menulis berkas (misalnya Vercel). Jalankan situs di XAMPP atau hosting PHP biasa untuk memakai dashboard.</p>
+        <?php if ($configured): ?>
+          <h1 class="auth__title">Tidak bisa terhubung ke database.</h1>
+          <p class="mute">Periksa <code>DATABASE_URL</code> dan pastikan project Supabase aktif (project gratis dijeda bila lama tidak dipakai; aktifkan lagi lewat tombol <b>Restore</b> di dashboard Supabase).<?= $reason ? ' ' . e($reason) : '' ?></p>
+        <?php else: ?>
+          <h1 class="auth__title">Dashboard belum terhubung ke database.</h1>
+          <p class="mute">Server ini tidak bisa menyimpan berkas (misalnya Vercel), jadi data presensi perlu disimpan di database seperti Supabase. Isi Environment Variable <code>DATABASE_URL</code>, lalu deploy ulang. Panduannya ada di README.</p>
+        <?php endif; ?>
         <a href="<?= e(url()) ?>" class="btn btn--outline">Kembali ke situs</a>
         <?php
     });
     exit;
 }
+
+/* ================================================================== */
+/* Sesi login (disimpan di database, lihat DbSession di inc/db.php)    */
+/* ================================================================== */
+ini_set('session.use_strict_mode', '1');
+ini_set('session.gc_maxlifetime', (string) SESSION_TTL);
+ini_set('session.gc_probability', '1');
+ini_set('session.gc_divisor', '100');
+session_name('gki_admin');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https()]);
+session_set_save_handler(new DbSession($pdo, SESSION_TTL), true);
+session_start();
 
 /* ================================================================== */
 /* Aksi (POST)                                                         */
@@ -323,10 +388,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /* ---------- Tanpa login: pemasangan & masuk ---------- */
     if (!$user) {
         if ($aksi === 'setup' && !$hasUsers) {
+            $ip = client_ip();
+            if (too_many_attempts($pdo, $ip)) {
+                flash('Terlalu banyak percobaan. Coba lagi dalam 15 menit.', 'err');
+                redirect(admin_url());
+            }
+            $code = setup_code();
+            if ($code === '' || !hash_equals($code, strtoupper(post('kode')))) {
+                record_attempt($pdo, $ip);
+                flash($code === '' ? 'Kode pemasangan belum diatur di server.' : 'Kode pemasangan salah.', 'err');
+                redirect(admin_url());
+            }
             $u = post('username');
             $pw = $_POST['password'] ?? '';
             $err = match (true) {
-                !hash_equals(setup_code(), strtoupper(post('kode'))) => 'Kode pemasangan salah. Lihat berkas storage/kode-pemasangan.txt di server.',
                 !preg_match('/^[a-zA-Z0-9._-]{3,40}$/', $u) => 'Nama pengguna 3–40 karakter (huruf, angka, titik, garis).',
                 !is_string($pw) || strlen($pw) < 8 => 'Kata sandi minimal 8 karakter.',
                 $pw !== ($_POST['password2'] ?? '') => 'Konfirmasi kata sandi tidak sama.',
@@ -336,29 +411,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash($err, 'err');
                 redirect(admin_url());
             }
-            $pdo->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')->execute([$u, password_hash($pw, PASSWORD_DEFAULT)]);
-            @unlink(SETUP_FILE);
+            $pdo->prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
+                ->execute([$u, password_hash($pw, PASSWORD_DEFAULT), db_now()]);
+            if (setup_source() === 'file') @unlink(SETUP_FILE);
             session_regenerate_id(true);
-            $_SESSION['uid'] = (int) $pdo->lastInsertId();
+            $_SESSION['uid'] = user_id_by_name($pdo, $u);
             flash('Akun admin dibuat. Selamat datang!');
             redirect(admin_url());
         }
 
         if ($aksi === 'login' && $hasUsers) {
-            $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-            $pdo->prepare('DELETE FROM login_attempts WHERE at < ?')->execute([time() - 900]);
-            $st = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
-            $st->execute([$ip]);
-            if ((int) $st->fetchColumn() >= 5) {
+            $ip = client_ip();
+            if (too_many_attempts($pdo, $ip)) {
                 flash('Terlalu banyak percobaan. Coba lagi dalam 15 menit.', 'err');
                 redirect(admin_url());
             }
-            $st = $pdo->prepare('SELECT * FROM users WHERE username = ?');
+            $st = $pdo->prepare('SELECT * FROM users WHERE lower(username) = lower(?)');
             $st->execute([post('username')]);
             $row = $st->fetch();
             $pw = $_POST['password'] ?? '';
             if (!$row || !is_string($pw) || !password_verify($pw, $row['password_hash'])) {
-                $pdo->prepare('INSERT INTO login_attempts (ip, at) VALUES (?, ?)')->execute([$ip, time()]);
+                record_attempt($pdo, $ip);
                 flash('Nama pengguna atau kata sandi salah.', 'err');
                 redirect(admin_url());
             }
@@ -390,7 +463,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $saved = $removed = 0;
             $bad = [];
             $up = $pdo->prepare("INSERT INTO presensi (tanggal, kegiatan_id, jumlah, catatan, dicatat_oleh, updated_at)
-                                 VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+                                 VALUES (?, ?, ?, ?, ?, ?)
                                  ON CONFLICT (tanggal, kegiatan_id) DO UPDATE SET
                                    jumlah = excluded.jumlah, catatan = excluded.catatan,
                                    dicatat_oleh = excluded.dicatat_oleh, updated_at = excluded.updated_at");
@@ -405,7 +478,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $del->execute([$tgl, $id]);
                     $removed += $del->rowCount();
                 } elseif (ctype_digit($v) && (int) $v <= MAX_JUMLAH) {
-                    $up->execute([$tgl, $id, (int) $v, $note, $user['username']]);
+                    $up->execute([$tgl, $id, (int) $v, $note, $user['username'], db_now()]);
                     $saved++;
                 } else {
                     $bad[] = $id;
@@ -480,18 +553,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'user_tambah':
             $u = post('username');
             $pw = $_POST['password'] ?? '';
-            $exists = $pdo->prepare('SELECT 1 FROM users WHERE username = ?');
-            $exists->execute([$u]);
             $err = match (true) {
                 !preg_match('/^[a-zA-Z0-9._-]{3,40}$/', $u) => 'Nama pengguna 3–40 karakter (huruf, angka, titik, garis).',
-                (bool) $exists->fetchColumn() => 'Nama pengguna sudah dipakai.',
+                user_id_by_name($pdo, $u) !== null => 'Nama pengguna sudah dipakai.',
                 !is_string($pw) || strlen($pw) < 8 => 'Kata sandi minimal 8 karakter.',
                 default => '',
             };
             if ($err) {
                 flash($err, 'err');
             } else {
-                $pdo->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')->execute([$u, password_hash($pw, PASSWORD_DEFAULT)]);
+                $pdo->prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
+                    ->execute([$u, password_hash($pw, PASSWORD_DEFAULT), db_now()]);
                 flash("Admin \"$u\" ditambahkan.");
             }
             redirect(admin_url('akun'));
@@ -529,14 +601,23 @@ if ($user && $p === 'export') {
 
 /* ---------- Belum ada akun: pemasangan pertama ---------- */
 if (!$hasUsers) {
-    setup_code(); // pastikan berkas kode dibuat
-    auth_page('Pemasangan', function () {
+    $ready = setup_code() !== ''; // sekaligus membuat berkas kode bila perlu
+    $source = setup_source();
+    auth_page('Pemasangan', function () use ($ready, $source) {
         ?>
         <h1 class="auth__title">Buat akun admin pertama.</h1>
-        <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b> dari berkas <code>storage/kode-pemasangan.txt</code> di server (XAMPP: di folder situs ini).</p>
+        <?php if (!$ready): ?>
+          <p class="mute">Kode pemasangan belum diatur. Tambahkan Environment Variable <code>ADMIN_SETUP_CODE</code> (minimal 8 karakter) di Vercel → Settings → Environment Variables, lalu deploy ulang.</p>
+          <a href="<?= e(url()) ?>" class="label mute back">← Kembali ke situs</a>
+        <?php return; endif; ?>
+        <?php if ($source === 'env'): ?>
+          <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b>, yaitu isi <code>ADMIN_SETUP_CODE</code> yang Anda atur di server (Vercel: Settings → Environment Variables).</p>
+        <?php else: ?>
+          <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b> dari berkas <code>storage/kode-pemasangan.txt</code> di server (XAMPP: di folder situs ini).</p>
+        <?php endif; ?>
         <form method="post" class="stack">
           <?= token_field() ?><input type="hidden" name="aksi" value="setup">
-          <label class="fld"><span class="label">Kode pemasangan</span><input name="kode" required autocomplete="off" placeholder="XXXX-XXXX"></label>
+          <label class="fld"><span class="label">Kode pemasangan</span><input name="kode" required autocomplete="off"<?= $source === 'file' ? ' placeholder="XXXX-XXXX"' : '' ?>></label>
           <label class="fld"><span class="label">Nama pengguna</span><input name="username" required autocomplete="username" pattern="[a-zA-Z0-9._\-]{3,40}"></label>
           <label class="fld"><span class="label">Kata sandi (min. 8 karakter)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
           <label class="fld"><span class="label">Ulangi kata sandi</span><input name="password2" type="password" required minlength="8" autocomplete="new-password"></label>
