@@ -1,4 +1,7 @@
-# Pesan dari formulir kontak (data pribadi pengunjung)
+# Data presensi (database SQLite) & kode pemasangan admin — jangan ikut di-commit
+storage/*.sqlite
+storage/*.sqlite-*
+storage/kode-pemasangan.txt
 storage/*.csv
 
 # Sistem

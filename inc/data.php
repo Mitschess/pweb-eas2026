@@ -2,7 +2,7 @@
 /**
  * Seluruh konten situs ada di file ini agar mudah diperbarui pengurus.
  * Sumber: situs lama gkikemangpratama.org (arsip Wayback Machine).
- * Bagian bertanda TODO perlu dicek ulang.
+ * Bagian bertanda TODO perlu diisi atau dicek ulang.
  */
 
 /* ------------------------------------------------------------------ */
@@ -54,17 +54,63 @@ $photos = [
 /* ------------------------------------------------------------------ */
 $church = [
     'name'         => 'GKI Kemang Pratama',
-    'motto'        => 'Beriman kepada Kristus, tekun bekerja sama melayani segenap ciptaan-Nya',
     'address'      => 'Jl. Duta Blok MM No. 28, Kemang Pratama, Rawalumbu, Kota Bekasi',
     'addressLines' => ['Jl. Duta Blok MM No. 28', 'Kemang Pratama, Bekasi'],
-    // TODO: isi nomor telepon, WhatsApp (format 628xxx) & email resmi kantor gereja
+    // TODO: isi nomor telepon & WhatsApp kantor gereja (WhatsApp format 628xxx). Kosongkan bila tidak dipakai.
     'phone'        => '',
     'whatsapp'     => '',
-    'email'        => '',
     'mapsQuery'    => 'GKI Kemang Pratama Bekasi',
     'foundedYear'  => 1992,
     'instituted'   => 2005,
-    'pastor'       => 'Pdt. Evangeline Pua',
+];
+
+/* ------------------------------------------------------------------ */
+/* Kontak: media sosial & email (halaman Kontak dan footer)            */
+/* ------------------------------------------------------------------ */
+// TODO: isi 'url' dan 'handle' (nama akun yang ditampilkan, mis. '@gkikemangpratama').
+// Selama 'url' masih kosong, baris tetap tampil dengan tulisan "Tautan menyusul".
+// Untuk email, isi 'url' dengan 'mailto:alamat@email' dan 'handle' dengan alamatnya.
+$socials = [
+    ['label' => 'Instagram Gereja', 'kind' => 'Instagram', 'handle' => '', 'url' => ''],
+    ['label' => 'Instagram Pemuda', 'kind' => 'Instagram', 'handle' => '', 'url' => ''],
+    ['label' => 'Instagram Remaja', 'kind' => 'Instagram', 'handle' => '', 'url' => ''],
+    ['label' => 'Email Gereja',     'kind' => 'Email',     'handle' => '', 'url' => ''],
+    ['label' => 'YouTube',          'kind' => 'YouTube',   'handle' => '', 'url' => ''],
+];
+
+/* ------------------------------------------------------------------ */
+/* Tentang: visi, misi, sejarah, majelis                               */
+/* ------------------------------------------------------------------ */
+// TODO: cocokkan visi & misi dengan rumusan resmi jemaat
+$visi = 'Beriman kepada Kristus, tekun bekerja sama melayani segenap ciptaan-Nya.';
+
+$misi = [
+    ['title' => 'Dewasa',   'body' => 'Bermegah bukan karena gedung, tetapi karena sikap.'],
+    ['title' => 'Bersama',  'body' => 'Bekerja bersama bagi Tuhan, bukan sendiri-sendiri.'],
+    ['title' => 'Melayani', 'body' => 'Memberi diri, bukan menuntut dilayani.'],
+    ['title' => 'Utuh',     'body' => 'Bersaksi bagi segenap ciptaan, termasuk alam.'],
+];
+
+$story = [
+    'Tahun 1992, beberapa ibu di Perumahan Bumi Bekasi Baru mengetuk pintu demi pintu mencari keluarga seiman. Lima belas orang lalu berdoa bersama di sebuah ruang tamu.',
+    'Persekutuan kecil itu berpindah dari rumah ke hotel, lalu ke sebuah ruko di Kemang Pratama. Pada 26 September 2005, ia menjadi GKI Kemang Pratama.',
+];
+
+$timeline = [
+    ['year' => '1992', 'title' => 'Lima belas orang berdoa di ruang tamu'],
+    ['year' => '1997', 'title' => 'Diinduki GKI Agus Salim'],
+    ['year' => '2001', 'title' => 'Pindah ke ruko di Kemang Pratama', 'photo' => $photos['arsipSekolahMinggu'], 'archive' => true],
+    ['year' => '2005', 'title' => 'Menjadi jemaat dewasa', 'photo' => $photos['arsipPMJD'], 'archive' => true],
+    ['year' => '2006', 'title' => 'Buletin Mercusuar terbit'],
+    ['year' => '2010', 'title' => 'Komisi Remaja berdiri', 'photo' => $photos['arsipPemuda'], 'archive' => true],
+];
+
+// TODO: isi nama Ketua & Sekretaris Majelis Jemaat (nama pendeta juga mohon dicek ulang).
+// Selama 'name' kosong, tertulis "Nama menyusul".
+$majelis = [
+    ['role' => 'Pendeta Jemaat',            'name' => 'Pdt. Evangeline Pua'],
+    ['role' => 'Ketua Majelis Jemaat',      'name' => ''],
+    ['role' => 'Sekretaris Majelis Jemaat', 'name' => ''],
 ];
 
 /* ------------------------------------------------------------------ */
@@ -84,53 +130,78 @@ $categoricalServices = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Kisah                                                               */
+/* Persekutuan (dikelompokkan menurut rentang usia)                    */
 /* ------------------------------------------------------------------ */
-$story = [
-    'Tahun 1992, beberapa ibu di Perumahan Bumi Bekasi Baru mengetuk pintu demi pintu mencari keluarga seiman. Lima belas orang lalu berdoa bersama di sebuah ruang tamu.',
-    'Persekutuan kecil itu berpindah dari rumah ke hotel, lalu ke sebuah ruko di Kemang Pratama. Pada 26 September 2005, ia menjadi GKI Kemang Pratama.',
+// TODO: cek rentang usia & isi 'jadwal' tiap persekutuan (contoh: 'Sabtu, minggu ke-2 · 18.00').
+// Selama 'jadwal' kosong, tertulis "Jadwal menyusul".
+$persekutuan = [
+    [
+        'slug'   => 'pemuda',
+        'komisi' => 'Komisi Pemuda',
+        'short'  => 'Pemuda',
+        'usia'   => '18–35 tahun',
+        'photo'  => $photos['youth'],
+        'intro'  => 'Ruang bagi kaum muda untuk bersahabat, bertanya, dan bertumbuh dalam iman.',
+        'groups' => [
+            ['name' => 'Kebersamaan', 'body' => 'Persekutuan untuk saling mengenal, berbagi cerita, dan menguatkan.', 'jadwal' => ''],
+            ['name' => 'Growth',      'body' => 'Bertumbuh bersama lewat pendalaman Alkitab dan diskusi.',            'jadwal' => ''],
+        ],
+    ],
+    [
+        'slug'   => 'dewasa',
+        'komisi' => 'Komisi Dewasa',
+        'short'  => 'Dewasa',
+        'usia'   => '36–59 tahun',
+        'photo'  => $photos['prayer'],
+        'intro'  => 'Persekutuan bagi jemaat dewasa di tengah keluarga, pekerjaan, dan pelayanan.',
+        'groups' => [
+            ['name' => 'Persekutuan Wanita', 'body' => 'Kaum perempuan bersekutu, berdoa, dan saling menopang.',      'jadwal' => ''],
+            ['name' => 'Persekutuan Pria',   'body' => 'Kaum pria bersekutu dan bertumbuh sebagai kepala keluarga.',  'jadwal' => ''],
+            ['name' => 'Bincang Jemaat',     'body' => 'Obrolan santai tentang iman dan kehidupan sehari-hari.',       'jadwal' => ''],
+        ],
+    ],
+    [
+        'slug'   => 'senior',
+        'komisi' => 'Komisi Jemaat Senior',
+        'short'  => 'Jemaat Senior',
+        'usia'   => '60 tahun ke atas',
+        'photo'  => $photos['songbook'],
+        'intro'  => 'Persekutuan bagi para orang tua jemaat untuk tetap bersekutu dan berbagi hikmat.',
+        'groups' => [
+            ['name' => 'Persekutuan Jemaat Senior', 'body' => 'Ibadah, pujian, dan kebersamaan bagi jemaat usia lanjut.', 'jadwal' => ''],
+        ],
+    ],
 ];
 
-$tenets = [
-    ['title' => 'Dewasa',   'body' => 'Bermegah bukan karena gedung, tetapi karena sikap.'],
-    ['title' => 'Bersama',  'body' => 'Bekerja bersama bagi Tuhan, bukan sendiri-sendiri.'],
-    ['title' => 'Melayani', 'body' => 'Memberi diri, bukan menuntut dilayani.'],
-    ['title' => 'Utuh',     'body' => 'Bersaksi bagi segenap ciptaan, termasuk alam.'],
+/* ------------------------------------------------------------------ */
+/* Permohonan                                                          */
+/* ------------------------------------------------------------------ */
+// TODO: isi dengan tautan Google Form permohonan (mis. 'https://forms.gle/xxxx').
+// Selama kosong, tombol tertulis "Formulir segera tersedia".
+$permohonanForm = '';
+
+$permohonanTypes = [
+    ['title' => 'Baptis Anak',          'body' => 'Bagi anak dari orang tua anggota jemaat.'],
+    ['title' => 'Baptis Dewasa & Sidi', 'body' => 'Setelah mengikuti kelas katekisasi.'],
+    ['title' => 'Atestasi',             'body' => 'Pindah keanggotaan, masuk atau keluar.'],
+    ['title' => 'Pemberkatan Nikah',    'body' => 'Peneguhan dan pemberkatan pernikahan.'],
+    ['title' => 'Pelawatan',            'body' => 'Kunjungan bagi jemaat yang sakit atau berduka.'],
+    ['title' => 'Surat Keterangan',     'body' => 'Keterangan keanggotaan dan keperluan lain.'],
 ];
 
-$timeline = [
-    ['year' => '1992', 'title' => 'Lima belas orang berdoa di ruang tamu'],
-    ['year' => '1997', 'title' => 'Diinduki GKI Agus Salim'],
-    ['year' => '2001', 'title' => 'Pindah ke ruko di Kemang Pratama', 'photo' => $photos['arsipSekolahMinggu'], 'archive' => true],
-    ['year' => '2005', 'title' => 'Menjadi jemaat dewasa', 'photo' => $photos['arsipPMJD'], 'archive' => true],
-    ['year' => '2006', 'title' => 'Buletin Mercusuar terbit'],
-    ['year' => '2010', 'title' => 'Komisi Remaja berdiri', 'photo' => $photos['arsipPemuda'], 'archive' => true],
-];
-
-/* ------------------------------------------------------------------ */
-/* Pelayanan                                                           */
-/* ------------------------------------------------------------------ */
-$ministries = [
-    ['slug' => 'anak',         'name' => 'Anak',            'group' => 'Komisi', 'photo' => $photos['kids'],          'blurb' => 'Sekolah Minggu, batita hingga praremaja.'],
-    ['slug' => 'remaja',       'name' => 'Remaja',          'group' => 'Komisi', 'photo' => $photos['hands'],         'blurb' => 'Bersekutu dan bertumbuh di usia remaja.'],
-    ['slug' => 'pemuda',       'name' => 'Pemuda',          'group' => 'Komisi', 'photo' => $photos['youth'],         'blurb' => 'Iman di kampus, kantor, dan kota.'],
-    ['slug' => 'dewasa',       'name' => 'Dewasa',          'group' => 'Komisi', 'photo' => $photos['prayer'],        'blurb' => 'Persekutuan dan Pemahaman Alkitab.'],
-    ['slug' => 'musik',        'name' => 'Musik',           'group' => 'Komisi', 'photo' => $photos['piano'],         'blurb' => 'Memandu jemaat bermadah.'],
-    ['slug' => 'pelawatan',    'name' => 'Pelawatan',       'group' => 'Komisi', 'photo' => $photos['candle'],        'blurb' => 'Mengunjungi yang sakit dan berduka.'],
-    ['slug' => 'diakonia',     'name' => 'Diakonia',        'group' => 'Tim',    'photo' => $photos['donation'],      'blurb' => 'Kasih bagi sesama yang membutuhkan.'],
-    ['slug' => 'ekologi',      'name' => 'Ekologi',         'group' => 'Pokja',  'photo' => $photos['seedling'],      'blurb' => 'Merawat bumi ciptaan Tuhan.'],
-    ['slug' => 'mercusuar',    'name' => 'Mercusuar',       'group' => 'Tim',    'photo' => $photos['bible'],         'blurb' => 'Buletin jemaat sejak 2006.'],
-    ['slug' => 'lektor',       'name' => 'Lektor',          'group' => 'Tim',    'photo' => $photos['reading'],       'blurb' => 'Membacakan Firman dalam ibadah.'],
-    ['slug' => 'multimedia',   'name' => 'Multimedia',      'group' => 'Tim',    'photo' => $photos['arsipPMJD'],     'blurb' => 'Tayangan, suara, dan siaran.'],
-    ['slug' => 'perpustakaan', 'name' => 'Perpustakaan',    'group' => 'Tim',    'photo' => $photos['songbook'],      'blurb' => 'Bacaan rohani untuk jemaat.'],
-    ['slug' => 'ppti',         'name' => 'PPTI',            'group' => 'Tim',    'photo' => null,                     'blurb' => 'Teknologi informasi gereja.'],
-    ['slug' => 'bpj',          'name' => 'Badan Pelayanan', 'group' => 'Komisi', 'photo' => $photos['arsipPranikah'], 'blurb' => 'Mengoordinasikan seluruh pelayanan.'],
+$faqs = [
+    ['q' => 'Bolehkah saya datang walau belum anggota?', 'a' => 'Tentu. Tidak perlu mendaftar. Datang saja.'],
+    ['q' => 'Saya sudah dibaptis di gereja lain.',       'a' => 'Ajukan permohonan atestasi masuk. Surat atestasi dari jemaat lama dikirim ke Majelis Jemaat kami.'],
+    ['q' => 'Saya belum dibaptis atau sidi.',            'a' => 'Ikuti kelas katekisasi (±9 bulan, mulai setiap Agustus), lalu ajukan permohonan Baptis atau Sidi.'],
+    ['q' => 'Berapa lama permohonan diproses?',          'a' => 'Sekretariat akan menghubungi Anda setelah permohonan diterima dan dibahas Majelis Jemaat.'],
 ];
 
 /* ------------------------------------------------------------------ */
 /* Warta & artikel                                                     */
 /* ------------------------------------------------------------------ */
 const OLD = 'https://gkikemangpratama.org';
+
+$articleCategories = ['Renungan', 'Kerohanian', 'Keluarga', 'Kesehatan', 'Umum'];
 
 $articles = [
     ['title' => 'Pemberita yang Rendah Hati',                     'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/107.html'],
@@ -152,17 +223,15 @@ $bulletins = [
     ['title' => 'Dipersatukan dalam Sang Pokok Anggur', 'date' => '09.05.21', 'url' => OLD . '/warta/warta_210509_1620522287.pdf'],
 ];
 
-$faqs = [
-    ['q' => 'Bolehkah saya datang walau belum anggota?', 'a' => 'Tentu. Tidak perlu mendaftar. Datang saja.'],
-    ['q' => 'Saya sudah dibaptis di gereja lain.',       'a' => 'Minta jemaat lama mengirim surat atestasi ke Majelis Jemaat kami. Kantor gereja siap membantu.'],
-    ['q' => 'Saya belum dibaptis atau sidi.',            'a' => 'Ikuti kelas katekisasi (±9 bulan, mulai setiap Agustus), lalu terima Baptis atau Sidi.'],
-];
-
+/* ------------------------------------------------------------------ */
+/* Navigasi                                                            */
+/* ------------------------------------------------------------------ */
 $navItems = [
-    ['href' => 'tentang',   'label' => 'Tentang'],
-    ['href' => 'ibadah',    'label' => 'Ibadah'],
-    ['href' => 'pelayanan', 'label' => 'Pelayanan'],
-    ['href' => 'warta',     'label' => 'Warta'],
-    ['href' => 'bergabung', 'label' => 'Bergabung'],
-    ['href' => 'kontak',    'label' => 'Kontak'],
+    ['href' => 'tentang',     'label' => 'Tentang'],
+    ['href' => 'ibadah',      'label' => 'Ibadah'],
+    ['href' => 'persekutuan', 'label' => 'Persekutuan'],
+    ['href' => 'warta',       'label' => 'Warta'],
+    ['href' => 'artikel',     'label' => 'Artikel'],
+    ['href' => 'permohonan',  'label' => 'Permohonan'],
+    ['href' => 'kontak',      'label' => 'Kontak'],
 ];
