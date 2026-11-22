@@ -6,7 +6,10 @@
 
   const html = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // Laptop & desktop: gerak dikurangi (tanpa parallax, tirai antarhalaman,
+  // marquee yang ikut kecepatan scroll, dan debu yang bereaksi ke kursor).
+  // Batas yang sama dipakai di style.css (@media (min-width: 1024px)).
+  const calm = matchMedia('(min-width: 1024px)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -43,39 +46,6 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* Gulir halus untuk roda mouse                                      */
-  /* ---------------------------------------------------------------- */
-  function smoothWheel() {
-    if (reduce || !fine) return;
-    let target = scrollY;
-    let current = scrollY;
-    let active = false;
-    const max = () => html.scrollHeight - innerHeight;
-
-    addEventListener('wheel', (e) => {
-      if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (html.classList.contains('intro-lock') || html.style.overflow === 'hidden') return;
-      if (e.target.closest && e.target.closest('textarea, select')) return;
-      e.preventDefault();
-      if (!active) target = current = scrollY;
-      const d = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
-      target = clamp(target + d, 0, max());
-      active = true;
-    }, { passive: false });
-
-    // keyboard, scrollbar, atau lompatan anchor: ikuti posisi asli
-    addEventListener('scroll', () => { if (!active) target = current = scrollY; }, { passive: true });
-    addEventListener('keydown', () => { active = false; });
-
-    frames.push((y, dt) => {
-      if (!active) return;
-      current = lerp(current, target, 1 - Math.pow(0.9, dt / 16.7));
-      if (Math.abs(target - current) < 0.5) { current = target; active = false; }
-      scrollTo(0, current);
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
   /* Intro & tirai perpindahan halaman                                 */
   /* ---------------------------------------------------------------- */
   function intro() {
@@ -96,7 +66,7 @@
     if (html.classList.contains('curtain-in')) {
       requestAnimationFrame(() => requestAnimationFrame(() => html.classList.add('lift')));
     }
-    if (reduce) return;
+    if (reduce || calm) return;
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -192,7 +162,7 @@
   const progressOf = (r) => clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1); // 'start end' → 'end start'
 
   function parallax() {
-    if (reduce) return;
+    if (reduce || calm) return;
     const items = $$('[data-photo]')
       .filter((f) => Number(f.dataset.parallax) > 0)
       .map((f) => ({ box: f, img: $('.photo__img', f), p: Number(f.dataset.parallax) }))
@@ -211,6 +181,10 @@
     if (reduce) return;
     $$('[data-gallery]').forEach((g) => {
       const cols = $$('.gallery__col', g).map((c) => ({ c, a: Number(c.dataset.from), b: Number(c.dataset.to) }));
+      if (calm) { // kolom tetap diam, hanya digeser sedikit agar tetap berirama
+        cols.forEach((o) => o.c.style.setProperty('--gy', lerp(o.a, o.b, 0.5).toFixed(2) + '%'));
+        return;
+      }
       frames.push((y, dt, moved) => {
         if (!moved) return;
         const r = g.getBoundingClientRect();
@@ -246,74 +220,6 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* Sejarah: scroll horizontal                                        */
-  /* ---------------------------------------------------------------- */
-  function historyScroller() {
-    const outer = $('[data-history]');
-    if (!outer) return;
-    const track = $('[data-track]', outer);
-    const bar = $('[data-bar]', outer);
-    let dist = 0;
-    let barP = 0;
-    const measure = () => {
-      if (getComputedStyle(outer).display === 'none') return;
-      dist = Math.max(0, track.scrollWidth - innerWidth);
-      outer.style.height = reduce ? 'auto' : `calc(100vh + ${dist}px)`;
-      dirty = true;
-    };
-    measure();
-    addEventListener('resize', measure);
-    addEventListener('load', measure);
-    if (reduce) return;
-    frames.push((y, dt, moved) => {
-      if (!dist) return;
-      const r = outer.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      const p = clamp(-r.top / (r.height - innerHeight), 0, 1);
-      if (moved) track.style.transform = `translate3d(${(-p * dist).toFixed(1)}px,0,0)`;
-      barP = lerp(barP, p, 1 - Math.pow(0.85, dt / 16.7));
-      bar.style.setProperty('--hp', barP.toFixed(4));
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Indeks pelayanan: foto mengikuti kursor                           */
-  /* ---------------------------------------------------------------- */
-  function ministryPreview() {
-    if (!fine) return;
-    const rot = [-3, 2, -1.5, 3, -2.5, 1.5];
-    $$('[data-mindex]').forEach((root) => {
-      const prev = $('.mindex__preview', root);
-      const card = $('.mindex__card', prev);
-      const img = $('img', card);
-      let tx = 0, ty = 0, x = 0, y = 0, on = false, raf = 0;
-      const tick = () => {
-        x = lerp(x, tx, 0.18);
-        y = lerp(y, ty, 0.18);
-        prev.style.transform = `translate3d(${x}px,${y}px,0)`;
-        raf = Math.abs(x - tx) + Math.abs(y - ty) > 0.3 ? requestAnimationFrame(tick) : 0;
-      };
-      root.addEventListener('mousemove', (e) => {
-        tx = e.clientX; ty = e.clientY;
-        if (!raf) raf = requestAnimationFrame(tick);
-      });
-      $$('.mindex__item', root).forEach((li, i) => {
-        li.addEventListener('mouseenter', (e) => {
-          const src = li.dataset.photo;
-          if (!src) { prev.classList.remove('is-on'); on = false; return; }
-          if (!on) { x = tx = e.clientX; y = ty = e.clientY; prev.style.transform = `translate3d(${x}px,${y}px,0)`; }
-          if (img.getAttribute('src') !== src) img.src = src;
-          img.className = src.includes('archive.org') ? 'is-archive' : 'is-warm';
-          card.style.setProperty('--r', rot[i % 6] + 'deg');
-          prev.classList.add('is-on');
-          on = true;
-        });
-      });
-      root.addEventListener('mouseleave', () => { prev.classList.remove('is-on'); on = false; });
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
   /* Marquee yang ikut kecepatan & arah scroll                         */
   /* ---------------------------------------------------------------- */
   function marquees() {
@@ -325,6 +231,11 @@
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(m);
       frames.push((y, dt) => {
         if (!visible) return;
+        if (calm) { // laptop: geser pelan dan tetap, tidak ikut kecepatan scroll, tanpa miring
+          base -= speed * 0.5 * (dt / 1000);
+          track.style.transform = `translate3d(${wrap(-25, 0, base).toFixed(3)}%,0,0)`;
+          return;
+        }
         const f = (velocity / 1000) * 4;
         if (f < -0.01) dir = -1; else if (f > 0.01) dir = 1;
         let move = dir * speed * (dt / 1000);
@@ -359,7 +270,7 @@
     $$('canvas[data-dust]').forEach((canvas) => {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const density = parseFloat(canvas.dataset.dust) || 1;
+      const density = (parseFloat(canvas.dataset.dust) || 1) * (calm ? 0.5 : 1); // laptop: setengahnya
       let w = 0, h = 0, ps = [], raf = 0, visible = false;
 
       const spawn = (anywhere) => {
@@ -383,7 +294,7 @@
         ctx.globalCompositeOperation = 'lighter';
         for (const p of ps) {
           const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
-          if (d2 < 18000) {
+          if (!calm && d2 < 18000) { // ponsel/tablet: debu menyingkir dari jari
             const d = Math.sqrt(d2) || 1, f = (1 - d2 / 18000) * 0.09;
             p.vx += (dx / d) * f; p.vy += (dy / d) * f;
           }
@@ -404,59 +315,6 @@
         visible = e.isIntersecting;
         if (visible && !raf) raf = requestAnimationFrame(frame);
       }).observe(canvas);
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Kursor kustom & tombol magnet                                     */
-  /* ---------------------------------------------------------------- */
-  function cursor() {
-    if (!fine || reduce) return;
-    const c = $('.cursor');
-    const ring = $('.cursor__ring', c);
-    const dot = $('.cursor__dot', c);
-    html.classList.add('has-cursor');
-    c.classList.add('is-hidden');
-    let mx = -100, my = -100, rx = -100, ry = -100;
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      mx = e.clientX; my = e.clientY;
-      dot.style.transform = `translate3d(${mx}px,${my}px,0)`;
-      c.classList.remove('is-hidden');
-    }, { passive: true });
-    addEventListener('pointerover', (e) => {
-      const t = e.target;
-      c.classList.toggle('is-hover', !!(t.closest && t.closest('a, button, [data-cursor], label')));
-    }, { passive: true });
-    html.addEventListener('pointerleave', () => c.classList.add('is-hidden'));
-    addEventListener('pointerdown', () => c.classList.add('is-down'));
-    addEventListener('pointerup', () => c.classList.remove('is-down'));
-    frames.push((y, dt) => {
-      const k = 1 - Math.pow(0.75, dt / 16.7);
-      rx = lerp(rx, mx, k); ry = lerp(ry, my, k);
-      ring.style.transform = `translate3d(${rx.toFixed(1)}px,${ry.toFixed(1)}px,0)`;
-    });
-  }
-
-  function magnetic() {
-    if (!fine || reduce) return;
-    $$('.magnetic').forEach((el) => {
-      let tx = 0, ty = 0, x = 0, y = 0, vx = 0, vy = 0, raf = 0;
-      const tick = () => {
-        vx = (vx + (tx - x) * 0.16) * 0.72;
-        vy = (vy + (ty - y) * 0.16) * 0.72;
-        x += vx; y += vy;
-        el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-        raf = Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(vx) + Math.abs(vy) > 0.05 ? requestAnimationFrame(tick) : 0;
-      };
-      el.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse') return;
-        const r = el.getBoundingClientRect();
-        tx = (e.clientX - (r.left - x + r.width / 2)) * 0.3;
-        ty = (e.clientY - (r.top - y + r.height / 2)) * 0.3;
-        if (!raf) raf = requestAnimationFrame(tick);
-      });
-      el.addEventListener('pointerleave', () => { tx = ty = 0; if (!raf) raf = requestAnimationFrame(tick); });
     });
   }
 
@@ -550,7 +408,7 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* Filter (pelayanan & warta) dan tanya jawab                        */
+  /* Filter kategori artikel dan tanya jawab                           */
   /* ---------------------------------------------------------------- */
   function filters() {
     $$('[data-filter]').forEach((bar) => {
@@ -561,12 +419,8 @@
         e.preventDefault();
         const v = a.dataset.value;
         $$('a', bar).forEach((x) => x.classList.toggle('is-active', x === a));
-        let n = 0;
         $$('[data-group]', target).forEach((item) => {
-          const show = v === 'Semua' || item.dataset.group === v;
-          item.hidden = !show;
-          const no = $('.mindex__no', item);
-          if (no) no.textContent = show ? String(++n).padStart(2, '0') : '';
+          item.hidden = !(v === 'Semua' || item.dataset.group === v);
         });
         target.classList.remove('refresh');
         void target.offsetWidth;
@@ -601,16 +455,11 @@
   nav();
   reveals(delay);
   setTimeout(() => { const h = $('[data-hero]'); if (h) h.classList.add('is-in'); }, delay * 1000 + 30);
-  smoothWheel();
   parallax();
   gallery();
   crossWindow();
-  historyScroller();
-  ministryPreview();
   marquees();
   lightDust();
-  cursor();
-  magnetic();
   counters();
   progressBar();
   services();
