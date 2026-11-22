@@ -4,6 +4,9 @@ storage/*.sqlite-*
 storage/kode-pemasangan.txt
 storage/*.csv
 
+# Pengaturan lokal (berisi kata sandi database)
+inc/config.local.php
+
 # Sistem
 .DS_Store
 Thumbs.db
