@@ -5,8 +5,9 @@
  * diarahkan ke sini (lihat vercel.json), lalu diteruskan ke halaman
  * yang sesuai di folder utama. Di XAMPP/Apache berkas ini tidak dipakai.
  *
- * Catatan: di Vercel sistem berkas hanya-baca, jadi dashboard presensi (SQLite)
- * tidak bisa menyimpan data. Pakai XAMPP atau hosting PHP biasa untuk /admin.
+ * Catatan: di Vercel sistem berkas hanya-baca, jadi dashboard presensi (/admin)
+ * menyimpan datanya di database dari Environment Variable DATABASE_URL (mis. Supabase).
+ * Lihat README bagian "Dashboard presensi di Vercel".
  */
 $root = dirname(__DIR__);
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));

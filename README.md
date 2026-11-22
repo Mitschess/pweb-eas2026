@@ -25,14 +25,15 @@ salin folder ini ke `htdocs` (boleh di subfolder, misalnya `htdocs/gki`), lalu b
 http://localhost/gki. Pastikan `mod_rewrite` aktif agar `.htaccess` bekerja.
 
 Butuh PHP 8.0 atau lebih baru dengan ekstensi `pdo_sqlite` (sudah aktif di XAMPP).
+Untuk memakai Supabase dari XAMPP, aktifkan juga `extension=pdo_pgsql` di `C:\xampp\php\php.ini`.
 
 **Opsi C, Vercel:**
 cukup hubungkan repo ini ke project Vercel. `vercel.json` memakai runtime komunitas
-[`vercel-php`](https://github.com/vercel-community/php). Semua URL halaman diarahkan ke
-`api/index.php`, yang meneruskannya ke halaman PHP di folder utama.
-**Catatan:** di Vercel sistem berkas hanya bisa dibaca, jadi **dashboard presensi tidak bisa
-menyimpan data** di sana (halaman `/admin` akan menampilkan pemberitahuan). Pakai XAMPP atau
-hosting PHP biasa untuk dashboard.
+[`vercel-php`](https://github.com/vercel-community/php) (sudah diarsipkan pemiliknya pada
+29 Okt 2026, jadi tidak ada pembaruan lagi) dan menjalankan PHP di region Singapura (`sin1`).
+Semua URL halaman diarahkan ke `api/index.php`, yang meneruskannya ke halaman PHP di folder utama.
+**Catatan:** di Vercel sistem berkas hanya bisa dibaca, jadi dashboard presensi perlu database
+Supabase. Lihat [Dashboard presensi di Vercel](#dashboard-presensi-di-vercel-supabase).
 
 ## Halaman
 
@@ -68,16 +69,47 @@ Selama tautan/nama masih kosong, situs menampilkan "Tautan menyusul", "Nama meny
 
 ## Dashboard presensi (`/admin`)
 
-Mencatat **jumlah jemaat yang hadir** di tiap kebaktian dan persekutuan. Data disimpan di
-`storage/presensi.sqlite` (dibuat otomatis, tidak bisa diakses dari browser, dan tidak ikut di-commit).
+Mencatat **jumlah jemaat yang hadir** di tiap kebaktian dan persekutuan.
 Tautan kecil "Admin" ada di bagian bawah footer.
 
-**Pemasangan pertama:**
+Tempat data disimpan:
+
+- **`DATABASE_URL` diisi** (Supabase / PostgreSQL): di database itu. Wajib di Vercel.
+- **`DATABASE_URL` kosong**: di berkas `storage/presensi.sqlite` (XAMPP / hosting PHP biasa;
+  dibuat otomatis, tidak bisa diakses dari browser, dan tidak ikut di-commit).
+
+Tabel dibuat otomatis saat `/admin` pertama dibuka. Sesi login juga disimpan di database.
+
+**Pemasangan pertama (XAMPP / hosting biasa):**
 
 1. Buka `/admin`. Situs membuat berkas `storage/kode-pemasangan.txt`.
 2. Buka berkas itu di server (XAMPP: di folder situs ini), salin kodenya.
 3. Isi kode, nama pengguna, dan kata sandi untuk membuat akun admin pertama.
    Berkas kode terhapus otomatis setelah akun dibuat.
+
+### Dashboard presensi di Vercel (Supabase)
+
+1. Buat project gratis di [supabase.com](https://supabase.com). Pilih region
+   **Southeast Asia (Singapore)** agar dekat dengan server Vercel (`sin1`). Catat kata sandi database.
+2. Di project Supabase, klik **Connect**, lalu salin URI di bagian **Transaction pooler**
+   (port `6543`). Ganti `[YOUR-PASSWORD]` dengan kata sandi database.
+   Jangan pakai "Direct connection": Vercel tidak bisa memakainya.
+3. Di Vercel: **Project → Settings → Environment Variables**, tambahkan:
+
+   | Nama | Isi |
+   |---|---|
+   | `DATABASE_URL` | URI dari langkah 2 |
+   | `ADMIN_SETUP_CODE` | kode bebas, minimal 8 karakter, untuk membuat akun admin pertama |
+
+4. Deploy ulang (Deployments → ⋯ → Redeploy), buka `/admin`, isi kode dari `ADMIN_SETUP_CODE`,
+   lalu buat akun admin. Setelah akun pertama ada, kode itu tidak dipakai lagi.
+
+Untuk mencoba Supabase dari XAMPP: salin `inc/config.example.php` menjadi `inc/config.local.php`
+(tidak ikut di-commit) dan isi `DATABASE_URL` di sana.
+
+Tabel di Supabase memakai Row Level Security tanpa aturan, jadi tidak bisa dibaca lewat API publik
+Supabase; hanya situs ini yang bisa. Project Supabase gratis **dijeda bila sekitar seminggu tidak
+dipakai**; aktifkan lagi lewat tombol **Restore** di dashboard Supabase.
 
 **Fitur:**
 
@@ -95,7 +127,8 @@ dan semua persekutuan). Setelah itu diatur dari menu Kegiatan.
 
 Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua formulir memakai token CSRF.
 
-**Cadangan data:** salin berkas `storage/presensi.sqlite` secara berkala.
+**Cadangan data:** unduh CSV dari menu Riwayat secara berkala. Di XAMPP, salin juga berkas
+`storage/presensi.sqlite`.
 
 ## Struktur
 
@@ -108,7 +141,8 @@ Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua for
 | `inc/layout.php` | Kepala halaman, navigasi, menu ponsel, footer |
 | `inc/blocks.php` | Komponen yang dipakai ulang (jadwal, garis waktu, daftar komisi, media sosial, dll.) |
 | `inc/helpers.php` | Fungsi bantu: URL, escape, ibadah berikutnya |
-| `inc/db.php` | Database presensi (SQLite) |
+| `inc/db.php` | Database presensi (Supabase/PostgreSQL atau SQLite) & sesi login |
+| `inc/config.example.php` | Contoh pengaturan lokal (`DATABASE_URL`, `ADMIN_SETUP_CODE`) |
 | `assets/css/style.css`, `assets/js/main.js` | Gaya, animasi & interaksi situs |
 | `assets/css/admin.css`, `assets/js/admin.js` | Gaya & interaksi dashboard |
 
