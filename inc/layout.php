@@ -10,7 +10,7 @@ function page_start(string $title = 'GKI Kemang Pratama · Bekasi', string $desc
     global $navItems, $church, $sundayServices;
     $page = current_page();
     $next = next_service();
-    $description = $description ?: 'GKI Kemang Pratama, Bekasi. Jadwal ibadah, pelayanan, warta jemaat, renungan, dan informasi bergabung dengan jemaat.';
+    $description = $description ?: 'GKI Kemang Pratama, Bekasi. Jadwal ibadah, persekutuan, warta jemaat, artikel, dan permohonan surat gerejawi.';
     ?>
 <!doctype html>
 <html lang="id">
@@ -57,7 +57,6 @@ function page_start(string $title = 'GKI Kemang Pratama · Bekasi', string $desc
 
   <div class="curtain" aria-hidden="true"></div>
   <div class="progress" aria-hidden="true"></div>
-  <div class="cursor" aria-hidden="true"><div class="cursor__ring"></div><div class="cursor__dot"></div></div>
 
   <header class="nav" data-nav>
     <div class="nav__bar">
@@ -95,7 +94,8 @@ function page_start(string $title = 'GKI Kemang Pratama · Bekasi', string $desc
 
 function page_end(): void
 {
-    global $navItems, $church, $sundayServices;
+    global $navItems, $church, $sundayServices, $socials;
+    $linked = array_filter($socials, fn($s) => $s["url"] !== "");
     $maps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($church['mapsQuery']);
     ?>
   </main>
@@ -130,6 +130,13 @@ function page_end(): void
             <?php foreach ($church['addressLines'] as $l): ?><span><?= e($l) ?></span><?php endforeach; ?>
           </address>
           <a href="<?= e($maps) ?>" target="_blank" rel="noreferrer" class="label red2 link-u mt-4">Buka di Google Maps <?= icon_arrow_up() ?></a>
+          <?php if ($linked): ?>
+            <ul class="footer__social label">
+              <?php foreach ($linked as $s): ?>
+                <li><a href="<?= e($s["url"]) ?>"<?= str_starts_with($s["url"], "mailto:") ? "" : " target=\"_blank\" rel=\"noreferrer\"" ?>><?= e($s["label"]) ?></a></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
         </div>
       </div>
 
@@ -137,7 +144,7 @@ function page_end(): void
 
       <div class="footer__bottom label">
         <p>© <?= date('Y') ?> Gereja Kristen Indonesia Kemang Pratama</p>
-        <p>Bersekutu sejak 15·08·1992 — Bekasi</p>
+        <p>Bersekutu sejak 15·08·1992 — Bekasi · <a href="<?= e(url("admin")) ?>" class="footer__admin">Admin</a></p>
       </div>
     </div>
   </footer>

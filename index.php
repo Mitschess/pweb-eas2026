@@ -2,6 +2,7 @@
 require __DIR__ . '/inc/layout.php';
 
 $years = (int) date('Y') - $church['foundedYear'];
+$groupCount = array_sum(array_map(fn($k) => count($k['groups']), $persekutuan));
 
 $gallery = [
     [['src' => $photos['kids']], ['src' => $photos['arsipSekolahMinggu'], 'archive' => true], ['src' => $photos['piano']], ['src' => $photos['prayer']]],
@@ -59,7 +60,7 @@ cross_window($photos['sanctuary'], $before, $after);
   </div>
 
   <div class="stats">
-    <?php foreach ([[$years, 'tahun penyertaan'], [15, 'jemaat mula-mula'], [count($ministries), 'bidang pelayanan']] as [$n, $k]): ?>
+    <?php foreach ([[$years, 'tahun penyertaan'], [15, 'jemaat mula-mula'], [$groupCount, 'kelompok persekutuan']] as [$n, $k]): ?>
       <div class="stats__col">
         <?= count_up($n, 'stats__n') ?>
         <p class="label mute mt-4"><?= e($k) ?></p>
@@ -70,12 +71,12 @@ cross_window($photos['sanctuary'], $before, $after);
 
 <?php verse_band($photos['candle'], 'Firman-Mu itu pelita bagi kakiku dan terang bagi jalanku.', 'Mazmur 119:105'); ?>
 
-<!-- Pelayanan -->
+<!-- Persekutuan -->
 <section class="wrap sec-lg">
-  <?= kicker('Pelayanan') ?>
-  <?= lines(['Ada tempat', '<i>untuk Anda melayani.</i>'], 'h-xl mt-8') ?>
-  <div class="mt-16"><?php ministry_index(array_slice($ministries, 0, 6)); ?></div>
-  <div class="mt-10"><?= pill(url('pelayanan'), 'Semua pelayanan', 'ink') ?></div>
+  <?= kicker('Persekutuan') ?>
+  <?= lines(['Bertumbuh bersama', '<i>di setiap usia.</i>'], 'h-xl mt-8') ?>
+  <div class="mt-16"><?php komisi_index(); ?></div>
+  <div class="mt-10"><?= pill(url('persekutuan'), 'Lihat persekutuan', 'ink') ?></div>
 </section>
 
 <!-- Kehidupan jemaat -->
@@ -103,7 +104,10 @@ cross_window($photos['sanctuary'], $before, $after);
     </div>
     <div class="news__list">
       <?php bulletin_table(3); ?>
-      <?= arrow_link(url('warta'), 'Warta & renungan', 'red mt-6') ?>
+      <div class="news__links">
+        <?= arrow_link(url('warta'), 'Semua warta', 'red') ?>
+        <?= arrow_link(url('artikel'), 'Artikel & renungan') ?>
+      </div>
     </div>
   </div>
 </section>

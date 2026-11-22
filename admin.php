@@ -1,0 +1,935 @@
+<?php
+/**
+ * Dashboard admin presensi: mencatat jumlah kehadiran per ibadah/persekutuan.
+ * Buka di /admin. Data disimpan di storage/presensi.sqlite.
+ */
+declare(strict_types=1);
+
+require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/db.php';
+
+/* ================================================================== */
+/* Sesi & keamanan                                                     */
+/* ================================================================== */
+session_name('gki_admin');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https()]);
+session_start();
+header('X-Frame-Options: DENY');
+header('Cache-Control: no-store');
+header('Referrer-Policy: same-origin');
+header('X-Robots-Tag: noindex');
+
+const SETUP_FILE = __DIR__ . '/storage/kode-pemasangan.txt';
+const MAX_JUMLAH = 100000;
+const BULAN = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const HARI  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+function admin_url(string $p = '', array $q = []): string
+{
+    if ($p !== '') $q = ['p' => $p] + $q;
+    return url('admin') . ($q ? '?' . http_build_query($q) : '');
+}
+
+function redirect(string $to): void
+{
+    header('Location: ' . $to, true, 303);
+    exit;
+}
+
+function flash(string $msg, string $type = 'ok'): void
+{
+    $_SESSION['flash'] = [$type, $msg];
+}
+
+function token(): string
+{
+    return $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
+}
+
+function token_field(): string
+{
+    return '<input type="hidden" name="csrf" value="' . e(token()) . '">';
+}
+
+function token_ok(): bool
+{
+    $t = $_POST['csrf'] ?? null;
+    return is_string($t) && hash_equals(token(), $t);
+}
+
+function me(): ?array
+{
+    if (empty($_SESSION['uid'])) return null;
+    $st = db()->prepare('SELECT id, username FROM users WHERE id = ?');
+    $st->execute([$_SESSION['uid']]);
+    return $st->fetch() ?: null;
+}
+
+function setup_code(): string
+{
+    if (!is_file(SETUP_FILE)) {
+        $code = strtoupper(substr(bin2hex(random_bytes(4)), 0, 4) . '-' . substr(bin2hex(random_bytes(4)), 0, 4));
+        file_put_contents(SETUP_FILE, $code . PHP_EOL);
+    }
+    return trim((string) file_get_contents(SETUP_FILE));
+}
+
+function post(string $k): string
+{
+    $v = $_POST[$k] ?? '';
+    return is_string($v) ? trim($v) : '';
+}
+
+/* ================================================================== */
+/* Tanggal & angka                                                     */
+/* ================================================================== */
+function today(): string
+{
+    return date('Y-m-d');
+}
+
+function last_sunday(): string
+{
+    return (int) date('w') === 0 ? today() : date('Y-m-d', strtotime('last sunday'));
+}
+
+function valid_date(string $s): bool
+{
+    return (bool) preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && $s <= today();
+}
+
+function valid_month(string $s): bool
+{
+    return (bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $s);
+}
+
+/** '2026-11-22' → '22 November 2026', $short → '22 Nov 2026', $day → 'Minggu, 22 November 2026' */
+function tanggal(string $ymd, bool $short = false, bool $day = false): string
+{
+    $t = strtotime($ymd);
+    if ($t === false) return $ymd;
+    $m = BULAN[(int) date('n', $t)];
+    $s = date('j', $t) . ' ' . ($short ? mb_substr($m, 0, 3) : $m) . ' ' . date('Y', $t);
+    return $day ? HARI[(int) date('w', $t)] . ', ' . $s : $s;
+}
+
+function month_label(string $ym): string
+{
+    return BULAN[(int) substr($ym, 5, 2)] . ' ' . substr($ym, 0, 4);
+}
+
+function prev_month(string $ym): string
+{
+    return date('Y-m', strtotime($ym . '-01 -1 month'));
+}
+
+function short_date(string $ymd): string
+{
+    $t = strtotime($ymd);
+    return date('j', $t) . ' ' . mb_substr(BULAN[(int) date('n', $t)], 0, 3);
+}
+
+function num(int|float $n): string
+{
+    return number_format((float) $n, 0, ',', '.');
+}
+
+/* ================================================================== */
+/* Ikon & tombol                                                       */
+/* ================================================================== */
+const ICONS = [
+    'chart'    => '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
+    'plus'     => '<path d="M12 5v14M5 12h14"/>',
+    'list'     => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    'tag'      => '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+    'key'      => '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+    'home'     => '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
+    'logout'   => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    'check'    => '<path d="M20 6 9 17l-5-5"/>',
+    'close'    => '<path d="M18 6 6 18M6 6l12 12"/>',
+    'edit'     => '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    'trash'    => '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+];
+
+function icon(string $name): string
+{
+    return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . (ICONS[$name] ?? '') . '</svg>';
+}
+
+function btn(string $href, string $text, string $variant = 'primary', string $ic = ''): string
+{
+    return '<a href="' . e($href) . '" class="btn btn--' . $variant . '">' . ($ic ? icon($ic) : '') . e($text) . '</a>';
+}
+
+/* ================================================================== */
+/* Data                                                                */
+/* ================================================================== */
+function kegiatan_all(bool $onlyActive = false): array
+{
+    return db()->query('SELECT * FROM kegiatan' . ($onlyActive ? ' WHERE aktif = 1' : '') . ' ORDER BY urutan, id')->fetchAll();
+}
+
+function kelompok_list(): array
+{
+    return db()->query('SELECT kelompok FROM kegiatan GROUP BY kelompok ORDER BY MIN(urutan)')->fetchAll(PDO::FETCH_COLUMN);
+}
+
+/** Filter halaman riwayat & ekspor: ?bulan=YYYY-MM (atau 'semua') & ?kegiatan=ID */
+function riwayat_filter(): array
+{
+    $bulan = is_string($_GET['bulan'] ?? null) ? $_GET['bulan'] : date('Y-m');
+    if ($bulan !== 'semua' && !valid_month($bulan)) $bulan = date('Y-m');
+    $kid = (int) ($_GET['kegiatan'] ?? 0);
+    $w = [];
+    $a = [];
+    if ($bulan !== 'semua') { $w[] = 'substr(p.tanggal, 1, 7) = ?'; $a[] = $bulan; }
+    if ($kid) { $w[] = 'p.kegiatan_id = ?'; $a[] = $kid; }
+    return [$w ? 'WHERE ' . implode(' AND ', $w) : '', $a, $bulan === 'semua' ? '' : $bulan, $kid];
+}
+
+/* ================================================================== */
+/* Kerangka tampilan                                                   */
+/* ================================================================== */
+function admin_head(string $title): void
+{
+    ?>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title><?= e($title) ?></title>
+  <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/img/favicon.svg')) ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= e(asset('assets/css/admin.css')) ?>">
+  <script src="<?= e(asset('assets/js/admin.js')) ?>" defer></script>
+</head>
+<?php
+}
+
+function flash_html(): string
+{
+    $f = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    if (!$f) return '';
+    [$type, $msg] = $f;
+    return '<div class="alert alert--' . e($type) . '" role="status">' . icon($type === 'ok' ? 'check' : 'close') . '<span>' . e($msg) . '</span></div>';
+}
+
+function brand(): string
+{
+    return '<a href="' . e(url()) . '" class="brand">GKI <i>Kemang Pratama</i></a>';
+}
+
+function auth_page(string $title, callable $body): void
+{
+    admin_head($title . ' · Admin GKI Kemang Pratama');
+    ?>
+<body class="auth">
+  <main class="auth__card">
+    <?= brand() ?>
+    <p class="label mute">Dashboard presensi</p>
+    <?= flash_html() ?>
+    <?php $body(); ?>
+  </main>
+</body>
+</html>
+<?php
+}
+
+function admin_page(string $title, string $active, callable $body, string $actions = ''): void
+{
+    global $user;
+    $nav = [
+        'ringkasan' => ['Ringkasan', 'chart'],
+        'input'     => ['Input presensi', 'plus'],
+        'riwayat'   => ['Riwayat', 'list'],
+        'kegiatan'  => ['Kegiatan', 'tag'],
+        'akun'      => ['Akun', 'key'],
+    ];
+    admin_head(html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8') . ' · Admin Presensi');
+    ?>
+<body class="admin">
+  <aside class="side">
+    <div class="side__brand"><?= brand() ?><p class="label">Presensi jemaat</p></div>
+    <nav class="side__nav" aria-label="Menu admin">
+      <?php foreach ($nav as $k => [$label, $ic]): ?>
+        <a href="<?= e(admin_url($k === 'ringkasan' ? '' : $k)) ?>" class="label<?= $active === $k ? ' is-active' : '' ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><?= e($label) ?></a>
+      <?php endforeach; ?>
+    </nav>
+    <div class="side__foot">
+      <a href="<?= e(url()) ?>" class="label"><?= icon('home') ?>Lihat situs</a>
+      <form method="post" action="<?= e(admin_url()) ?>">
+        <?= token_field() ?><input type="hidden" name="aksi" value="logout">
+        <button type="submit" class="label"><?= icon('logout') ?>Keluar <span class="side__user">· <?= e($user['username']) ?></span></button>
+      </form>
+    </div>
+  </aside>
+  <main class="panel">
+    <header class="panel__head">
+      <div>
+        <p class="kicker"><span></span>Admin presensi</p>
+        <h1 class="panel__title"><?= $title ?></h1>
+      </div>
+      <?php if ($actions): ?><div class="panel__actions"><?= $actions ?></div><?php endif; ?>
+    </header>
+    <?= flash_html() ?>
+    <?php $body(); ?>
+  </main>
+</body>
+</html>
+<?php
+}
+
+/* ================================================================== */
+/* Database belum bisa dipakai (mis. di Vercel yang hanya-baca)        */
+/* ================================================================== */
+try {
+    $pdo = db();
+} catch (Throwable $err) {
+    http_response_code(503);
+    auth_page('Belum tersedia', function () {
+        ?>
+        <h1 class="auth__title">Dashboard belum bisa dipakai di server ini.</h1>
+        <p class="mute">Data presensi disimpan di berkas <code>storage/presensi.sqlite</code>, tetapi server ini tidak mengizinkan menulis berkas (misalnya Vercel). Jalankan situs di XAMPP atau hosting PHP biasa untuk memakai dashboard.</p>
+        <a href="<?= e(url()) ?>" class="btn btn--outline">Kembali ke situs</a>
+        <?php
+    });
+    exit;
+}
+
+/* ================================================================== */
+/* Aksi (POST)                                                         */
+/* ================================================================== */
+$hasUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
+$user = me();
+$p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'ringkasan';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $aksi = post('aksi');
+    $back = post('kembali');
+    $back = str_starts_with($back, url('admin')) ? $back : admin_url();
+
+    if (!token_ok()) {
+        flash('Sesi formulir kedaluwarsa. Silakan coba lagi.', 'err');
+        redirect($back);
+    }
+
+    /* ---------- Tanpa login: pemasangan & masuk ---------- */
+    if (!$user) {
+        if ($aksi === 'setup' && !$hasUsers) {
+            $u = post('username');
+            $pw = $_POST['password'] ?? '';
+            $err = match (true) {
+                !hash_equals(setup_code(), strtoupper(post('kode'))) => 'Kode pemasangan salah. Lihat berkas storage/kode-pemasangan.txt di server.',
+                !preg_match('/^[a-zA-Z0-9._-]{3,40}$/', $u) => 'Nama pengguna 3–40 karakter (huruf, angka, titik, garis).',
+                !is_string($pw) || strlen($pw) < 8 => 'Kata sandi minimal 8 karakter.',
+                $pw !== ($_POST['password2'] ?? '') => 'Konfirmasi kata sandi tidak sama.',
+                default => '',
+            };
+            if ($err) {
+                flash($err, 'err');
+                redirect(admin_url());
+            }
+            $pdo->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')->execute([$u, password_hash($pw, PASSWORD_DEFAULT)]);
+            @unlink(SETUP_FILE);
+            session_regenerate_id(true);
+            $_SESSION['uid'] = (int) $pdo->lastInsertId();
+            flash('Akun admin dibuat. Selamat datang!');
+            redirect(admin_url());
+        }
+
+        if ($aksi === 'login' && $hasUsers) {
+            $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+            $pdo->prepare('DELETE FROM login_attempts WHERE at < ?')->execute([time() - 900]);
+            $st = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
+            $st->execute([$ip]);
+            if ((int) $st->fetchColumn() >= 5) {
+                flash('Terlalu banyak percobaan. Coba lagi dalam 15 menit.', 'err');
+                redirect(admin_url());
+            }
+            $st = $pdo->prepare('SELECT * FROM users WHERE username = ?');
+            $st->execute([post('username')]);
+            $row = $st->fetch();
+            $pw = $_POST['password'] ?? '';
+            if (!$row || !is_string($pw) || !password_verify($pw, $row['password_hash'])) {
+                $pdo->prepare('INSERT INTO login_attempts (ip, at) VALUES (?, ?)')->execute([$ip, time()]);
+                flash('Nama pengguna atau kata sandi salah.', 'err');
+                redirect(admin_url());
+            }
+            $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
+            session_regenerate_id(true);
+            $_SESSION['uid'] = (int) $row['id'];
+            redirect(admin_url());
+        }
+
+        redirect(admin_url());
+    }
+
+    /* ---------- Sudah login ---------- */
+    switch ($aksi) {
+        case 'logout':
+            $_SESSION = [];
+            session_destroy();
+            redirect(admin_url());
+
+        case 'simpan': // simpan presensi satu tanggal untuk banyak kegiatan
+            $tgl = post('tanggal');
+            if (!valid_date($tgl)) {
+                flash('Tanggal tidak valid (tidak boleh di masa depan).', 'err');
+                redirect(admin_url('input'));
+            }
+            $ids = array_map('intval', array_column(kegiatan_all(), 'id'));
+            $jumlah = is_array($_POST['jumlah'] ?? null) ? $_POST['jumlah'] : [];
+            $catatan = is_array($_POST['catatan'] ?? null) ? $_POST['catatan'] : [];
+            $saved = $removed = 0;
+            $bad = [];
+            $up = $pdo->prepare("INSERT INTO presensi (tanggal, kegiatan_id, jumlah, catatan, dicatat_oleh, updated_at)
+                                 VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+                                 ON CONFLICT (tanggal, kegiatan_id) DO UPDATE SET
+                                   jumlah = excluded.jumlah, catatan = excluded.catatan,
+                                   dicatat_oleh = excluded.dicatat_oleh, updated_at = excluded.updated_at");
+            $del = $pdo->prepare('DELETE FROM presensi WHERE tanggal = ? AND kegiatan_id = ?');
+            $pdo->beginTransaction();
+            foreach ($jumlah as $id => $v) {
+                $id = (int) $id;
+                if (!in_array($id, $ids, true)) continue;
+                $v = is_string($v) ? trim(str_replace('.', '', $v)) : '';
+                $note = is_string($catatan[$id] ?? null) ? mb_substr(trim($catatan[$id]), 0, 200) : '';
+                if ($v === '') {
+                    $del->execute([$tgl, $id]);
+                    $removed += $del->rowCount();
+                } elseif (ctype_digit($v) && (int) $v <= MAX_JUMLAH) {
+                    $up->execute([$tgl, $id, (int) $v, $note, $user['username']]);
+                    $saved++;
+                } else {
+                    $bad[] = $id;
+                }
+            }
+            $pdo->commit();
+            if ($bad) flash('Sebagian angka tidak valid dan dilewati. Isi dengan bilangan bulat 0–' . num(MAX_JUMLAH) . '.', 'err');
+            elseif (!$saved && !$removed) flash('Belum ada angka yang diisi.', 'err');
+            else flash('Presensi ' . tanggal($tgl, false, true) . ' tersimpan: ' . $saved . ' kegiatan' . ($removed ? ", $removed dihapus" : '') . '.');
+            redirect(admin_url('input', ['tanggal' => $tgl]));
+
+        case 'hapus':
+            $pdo->prepare('DELETE FROM presensi WHERE id = ?')->execute([(int) post('id')]);
+            flash('Data presensi dihapus.');
+            redirect($back);
+
+        case 'kegiatan_tambah':
+            $nama = mb_substr(post('nama'), 0, 80);
+            $kel = mb_substr(post('kelompok'), 0, 60);
+            if ($nama === '' || $kel === '') {
+                flash('Isi nama kegiatan dan kelompoknya.', 'err');
+                redirect(admin_url('kegiatan'));
+            }
+            $max = (int) $pdo->query('SELECT COALESCE(MAX(urutan), 0) FROM kegiatan')->fetchColumn();
+            $pdo->prepare('INSERT INTO kegiatan (nama, kelompok, urutan) VALUES (?, ?, ?)')->execute([$nama, $kel, $max + 1]);
+            flash("Kegiatan \"$nama\" ditambahkan.");
+            redirect(admin_url('kegiatan'));
+
+        case 'kegiatan_ubah':
+            $nama = mb_substr(post('nama'), 0, 80);
+            $kel = mb_substr(post('kelompok'), 0, 60);
+            if ($nama === '' || $kel === '') {
+                flash('Nama dan kelompok tidak boleh kosong.', 'err');
+                redirect(admin_url('kegiatan'));
+            }
+            $pdo->prepare('UPDATE kegiatan SET nama = ?, kelompok = ?, aktif = ? WHERE id = ?')
+                ->execute([$nama, $kel, post('aktif') === '1' ? 1 : 0, (int) post('id')]);
+            flash('Kegiatan diperbarui.');
+            redirect(admin_url('kegiatan'));
+
+        case 'kegiatan_hapus':
+            $id = (int) post('id');
+            $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE kegiatan_id = ?');
+            $st->execute([$id]);
+            if ((int) $st->fetchColumn() > 0) {
+                flash('Kegiatan ini sudah punya data presensi. Nonaktifkan saja agar riwayatnya tetap ada.', 'err');
+            } else {
+                $pdo->prepare('DELETE FROM kegiatan WHERE id = ?')->execute([$id]);
+                flash('Kegiatan dihapus.');
+            }
+            redirect(admin_url('kegiatan'));
+
+        case 'password':
+            $st = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
+            $st->execute([$user['id']]);
+            $pw = $_POST['baru'] ?? '';
+            $err = match (true) {
+                !password_verify((string) ($_POST['lama'] ?? ''), (string) $st->fetchColumn()) => 'Kata sandi lama salah.',
+                !is_string($pw) || strlen($pw) < 8 => 'Kata sandi baru minimal 8 karakter.',
+                $pw !== ($_POST['baru2'] ?? '') => 'Konfirmasi kata sandi tidak sama.',
+                default => '',
+            };
+            if ($err) {
+                flash($err, 'err');
+            } else {
+                $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $user['id']]);
+                session_regenerate_id(true);
+                flash('Kata sandi diganti.');
+            }
+            redirect(admin_url('akun'));
+
+        case 'user_tambah':
+            $u = post('username');
+            $pw = $_POST['password'] ?? '';
+            $exists = $pdo->prepare('SELECT 1 FROM users WHERE username = ?');
+            $exists->execute([$u]);
+            $err = match (true) {
+                !preg_match('/^[a-zA-Z0-9._-]{3,40}$/', $u) => 'Nama pengguna 3–40 karakter (huruf, angka, titik, garis).',
+                (bool) $exists->fetchColumn() => 'Nama pengguna sudah dipakai.',
+                !is_string($pw) || strlen($pw) < 8 => 'Kata sandi minimal 8 karakter.',
+                default => '',
+            };
+            if ($err) {
+                flash($err, 'err');
+            } else {
+                $pdo->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')->execute([$u, password_hash($pw, PASSWORD_DEFAULT)]);
+                flash("Admin \"$u\" ditambahkan.");
+            }
+            redirect(admin_url('akun'));
+
+        case 'user_hapus':
+            $id = (int) post('id');
+            if ($id === (int) $user['id']) {
+                flash('Tidak bisa menghapus akun yang sedang dipakai.', 'err');
+            } else {
+                $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+                flash('Admin dihapus.');
+            }
+            redirect(admin_url('akun'));
+    }
+    redirect($back);
+}
+
+/* ================================================================== */
+/* Ekspor CSV                                                          */
+/* ================================================================== */
+if ($user && $p === 'export') {
+    [$where, $args, $bulan] = riwayat_filter();
+    $st = $pdo->prepare("SELECT p.tanggal, k.nama, k.kelompok, p.jumlah, p.catatan, p.dicatat_oleh
+                         FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id $where ORDER BY p.tanggal, k.urutan");
+    $st->execute($args);
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="presensi-' . ($bulan ?: 'semua') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
+    $safe = fn($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v; // cegah formula CSV
+    fputcsv($out, ['Tanggal', 'Kegiatan', 'Kelompok', 'Jumlah hadir', 'Catatan', 'Dicatat oleh'], ';');
+    foreach ($st as $r) fputcsv($out, array_map($safe, array_values($r)), ';');
+    exit;
+}
+
+/* ---------- Belum ada akun: pemasangan pertama ---------- */
+if (!$hasUsers) {
+    setup_code(); // pastikan berkas kode dibuat
+    auth_page('Pemasangan', function () {
+        ?>
+        <h1 class="auth__title">Buat akun admin pertama.</h1>
+        <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b> dari berkas <code>storage/kode-pemasangan.txt</code> di server (XAMPP: di folder situs ini).</p>
+        <form method="post" class="stack">
+          <?= token_field() ?><input type="hidden" name="aksi" value="setup">
+          <label class="fld"><span class="label">Kode pemasangan</span><input name="kode" required autocomplete="off" placeholder="XXXX-XXXX"></label>
+          <label class="fld"><span class="label">Nama pengguna</span><input name="username" required autocomplete="username" pattern="[a-zA-Z0-9._\-]{3,40}"></label>
+          <label class="fld"><span class="label">Kata sandi (min. 8 karakter)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <label class="fld"><span class="label">Ulangi kata sandi</span><input name="password2" type="password" required minlength="8" autocomplete="new-password"></label>
+          <button class="btn btn--primary" type="submit">Buat akun</button>
+        </form>
+        <?php
+    });
+    exit;
+}
+
+/* ---------- Belum login ---------- */
+if (!$user) {
+    auth_page('Masuk', function () {
+        ?>
+        <h1 class="auth__title">Masuk ke dashboard.</h1>
+        <form method="post" class="stack">
+          <?= token_field() ?><input type="hidden" name="aksi" value="login">
+          <label class="fld"><span class="label">Nama pengguna</span><input name="username" required autocomplete="username" autofocus></label>
+          <label class="fld"><span class="label">Kata sandi</span><input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn btn--primary" type="submit">Masuk</button>
+        </form>
+        <a href="<?= e(url()) ?>" class="label mute back">← Kembali ke situs</a>
+        <?php
+    });
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Ringkasan                                                  */
+/* ================================================================== */
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'akun'], true)) {
+    $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
+    $prev = prev_month($bulan);
+
+    $sum = $pdo->prepare('SELECT COALESCE(SUM(jumlah), 0) FROM presensi WHERE substr(tanggal, 1, 7) = ?');
+    $sum->execute([$bulan]); $total = (int) $sum->fetchColumn();
+    $sum->execute([$prev]);  $totalPrev = (int) $sum->fetchColumn();
+
+    $st = $pdo->prepare('SELECT p.tanggal, SUM(p.jumlah) t FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                         WHERE k.kelompok = ? AND substr(p.tanggal, 1, 7) = ? GROUP BY p.tanggal');
+    $st->execute([KELOMPOK_MINGGU, $bulan]);
+    $sundays = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+    $avg = $sundays ? array_sum($sundays) / count($sundays) : 0;
+
+    $st = $pdo->prepare('SELECT p.tanggal, SUM(p.jumlah) t FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                         WHERE k.kelompok = ? GROUP BY p.tanggal ORDER BY p.tanggal DESC LIMIT 1');
+    $st->execute([KELOMPOK_MINGGU]);
+    $last = $st->fetch();
+
+    $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE substr(tanggal, 1, 7) = ?');
+    $st->execute([$bulan]); $entries = (int) $st->fetchColumn();
+
+    // Grafik: 12 hari Minggu terakhir (s.d. akhir bulan terpilih), bertumpuk per kebaktian
+    $end = date('Y-m-t', strtotime($bulan . '-01'));
+    $st = $pdo->prepare('SELECT DISTINCT p.tanggal FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                         WHERE k.kelompok = ? AND p.tanggal <= ? ORDER BY p.tanggal DESC LIMIT 12');
+    $st->execute([KELOMPOK_MINGGU, $end]);
+    $dates = array_reverse($st->fetchAll(PDO::FETCH_COLUMN));
+    $series = array_values(array_filter(kegiatan_all(), fn($k) => $k['kelompok'] === KELOMPOK_MINGGU));
+    $cells = [];
+    if ($dates) {
+        $in = implode(',', array_fill(0, count($dates), '?'));
+        $st = $pdo->prepare("SELECT p.tanggal, p.kegiatan_id, p.jumlah FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                             WHERE k.kelompok = ? AND p.tanggal IN ($in)");
+        $st->execute(array_merge([KELOMPOK_MINGGU], $dates));
+        foreach ($st as $r) $cells[$r['tanggal']][$r['kegiatan_id']] = (int) $r['jumlah'];
+    }
+    $series = array_values(array_filter($series, fn($s) => $s['aktif'] || array_filter($cells, fn($c) => isset($c[$s['id']]))));
+    $maxCol = max(array_merge([1], array_values(array_map('array_sum', $cells))));
+    $scale = (int) (ceil($maxCol / 50) * 50) ?: 50;
+
+    // Per kegiatan bulan ini
+    $st = $pdo->prepare('SELECT k.nama, k.kelompok, SUM(p.jumlah) total, COUNT(*) kali, AVG(p.jumlah) rata
+                         FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                         WHERE substr(p.tanggal, 1, 7) = ? GROUP BY k.id ORDER BY k.urutan');
+    $st->execute([$bulan]);
+    $perKeg = $st->fetchAll();
+    $maxKeg = max(array_merge([1], array_map(fn($r) => (int) $r['total'], $perKeg)));
+
+    // Input terakhir
+    $recent = $pdo->query('SELECT tanggal, SUM(jumlah) total, COUNT(*) n FROM presensi GROUP BY tanggal ORDER BY tanggal DESC LIMIT 6')->fetchAll();
+
+    $diff = $totalPrev > 0 ? ($total - $totalPrev) / $totalPrev * 100 : null;
+
+    $monthForm = '<form method="get" class="inline-form"><input type="month" name="bulan" value="' . e($bulan) . '" max="' . date('Y-m') . '" aria-label="Pilih bulan" data-autosubmit><noscript><button class="btn btn--outline">Tampilkan</button></noscript></form>'
+               . btn(admin_url('input'), 'Input presensi', 'primary', 'plus');
+
+    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $total, $diff, $avg, $sundays, $last, $entries, $dates, $series, $cells, $scale, $perKeg, $maxKeg, $recent) {
+        ?>
+        <div class="tiles">
+          <div class="tile">
+            <p class="label mute">Total kehadiran</p>
+            <p class="tile__v tnum red"><?= num($total) ?></p>
+            <p class="tile__d"><?php if ($diff === null): ?>Belum ada data bulan lalu<?php else: ?><span class="<?= $diff >= 0 ? 'up' : 'down' ?>"><?= $diff >= 0 ? '▲' : '▼' ?> <?= num(abs($diff)) ?>%</span> dari bulan lalu<?php endif; ?></p>
+          </div>
+          <div class="tile">
+            <p class="label mute">Rata-rata per Minggu</p>
+            <p class="tile__v tnum"><?= num(round($avg)) ?></p>
+            <p class="tile__d">Kebaktian Minggu · <?= count($sundays) ?> Minggu tercatat</p>
+          </div>
+          <div class="tile">
+            <p class="label mute">Minggu terakhir</p>
+            <p class="tile__v tnum"><?= $last ? num((int) $last['t']) : '–' ?></p>
+            <p class="tile__d"><?= $last ? e(tanggal($last['tanggal'])) : 'Belum ada data' ?></p>
+          </div>
+          <div class="tile">
+            <p class="label mute">Data tercatat</p>
+            <p class="tile__v tnum"><?= num($entries) ?></p>
+            <p class="tile__d">entri di <?= e(month_label($bulan)) ?></p>
+          </div>
+        </div>
+
+        <section class="box">
+          <div class="box__head">
+            <div><h2 class="box__title">Kehadiran Kebaktian Minggu</h2><p class="label mute">12 Minggu terakhir yang tercatat</p></div>
+            <ul class="legend label">
+              <?php foreach ($series as $i => $s): ?><li><span class="sw s<?= $i % 6 ?>"></span><?= e($s['nama']) ?></li><?php endforeach; ?>
+            </ul>
+          </div>
+          <?php if (!$dates): ?>
+            <p class="empty">Belum ada data kebaktian Minggu. <a href="<?= e(admin_url('input')) ?>">Input presensi pertama</a>.</p>
+          <?php else: ?>
+            <div class="chart" style="--cols:<?= count($dates) ?>">
+              <div class="chart__axis tnum" aria-hidden="true"><span><?= num($scale) ?></span><span><?= num($scale / 2) ?></span><span>0</span></div>
+              <div class="chart__plot">
+                <?php foreach ($dates as $d): $col = $cells[$d] ?? []; $t = array_sum($col); ?>
+                  <a class="chart__col" href="<?= e(admin_url('input', ['tanggal' => $d])) ?>" title="<?= e(tanggal($d)) ?>: <?= num($t) ?> orang">
+                    <span class="chart__bar" style="height:<?= round($t / $scale * 100, 2) ?>%">
+                      <span class="chart__total tnum"><?= num($t) ?></span>
+                      <?php foreach (array_reverse($series, true) as $i => $s): if (empty($col[$s['id']])) continue; ?>
+                        <span class="seg s<?= $i % 6 ?>" style="flex:<?= $col[$s['id']] ?>"></span>
+                      <?php endforeach; ?>
+                    </span>
+                    <span class="chart__x label"><?= e(short_date($d)) ?></span>
+                  </a>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endif; ?>
+        </section>
+
+        <div class="cols">
+          <section class="box">
+            <div class="box__head"><div><h2 class="box__title">Per kegiatan</h2><p class="label mute"><?= e(month_label($bulan)) ?> · total &amp; rata-rata</p></div></div>
+            <?php if (!$perKeg): ?>
+              <p class="empty">Belum ada data di bulan ini.</p>
+            <?php else: ?>
+              <ul class="hbars">
+                <?php foreach ($perKeg as $r): ?>
+                  <li>
+                    <span class="hbars__name"><?= e($r['nama']) ?><small class="label"><?= e($r['kelompok']) ?></small></span>
+                    <span class="hbars__track"><span style="width:<?= round($r['total'] / $maxKeg * 100, 2) ?>%"></span></span>
+                    <span class="hbars__v tnum"><?= num((int) $r['total']) ?><small class="label">rata² <?= num(round((float) $r['rata'])) ?> · <?= (int) $r['kali'] ?>×</small></span>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
+          </section>
+
+          <section class="box">
+            <div class="box__head"><div><h2 class="box__title">Input terakhir</h2><p class="label mute">Klik untuk mengubah</p></div><?= arrow_link(admin_url('riwayat'), 'Riwayat', 'red') ?></div>
+            <?php if (!$recent): ?>
+              <p class="empty">Belum ada data.</p>
+            <?php else: ?>
+              <ul class="recent">
+                <?php foreach ($recent as $r): ?>
+                  <li><a href="<?= e(admin_url('input', ['tanggal' => $r['tanggal']])) ?>">
+                    <span class="recent__date"><?= icon('calendar') ?><?= e(tanggal($r['tanggal'], true, true)) ?></span>
+                    <span class="recent__v tnum"><?= num((int) $r['total']) ?> <small class="label">orang · <?= (int) $r['n'] ?> kegiatan</small></span>
+                  </a></li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
+          </section>
+        </div>
+        <?php
+    }, $monthForm);
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Input presensi                                             */
+/* ================================================================== */
+if ($p === 'input') {
+    $tgl = is_string($_GET['tanggal'] ?? null) && valid_date($_GET['tanggal']) ? $_GET['tanggal'] : last_sunday();
+    $st = $pdo->prepare('SELECT kegiatan_id, jumlah, catatan FROM presensi WHERE tanggal = ?');
+    $st->execute([$tgl]);
+    $existing = [];
+    foreach ($st as $r) $existing[$r['kegiatan_id']] = $r;
+    $groups = [];
+    foreach (kegiatan_all() as $k) {
+        if ($k['aktif'] || isset($existing[$k['id']])) $groups[$k['kelompok']][] = $k;
+    }
+
+    admin_page('Input <i>presensi</i>', 'input', function () use ($tgl, $existing, $groups) {
+        ?>
+        <form method="get" class="box datebar">
+          <input type="hidden" name="p" value="input">
+          <label class="fld fld--inline"><span class="label">Tanggal ibadah</span>
+            <input type="date" name="tanggal" value="<?= e($tgl) ?>" max="<?= e(today()) ?>" required data-autosubmit>
+          </label>
+          <noscript><button class="btn btn--outline">Buka</button></noscript>
+          <p class="datebar__info"><?= e(tanggal($tgl, false, true)) ?> <span class="label mute">· <?= $existing ? count($existing) . ' kegiatan sudah tercatat' : 'belum ada data' ?></span></p>
+        </form>
+
+        <form method="post" class="box" data-sum>
+          <?= token_field() ?>
+          <input type="hidden" name="aksi" value="simpan">
+          <input type="hidden" name="tanggal" value="<?= e($tgl) ?>">
+          <p class="mute mb">Isi jumlah jemaat yang hadir. Kosongkan kegiatan yang tidak berlangsung; mengosongkan angka yang sudah ada akan menghapusnya.</p>
+          <?php foreach ($groups as $kel => $list): ?>
+            <fieldset class="igroup">
+              <legend class="label"><?= e($kel) ?></legend>
+              <?php foreach ($list as $k): $ex = $existing[$k['id']] ?? null; ?>
+                <div class="irow">
+                  <label for="j<?= $k['id'] ?>" class="irow__name"><?= e($k['nama']) ?><?= $k['aktif'] ? '' : ' <small class="label mute">(nonaktif)</small>' ?></label>
+                  <input id="j<?= $k['id'] ?>" class="irow__num tnum" name="jumlah[<?= $k['id'] ?>]" type="number" min="0" max="<?= MAX_JUMLAH ?>" step="1" inputmode="numeric" placeholder="–" value="<?= $ex ? (int) $ex['jumlah'] : '' ?>">
+                  <input class="irow__note" name="catatan[<?= $k['id'] ?>]" maxlength="200" placeholder="Catatan (opsional)" value="<?= e($ex['catatan'] ?? '') ?>" aria-label="Catatan <?= e($k['nama']) ?>">
+                </div>
+              <?php endforeach; ?>
+            </fieldset>
+          <?php endforeach; ?>
+          <div class="savebar">
+            <p>Total <b class="tnum" data-sum-total>0</b> <span class="label">orang</span></p>
+            <button class="btn btn--paper" type="submit"><?= icon('check') ?>Simpan presensi</button>
+          </div>
+        </form>
+        <?php
+    });
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Riwayat                                                    */
+/* ================================================================== */
+if ($p === 'riwayat') {
+    [$where, $args, $bulan, $kid] = riwayat_filter();
+    $st = $pdo->prepare("SELECT p.*, k.nama, k.kelompok FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id $where ORDER BY p.tanggal DESC, k.urutan LIMIT 1000");
+    $st->execute($args);
+    $rows = $st->fetchAll();
+    $months = $pdo->query('SELECT DISTINCT substr(tanggal, 1, 7) FROM presensi ORDER BY 1 DESC')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array(date('Y-m'), $months, true)) array_unshift($months, date('Y-m'));
+    $q = ['bulan' => $bulan ?: 'semua'] + ($kid ? ['kegiatan' => $kid] : []);
+
+    admin_page('Riwayat <i>presensi</i>', 'riwayat', function () use ($rows, $months, $bulan, $kid, $q) {
+        ?>
+        <form method="get" class="box filterbar">
+          <input type="hidden" name="p" value="riwayat">
+          <label class="fld fld--inline"><span class="label">Bulan</span>
+            <select name="bulan" data-autosubmit>
+              <option value="semua"<?= $bulan === '' ? ' selected' : '' ?>>Semua bulan</option>
+              <?php foreach ($months as $m): ?><option value="<?= e($m) ?>"<?= $m === $bulan ? ' selected' : '' ?>><?= e(month_label($m)) ?></option><?php endforeach; ?>
+            </select>
+          </label>
+          <label class="fld fld--inline"><span class="label">Kegiatan</span>
+            <select name="kegiatan" data-autosubmit>
+              <option value="0">Semua kegiatan</option>
+              <?php foreach (kegiatan_all() as $k): ?><option value="<?= (int) $k['id'] ?>"<?= (int) $k['id'] === $kid ? ' selected' : '' ?>><?= e($k['nama']) ?></option><?php endforeach; ?>
+            </select>
+          </label>
+          <noscript><button class="btn btn--outline">Terapkan</button></noscript>
+        </form>
+
+        <section class="box box--flush">
+          <?php if (!$rows): ?>
+            <p class="empty">Tidak ada data untuk filter ini.</p>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th class="label">Tanggal</th><th class="label">Kegiatan</th><th class="label num">Hadir</th><th class="label">Catatan</th><th><span class="sr">Aksi</span></th></tr></thead>
+                <tbody>
+                  <?php foreach ($rows as $r): ?>
+                    <tr>
+                      <td class="nowrap"><?= e(tanggal($r['tanggal'], true, true)) ?></td>
+                      <td><?= e($r['nama']) ?><small class="label mute"><?= e($r['kelompok']) ?></small></td>
+                      <td class="num tnum"><b><?= num((int) $r['jumlah']) ?></b></td>
+                      <td class="mute"><?= e($r['catatan']) ?></td>
+                      <td class="acts">
+                        <a href="<?= e(admin_url('input', ['tanggal' => $r['tanggal']])) ?>" class="iconbtn" title="Ubah" aria-label="Ubah"><?= icon('edit') ?></a>
+                        <form method="post" data-confirm="Hapus data <?= e($r['nama']) ?> tanggal <?= e(tanggal($r['tanggal'])) ?>?">
+                          <?= token_field() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                          <input type="hidden" name="kembali" value="<?= e(admin_url('riwayat', $q)) ?>">
+                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus"><?= icon('trash') ?></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+                <tfoot><tr><td colspan="2" class="label">Total · <?= count($rows) ?> entri</td><td class="num tnum"><b><?= num(array_sum(array_column($rows, 'jumlah'))) ?></b></td><td colspan="2"></td></tr></tfoot>
+              </table>
+            </div>
+          <?php endif; ?>
+        </section>
+        <?php
+    }, btn(admin_url('export', $q), 'Unduh CSV', 'outline', 'download') . btn(admin_url('input'), 'Input presensi', 'primary', 'plus'));
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Kegiatan                                                   */
+/* ================================================================== */
+if ($p === 'kegiatan') {
+    $list = $pdo->query('SELECT k.*, (SELECT COUNT(*) FROM presensi p WHERE p.kegiatan_id = k.id) n FROM kegiatan k ORDER BY k.urutan, k.id')->fetchAll();
+    $kels = kelompok_list();
+
+    admin_page('Daftar <i>kegiatan</i>', 'kegiatan', function () use ($list, $kels) {
+        ?>
+        <datalist id="kelompok"><?php foreach ($kels as $k): ?><option value="<?= e($k) ?>"><?php endforeach; ?></datalist>
+        <form method="post" class="box addbar">
+          <?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_tambah">
+          <label class="fld"><span class="label">Nama kegiatan baru</span><input name="nama" required maxlength="80" placeholder="mis. Kebaktian Natal"></label>
+          <label class="fld"><span class="label">Kelompok</span><input name="kelompok" required maxlength="60" list="kelompok" placeholder="Pilih atau ketik baru"></label>
+          <button class="btn btn--primary" type="submit"><?= icon('plus') ?>Tambah</button>
+        </form>
+        <p class="mute mb">Kelompok <b><?= e(KELOMPOK_MINGGU) ?></b> dipakai untuk grafik dan rata-rata di Ringkasan. Kegiatan nonaktif tidak muncul di form input, tetapi riwayatnya tetap tersimpan.</p>
+
+        <section class="box box--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th class="label">Nama</th><th class="label">Kelompok</th><th class="label">Aktif</th><th class="label num">Data</th><th><span class="sr">Aksi</span></th></tr></thead>
+              <tbody>
+                <?php foreach ($list as $k): $f = 'k' . $k['id']; ?>
+                  <tr>
+                    <td><input form="<?= $f ?>" name="nama" value="<?= e($k['nama']) ?>" maxlength="80" required class="cell-input" aria-label="Nama kegiatan"></td>
+                    <td><input form="<?= $f ?>" name="kelompok" value="<?= e($k['kelompok']) ?>" maxlength="60" list="kelompok" required class="cell-input" aria-label="Kelompok"></td>
+                    <td><label class="switch"><input form="<?= $f ?>" type="checkbox" name="aktif" value="1"<?= $k['aktif'] ? ' checked' : '' ?>><span class="label">Aktif</span></label></td>
+                    <td class="num tnum"><?= num((int) $k['n']) ?></td>
+                    <td class="acts">
+                      <form method="post" id="<?= $f ?>"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_ubah"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
+                        <button class="iconbtn" title="Simpan" aria-label="Simpan perubahan"><?= icon('check') ?></button>
+                      </form>
+                      <?php if (!(int) $k['n']): ?>
+                        <form method="post" data-confirm="Hapus kegiatan <?= e($k['nama']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_hapus"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
+                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus"><?= icon('trash') ?></button>
+                        </form>
+                      <?php endif; ?>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <?php
+    });
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Akun                                                       */
+/* ================================================================== */
+if ($p === 'akun') {
+    $users = $pdo->query('SELECT id, username, created_at FROM users ORDER BY id')->fetchAll();
+
+    admin_page('Akun <i>admin</i>', 'akun', function () use ($users, $user) {
+        ?>
+        <div class="cols">
+          <section class="box">
+            <h2 class="box__title">Ganti kata sandi</h2>
+            <form method="post" class="stack mt">
+              <?= token_field() ?><input type="hidden" name="aksi" value="password">
+              <input type="text" name="username" value="<?= e($user['username']) ?>" autocomplete="username" hidden>
+              <label class="fld"><span class="label">Kata sandi lama</span><input name="lama" type="password" required autocomplete="current-password"></label>
+              <label class="fld"><span class="label">Kata sandi baru (min. 8 karakter)</span><input name="baru" type="password" required minlength="8" autocomplete="new-password"></label>
+              <label class="fld"><span class="label">Ulangi kata sandi baru</span><input name="baru2" type="password" required minlength="8" autocomplete="new-password"></label>
+              <button class="btn btn--primary" type="submit">Simpan kata sandi</button>
+            </form>
+          </section>
+
+          <section class="box">
+            <h2 class="box__title">Admin</h2>
+            <ul class="users">
+              <?php foreach ($users as $u): ?>
+                <li>
+                  <span class="users__avatar"><?= e(mb_strtoupper(mb_substr($u['username'], 0, 1))) ?></span>
+                  <span><?= e($u['username']) ?><?= (int) $u['id'] === (int) $user['id'] ? ' <i class="mute">(Anda)</i>' : '' ?><small class="label mute">Sejak <?= e(tanggal(substr($u['created_at'], 0, 10), true)) ?></small></span>
+                  <?php if ((int) $u['id'] !== (int) $user['id']): ?>
+                    <form method="post" data-confirm="Hapus admin <?= e($u['username']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="user_hapus"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                      <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus admin"><?= icon('trash') ?></button>
+                    </form>
+                  <?php endif; ?>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+            <form method="post" class="stack mt">
+              <?= token_field() ?><input type="hidden" name="aksi" value="user_tambah">
+              <label class="fld"><span class="label">Nama pengguna baru</span><input name="username" required pattern="[a-zA-Z0-9._\-]{3,40}" autocomplete="off"></label>
+              <label class="fld"><span class="label">Kata sandi awal (min. 8 karakter)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+              <button class="btn btn--outline" type="submit"><?= icon('plus') ?>Tambah admin</button>
+            </form>
+          </section>
+        </div>
+        <?php
+    });
+    exit;
+}
