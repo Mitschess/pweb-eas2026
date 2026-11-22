@@ -1,0 +1,6 @@
+# Tidak ikut di-deploy ke Vercel (pengaturan & data lokal)
+inc/config.local.php
+storage/*.sqlite
+storage/*.sqlite-*
+storage/kode-pemasangan.txt
+storage/*.csv
