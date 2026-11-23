@@ -4,20 +4,20 @@
    ================================================================== */
 
 :root {
-  --paper: #f2ede4;
-  --paper-2: #e8e0d1;
-  --paper-3: #ddd2bf;
-  --card: #f8f4ed;
-  --ink: #1b1814;
-  --ink-2: #3b352d;
-  --mute: #7b7266;
-  --red: #b8361f;
-  --red-2: #d9583c;
-  --sand: #c4a57a;
-  --night: #15120f;
-  --rule: rgba(27, 24, 20, 0.16);
-  --rule-2: rgba(27, 24, 20, 0.3);
-  --rule-light: rgba(242, 237, 228, 0.14);
+  --paper: #f7f4ef;
+  --paper-2: #eeeae3;
+  --paper-3: #e2ddd4;
+  --card: #fbf9f6;
+  --ink: #1a1a1a;
+  --ink-2: #3d3d3d;
+  --mute: #6b6762;
+  --red: #c41e3a;
+  --red-2: #e0455a;
+  --sand: #a89f94;
+  --night: #141414;
+  --rule: rgba(26, 26, 26, 0.16);
+  --rule-2: rgba(26, 26, 26, 0.3);
+  --rule-light: rgba(247, 244, 239, 0.14);
   --serif: "Newsreader", ui-serif, Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -93,12 +93,12 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 /* ---------- Kerangka ---------- */
 .admin { min-height: 100vh; }
 .side { background: var(--night); color: var(--paper); display: flex; flex-direction: column; gap: 1.75rem; padding: 1.5rem 1.25rem; }
-.side__brand .label { margin-top: 0.5rem; color: rgba(242, 237, 228, 0.5); }
+.side__brand .label { margin-top: 0.5rem; color: rgba(247, 244, 239, 0.5); }
 .side__nav { display: flex; flex-direction: column; border-top: 1px solid var(--rule-light); }
 .side__nav a, .side__foot a, .side__foot button {
   display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.85rem 0;
   border: 0; border-bottom: 1px solid var(--rule-light); background: none; cursor: pointer; text-align: left;
-  color: rgba(242, 237, 228, 0.7); transition: color 0.2s;
+  color: rgba(247, 244, 239, 0.7); transition: color 0.2s;
 }
 .side__nav a:hover, .side__foot a:hover, .side__foot button:hover { color: var(--paper); }
 .side__nav a.is-active { color: var(--red-2); }

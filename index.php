@@ -3,6 +3,8 @@ require __DIR__ . '/inc/layout.php';
 
 $years = (int) date('Y') - $church['foundedYear'];
 $groupCount = array_sum(array_map(fn($k) => count($k['groups']), $persekutuan));
+$dir = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($church['mapsQuery']);
+$sm = $categoricalServices[0] ?? null;
 
 $gallery = [
     [['src' => $photos['kids']], ['src' => $photos['arsipSekolahMinggu'], 'archive' => true], ['src' => $photos['piano']], ['src' => $photos['prayer']]],
@@ -11,38 +13,47 @@ $gallery = [
 ];
 
 page_start();
-
-/* ---------- Hero: jendela salib ---------- */
-$before = '
-  <div class="hero" data-hero>
-    <h1 class="hero__name">' . chars('Kemang', '', 0.5) . ' ' . chars('Pratama', 'it', 0.8) . '</h1>
-    <div class="hero__meta label">
-      <span>Gereja Kristen Indonesia</span>
-      <span class="hero__scroll"><span class="hero__line"><span></span></span>Gulir</span>
-      <span class="ta-r">Bekasi · ' . $church['foundedYear'] . '</span>
-    </div>
-  </div>';
-$after = '
-  <div>
-    <p class="xwin__verse">“Akulah terang dunia.”</p>
-    <p class="label xwin__ref">Yohanes 8:12</p>
-  </div>';
-cross_window($photos['sanctuary'], $before, $after);
 ?>
 
-<!-- Marquee -->
-<section class="marquee-band" aria-label="Kasih, iman, pengharapan">
-  <?= marquee(['Kasih', 'Iman', 'Pengharapan'], 2.2, 'mq-xl', 'it') ?>
-  <?= marquee(['Bersekutu', 'Beribadah', 'Melayani', 'Bersaksi'], -1.6, 'mq-xl mt-1', 'outline-text', 'faint') ?>
-</section>
-
-<!-- Ibadah -->
-<section class="wrap sec">
-  <div class="row-between">
-    <?= kicker('Ibadah Minggu') ?>
-    <?= arrow_link(url('ibadah'), 'Jadwal lengkap', 'red') ?>
+<section class="door wrap">
+  <div class="door__top">
+    <div class="door__copy">
+      <?= kicker('Gereja Kristen Indonesia · Bekasi') ?>
+      <?= lines(['Selamat datang', 'di <i class="red">Kemang Pratama.</i>'], 'door__title mt-8', 'h1', false) ?>
+      <p class="door__lead reveal" style="--d:.25s">Jemaat sejak <?= (int) $church['foundedYear'] ?>. Terbuka bagi siapa saja — datang apa adanya, tidak perlu mendaftar.</p>
+      <div class="door__cta reveal" style="--d:.35s">
+        <?= pill('#jadwal', 'Jadwal ibadah', 'ink') ?>
+        <?= pill($dir, 'Arah ke gereja', 'line', true) ?>
+      </div>
+    </div>
+    <?= photo($photos['sanctuary'], 'Ruang ibadah GKI Kemang Pratama', 'door__photo', ['eager' => true, 'parallax' => 0, 'caption' => '<span>Minggu · Bekasi</span>']) ?>
   </div>
-  <div class="mt-10"><?php service_times(); ?></div>
+
+  <div id="jadwal" class="door__times">
+    <div class="row-between">
+      <?= kicker('Ibadah Minggu · WIB') ?>
+      <?= arrow_link(url('ibadah'), 'Jadwal lengkap', 'red') ?>
+    </div>
+    <div class="mt-8"><?php service_times(); ?></div>
+  </div>
+
+  <div class="door__arrive">
+    <address class="door__addr">
+      <?php foreach ($church['addressLines'] as $i => $l): ?>
+        <span<?= $i === 1 ? ' class="it"' : '' ?>><?= e($l) ?></span>
+      <?php endforeach; ?>
+    </address>
+    <?php if ($sm): ?>
+      <p class="door__note">
+        <span class="label mute"><?= e($sm['name']) ?></span>
+        <span><?= e($sm['time']) ?> WIB · <?= e($sm['when']) ?></span>
+      </p>
+    <?php endif; ?>
+    <p class="door__note">
+      <span class="label mute">Pertama kali</span>
+      <span>Datang 10–15 menit lebih awal. Pakaian sopan, anak-anak diterima.</span>
+    </p>
+  </div>
 </section>
 
 <!-- Kisah -->
