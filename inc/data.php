@@ -54,11 +54,11 @@ $photos = [
 /* ------------------------------------------------------------------ */
 $church = [
     'name'         => 'GKI Kemang Pratama',
-    'address'      => 'Jl. Duta Blok MM No. 28, Kemang Pratama, Rawalumbu, Kota Bekasi',
-    'addressLines' => ['Jl. Duta Blok MM No. 28', 'Kemang Pratama, Bekasi'],
+    'address'      => 'Jl. Duta I Blok MM No. 28-31, Kemang Pratama, Rawalumbu, Kota Bekasi',
+    'addressLines' => ['Jl. Duta I Blok MM No. 28-31', 'Kemang Pratama, Bekasi'],
     // TODO: isi nomor telepon & WhatsApp kantor gereja (WhatsApp format 628xxx). Kosongkan bila tidak dipakai.
-    'phone'        => '',
-    'whatsapp'     => '',
+    'phone'        => '021-82431812',
+    'whatsapp'     => '6281211156090',
     'mapsQuery'    => 'GKI Kemang Pratama Bekasi',
     'foundedYear'  => 1992,
     'instituted'   => 2005,
@@ -71,24 +71,23 @@ $church = [
 // Selama 'url' masih kosong, baris tetap tampil dengan tulisan "Tautan menyusul".
 // Untuk email, isi 'url' dengan 'mailto:alamat@email' dan 'handle' dengan alamatnya.
 $socials = [
-    ['label' => 'Instagram Gereja', 'kind' => 'Instagram', 'handle' => '', 'url' => ''],
-    ['label' => 'Instagram Pemuda', 'kind' => 'Instagram', 'handle' => '', 'url' => ''],
-    ['label' => 'Instagram Remaja', 'kind' => 'Instagram', 'handle' => '', 'url' => ''],
-    ['label' => 'Email Gereja',     'kind' => 'Email',     'handle' => '', 'url' => ''],
-    ['label' => 'YouTube',          'kind' => 'YouTube',   'handle' => '', 'url' => ''],
+    ['label' => 'Instagram Gereja', 'kind' => 'Instagram', 'handle' => 'komdes_gkikp', 'url' => 'https://www.instagram.com/komdes_gkikp?utm_source=ig_web_button_share_sheet&dmpr=ZDNlZDc0MzIxNw=='],
+    ['label' => 'Instagram Pemuda', 'kind' => 'Instagram', 'handle' => 'youthgkikp', 'url' => 'https://www.instagram.com/youthgkikp?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw=='],
+    ['label' => 'Instagram Remaja', 'kind' => 'Instagram', 'handle' => 'koremgkikempra', 'url' => 'https://www.instagram.com/koremgkikempra?utm_source=ig_web_button_share_sheet&fqnt=ZDNlZDc0MzIxNw=='],
+    ['label' => 'Email Gereja',     'kind' => 'Email',     'handle' => 'gkikempra@gmail.com', 'url' => 'mailto:gkikempra@gmail.com'],
+    ['label' => 'YouTube',          'kind' => 'YouTube',   'handle' => '', 'url' => 'https://youtube.com/@gkikemangpratamabekasi7254?si=AcjLP_M2AyNNQaaS'],
 ];
 
 /* ------------------------------------------------------------------ */
 /* Tentang: visi, misi, sejarah, majelis                               */
 /* ------------------------------------------------------------------ */
 // TODO: cocokkan visi & misi dengan rumusan resmi jemaat
-$visi = 'Beriman kepada Kristus, tekun bekerja sama melayani segenap ciptaan-Nya.';
+$visi = 'Menjadi Gereja yang SEHAT, memancarkan KASIH dan mengubah KEHIDUPAN dengan berpusat pada KRISTUS.';
 
 $misi = [
     ['title' => 'Dewasa',   'body' => 'Bermegah bukan karena gedung, tetapi karena sikap.'],
     ['title' => 'Bersama',  'body' => 'Bekerja bersama bagi Tuhan, bukan sendiri-sendiri.'],
     ['title' => 'Melayani', 'body' => 'Memberi diri, bukan menuntut dilayani.'],
-    ['title' => 'Utuh',     'body' => 'Bersaksi bagi segenap ciptaan, termasuk alam.'],
 ];
 
 $story = [
@@ -108,9 +107,9 @@ $timeline = [
 // TODO: isi nama Ketua & Sekretaris Majelis Jemaat (nama pendeta juga mohon dicek ulang).
 // Selama 'name' kosong, tertulis "Nama menyusul".
 $majelis = [
-    ['role' => 'Pendeta Jemaat',            'name' => 'Pdt. Evangeline Pua'],
-    ['role' => 'Ketua Majelis Jemaat',      'name' => ''],
-    ['role' => 'Sekretaris Majelis Jemaat', 'name' => ''],
+    ['role' => 'Pendeta Jemaat',            'name' => 'Pdt. Ricardo T. Sitorus'],
+    ['role' => 'Ketua Majelis Jemaat',      'name' => 'Pnt. Rully H. Sinaga'],
+    ['role' => 'Sekretaris Majelis Jemaat', 'name' => 'Pnt. Thio Nyuk Fong'],
 ];
 
 /* ------------------------------------------------------------------ */
@@ -124,9 +123,9 @@ $sundayServices = [
 ];
 
 $categoricalServices = [
-    ['name' => 'Sekolah Minggu', 'when' => 'Setiap Minggu',   'time' => '09.15'],
-    ['name' => 'Remaja',         'when' => 'Minggu ke-1 & 3', 'time' => '16.00'],
-    ['name' => 'Pemuda',         'when' => 'Minggu ke-2 & 4', 'time' => '16.00'],
+    ['name' => 'Sekolah Minggu', 'when' => 'Setiap Minggu',   'time' => '10.00'],
+    ['name' => 'Remaja',         'when' => 'Minggu ke-2 & 4', 'time' => '10.00'],
+    ['name' => 'Pemuda',         'when' => 'Minggu ke-1 & 3', 'time' => '16.00'],
 ];
 
 /* ------------------------------------------------------------------ */
