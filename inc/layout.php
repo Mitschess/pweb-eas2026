@@ -19,7 +19,7 @@ function page_start(string $title = 'GKI Kemang Pratama · Bekasi', string $desc
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($title) ?></title>
   <meta name="description" content="<?= e($description) ?>">
-  <meta name="theme-color" content="#f7f4ef">
+  <meta name="theme-color" content="#f2ede4">
   <meta property="og:title" content="<?= e($title) ?>">
   <meta property="og:description" content="Bersekutu sejak 1992 di Bekasi. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00.">
   <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/img/favicon.svg')) ?>">

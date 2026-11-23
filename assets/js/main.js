@@ -57,8 +57,8 @@
       el.classList.add('is-out');
       html.classList.remove('intro-lock');
       setTimeout(() => html.classList.remove('intro-on'), 1200);
-    }, 2000);
-    return 1.85;
+    }, 2500);
+    return 2.4;
   }
 
   function curtain() {
