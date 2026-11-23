@@ -353,20 +353,6 @@ function verse_band(string $photo, string $verse, string $reference): void
     <?php
 }
 
-/** Marquee besar yang ikut kecepatan & arah scroll */
-function marquee(array $items, float $speed = 2.2, string $class = '', string $itemClass = '', string $glyphClass = 'red'): string
-{
-    $group = '';
-    foreach ($items as $it) {
-        $group .= '<span class="marquee__item ' . $itemClass . '">' . e($it) . '</span>' . icon_cross('marquee__glyph ' . $glyphClass);
-    }
-    $h = '<div class="marquee ' . $class . '" data-marquee data-speed="' . $speed . '"><div class="marquee__track">';
-    for ($k = 0; $k < 4; $k++) {
-        $h .= '<span class="marquee__group"' . ($k > 0 ? ' aria-hidden="true"' : '') . '>' . $group . '</span>';
-    }
-    return $h . '</div></div>';
-}
-
 /** Galeri kolom parallax */
 function parallax_gallery(array $columns, string $class = ''): void
 {

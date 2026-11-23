@@ -7,7 +7,7 @@
   const html = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Laptop & desktop: gerak dikurangi (tanpa parallax, tirai antarhalaman,
-  // marquee yang ikut kecepatan scroll, dan debu yang bereaksi ke kursor).
+  // dan debu yang bereaksi ke kursor).
   // Batas yang sama dipakai di style.css (@media (min-width: 1024px)).
   const calm = matchMedia('(min-width: 1024px)').matches;
   const $ = (s, r = document) => r.querySelector(s);
@@ -57,8 +57,8 @@
       el.classList.add('is-out');
       html.classList.remove('intro-lock');
       setTimeout(() => html.classList.remove('intro-on'), 1200);
-    }, 2500);
-    return 2.4;
+    }, 2000);
+    return 1.85;
   }
 
   function curtain() {
@@ -216,34 +216,6 @@
       shade.style.opacity = range(p, [0.45, 0.75], [0, 0.55]);
       after.style.opacity = range(p, [0.6, 0.78], [0, 1]);
       after.style.transform = `translateY(${range(p, [0.6, 0.85], [40, 0])}px)`;
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Marquee yang ikut kecepatan & arah scroll                         */
-  /* ---------------------------------------------------------------- */
-  function marquees() {
-    if (reduce) return;
-    $$('[data-marquee]').forEach((m) => {
-      const track = $('.marquee__track', m);
-      const speed = parseFloat(m.dataset.speed) || 2;
-      let base = 0, dir = 1, visible = true;
-      new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(m);
-      frames.push((y, dt) => {
-        if (!visible) return;
-        if (calm) { // laptop: geser pelan dan tetap, tidak ikut kecepatan scroll, tanpa miring
-          base -= speed * 0.5 * (dt / 1000);
-          track.style.transform = `translate3d(${wrap(-25, 0, base).toFixed(3)}%,0,0)`;
-          return;
-        }
-        const f = (velocity / 1000) * 4;
-        if (f < -0.01) dir = -1; else if (f > 0.01) dir = 1;
-        let move = dir * speed * (dt / 1000);
-        move += move * Math.abs(f);
-        base -= move;
-        const skew = clamp((-velocity / 2500) * 7, -7, 7);
-        track.style.transform = `translate3d(${wrap(-25, 0, base).toFixed(3)}%,0,0) skewX(${skew.toFixed(2)}deg)`;
-      });
     });
   }
 
@@ -458,7 +430,6 @@
   parallax();
   gallery();
   crossWindow();
-  marquees();
   lightDust();
   counters();
   progressBar();
