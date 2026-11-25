@@ -9,7 +9,6 @@
   --paper-3: #ddd2bf;
   --card: #f8f4ed;
   --ink: #1b1814;
-  --ink-2: #3b352d;
   --mute: #7b7266;
   --red: #b8361f;
   --red-2: #d9583c;
@@ -47,10 +46,6 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 
 .brand { font-size: 1.35rem; line-height: 1; letter-spacing: -0.025em; }
 .brand i { font-style: italic; }
-
-.arrow-link { display: inline-flex; align-items: center; gap: 0.5rem; }
-.arrow-link .ico { width: 0.8em; height: 0.8em; transition: transform 0.2s; }
-.arrow-link:hover .ico { transform: translateX(3px); }
 
 /* ---------- Tombol ---------- */
 .btn {

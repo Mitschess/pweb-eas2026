@@ -37,16 +37,6 @@ page_head('Ibadah', ['Mari', '<i>beribadah bersama.</i>'], 'Terbuka untuk siapa 
   </div>
 </section>
 
-<section class="wrap sec-b katekisasi">
-  <div>
-    <?= kicker('Katekisasi') ?>
-    <?= lines(['Baptis', '<i>&amp; Sidi.</i>'], 'h-kat mt-8') ?>
-    <p class="katekisasi__text">Kelas ±9 bulan, dimulai setiap Agustus.</p>
-    <p class="label mute mt-8"><?= e($church['address']) ?></p>
-  </div>
-  <div class="reveal"><?php map_frame('map--lg'); ?></div>
-</section>
-
 <?php
-closing($photos['hero']);
+closing($photos['ps_nafiri']);
 page_end();

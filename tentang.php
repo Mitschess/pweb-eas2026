@@ -4,7 +4,7 @@ page_start('Tentang Kami · GKI Kemang Pratama', 'Visi, misi, sejarah, dan Majel
 
 $anchors = ['#visi' => 'Visi', '#misi' => 'Misi', '#sejarah' => 'Sejarah', '#majelis' => 'Majelis Jemaat'];
 
-page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutuan doa kecil di Bekasi, menjadi jemaat yang terus bertumbuh.', $photos['window'], anchor_nav($anchors));
+page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutuan doa kecil di Bekasi, menjadi jemaat yang terus bertumbuh.', $photos['tampak_depan'], anchor_nav($anchors));
 ?>
 
 <!-- Visi -->
@@ -31,8 +31,7 @@ page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutu
 <section class="bg-paper2" id="sejarah">
   <div class="wrap sec story">
     <div>
-      <?= kicker('Sejarah') ?>
-      <?= lines(['Bermula dari', '<i class="red">obrolan para ibu.</i>'], 'h-md mt-8') ?>
+      <?= lines(['Sejarah gereja', '<i class="red">GKI Kemang Pratama.</i>'], 'h-md mt-8') ?>
     </div>
     <div class="story__text reveal">
       <?php foreach ($story as $i => $p): ?>

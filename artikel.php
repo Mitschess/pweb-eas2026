@@ -6,7 +6,7 @@ page_start('Artikel · GKI Kemang Pratama', 'Renungan dan tulisan jemaat GKI Kem
 $cats = array_merge(['Semua'], $articleCategories);
 $c = in_array($_GET['kategori'] ?? '', $cats, true) ? $_GET['kategori'] : 'Semua';
 
-page_head('Artikel', ['Renungan', '<i>&amp; bacaan jemaat.</i>'], 'Tulisan seputar iman, keluarga, dan kehidupan sehari-hari.');
+page_head('Artikel', ['Renungan', '<i>&amp; Mercusuar.</i>'],);
 ?>
 
 <section class="wrap artikel">
@@ -21,7 +21,6 @@ page_head('Artikel', ['Renungan', '<i>&amp; bacaan jemaat.</i>'], 'Tulisan seput
   <div class="mt-8 alist reveal" data-filter-target>
     <?php foreach ($articles as $a) article_row($a, $c === 'Semua' || $a['category'] === $c); ?>
   </div>
-  <p class="label mute mt-8">Tulisan dibuka di arsip situs lama gereja.</p>
 </section>
 
 <?php

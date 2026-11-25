@@ -15,7 +15,6 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const range = (v, [i0, i1], [o0, o1]) => o0 + (o1 - o0) * clamp((v - i0) / (i1 - i0), 0, 1);
-  const wrap = (min, max, v) => { const r = max - min; return ((((v - min) % r) + r) % r) + min; };
   const store = {
     get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* abaikan */ } },
@@ -27,7 +26,6 @@
   const frames = []; // fn(scrollY, dt, moved)
   let lastY = scrollY;
   let lastT = performance.now();
-  let velocity = 0; // px/detik, dihaluskan
   let dirty = true;
   addEventListener('resize', () => { dirty = true; });
 
@@ -36,9 +34,6 @@
     lastT = t;
     const y = scrollY;
     const moved = dirty || y !== lastY;
-    const v = ((y - lastY) / dt) * 1000;
-    velocity = lerp(velocity, v, 1 - Math.pow(0.8, dt / 16.7));
-    if (Math.abs(velocity) < 0.5) velocity = 0;
     lastY = y;
     dirty = false;
     for (const f of frames) f(y, dt, moved);
@@ -402,23 +397,6 @@
     });
   }
 
-  function faq() {
-    $$('[data-faq]').forEach((root) => {
-      root.addEventListener('click', (e) => {
-        const btn = e.target.closest('.faq__q');
-        if (!btn) return;
-        const item = btn.parentElement;
-        const opening = !item.classList.contains('is-open');
-        $$('.faq__item', root).forEach((it) => {
-          const o = it === item && opening;
-          it.classList.toggle('is-open', o);
-          $('.faq__q', it).setAttribute('aria-expanded', String(o));
-          $('.faq__sign', it).textContent = o ? '—' : '+';
-        });
-      });
-    });
-  }
-
   /* ---------------------------------------------------------------- */
   /* Mulai                                                             */
   /* ---------------------------------------------------------------- */
@@ -435,6 +413,5 @@
   progressBar();
   services();
   filters();
-  faq();
   requestAnimationFrame(loop);
 })();

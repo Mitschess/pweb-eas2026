@@ -35,7 +35,7 @@ page_head('Permohonan', ['Ajukan surat', '<i>permohonan.</i>'], 'Semua permohona
   <div class="wrap sec two-col">
     <div class="two-col__a">
       <?= kicker('Alur') ?>
-      <?= lines(['Setelah formulir', '<i>dikirim.</i>'], 'h-md mt-8') ?>
+      <?= lines(['Persyaratan', '<i>Attestasi Masuk.</i>'], 'h-md mt-8') ?>
       <ol class="steps mt-10">
         <?php foreach ($steps as $i => [$t, $b]): ?>
           <li class="reveal" style="--d:<?= $i * 0.08 ?>s">
@@ -46,13 +46,69 @@ page_head('Permohonan', ['Ajukan surat', '<i>permohonan.</i>'], 'Semua permohona
       </ol>
       <div class="mt-10"><?= $formBtn ?></div>
     </div>
-    <div class="two-col__b">
-      <?= kicker('Tanya jawab') ?>
-      <div class="mt-10"><?php faq(); ?></div>
-      <?= arrow_link(url('kontak'), 'Hubungi kantor gereja', 'red mt-10') ?>
+  </div>
+
+    <div class="wrap sec two-col">
+    <div class="two-col__a">
+      <?= kicker('Alur') ?>
+      <?= lines(['Pendaftaran', '<i>Baptis Anak.</i>'], 'h-md mt-8') ?>
+      <ol class="steps mt-10">
+        <?php foreach ($steps as $i => [$t, $b]): ?>
+          <li class="reveal" style="--d:<?= $i * 0.08 ?>s">
+            <span class="steps__no"><?= $i + 1 ?></span>
+            <span><span class="steps__title"><?= e($t) ?></span><span class="steps__body"><?= e($b) ?></span></span>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+      <div class="mt-10"><?= $formBtn ?></div>
+    </div>
+  </div>
+
+    <div class="wrap sec two-col">
+    <div class="two-col__a">
+      <?= kicker('Alur') ?>
+      <?= lines(['Pendaftaran', '<i>Katekisasi.</i>'], 'h-md mt-8') ?>
+      <ol class="steps mt-10">
+        <?php foreach ($steps as $i => [$t, $b]): ?>
+          <li class="reveal" style="--d:<?= $i * 0.08 ?>s">
+            <span class="steps__no"><?= $i + 1 ?></span>
+            <span><span class="steps__title"><?= e($t) ?></span><span class="steps__body"><?= e($b) ?></span></span>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+      <div class="mt-10"><?= $formBtn ?></div>
+    </div>
+  </div>
+
+    <div class="wrap sec two-col">
+    <div class="two-col__a">
+      <?= kicker('Alur') ?>
+      <?= lines(['Persyaratan', '<i>Pemberkatan Pernikahan.</i>'], 'h-md mt-8') ?>
+      <ol class="steps mt-10">
+        <?php foreach ($steps as $i => [$t, $b]): ?>
+          <li class="reveal" style="--d:<?= $i * 0.08 ?>s">
+            <span class="steps__no"><?= $i + 1 ?></span>
+            <span><span class="steps__title"><?= e($t) ?></span><span class="steps__body"><?= e($b) ?></span></span>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+      <div class="mt-10"><?= $formBtn ?></div>
     </div>
   </div>
 </section>
+
+<section class="bg-paper2">
+
+</section>
+
+<section class="bg-paper2">
+
+</section>
+
+<section class="bg-paper2">
+
+</section>
+
 
 <?php
 closing($photos['crossWall']);
