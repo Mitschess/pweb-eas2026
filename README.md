@@ -1,4 +1,4 @@
-# GKI Kemang Pratama — versi HTML · CSS · JS · PHP
+# GKI Kemang Pratama (HTML, CSS, JS, PHP)
 
 Situs GKI Kemang Pratama tanpa framework, library, maupun proses build.
 Semua efek (intro salib, jendela salib, marquee, partikel cahaya, transisi tirai,
