@@ -5,9 +5,9 @@ $years = (int) date('Y') - $church['foundedYear'];
 $groupCount = array_sum(array_map(fn($k) => count($k['groups']), $persekutuan));
 
 $gallery = [
-    [['src' => $photos['kids']], ['src' => $photos['arsipSekolahMinggu'], 'archive' => true], ['src' => $photos['piano']], ['src' => $photos['prayer']]],
-    [['src' => $photos['youth']], ['src' => $photos['arsipPMJD'], 'archive' => true], ['src' => $photos['hands']], ['src' => $photos['bible']]],
-    [['src' => $photos['songbook']], ['src' => $photos['arsipPemuda'], 'archive' => true], ['src' => $photos['reading']], ['src' => $photos['seedling']]],
+    [['src' => $photos['youth']], ['src' => $photos['arsipSekolahMinggu'], 'archive' => true], ['src' => $photos['retret']], ['src' => $photos['prayer']]],
+    [['src' => $photos['hut_ri']], ['src' => $photos['arsipPMJD'], 'archive' => true], ['src' => $photos['kebersamaan_pemuda']], ['src' => $photos['bible']]],
+    [['src' => $photos['songbook']], ['src' => $photos['arsipPemuda'], 'archive' => true], ['src' => $photos['ps_nafiri']], ['src' => $photos['seedling']]],
 ];
 
 page_start();

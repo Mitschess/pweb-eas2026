@@ -186,7 +186,7 @@ function komisi_index(): void
           <span class="label kindex__no"><?= str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
           <span class="kindex__name">Komisi <i><?= e($k['short']) ?></i></span>
           <span class="kindex__meta">
-            <span class="label red"><?= e($k['usia']) ?></span>
+            <?php if (!empty($k['usia'])): ?><span class="label red"><?= e($k['usia']) ?></span><?php endif; ?>
             <span><?= e(implode(' · ', array_column($k['groups'], 'name'))) ?></span>
           </span>
         </a></li>

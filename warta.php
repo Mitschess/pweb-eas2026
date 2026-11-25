@@ -2,7 +2,7 @@
 require __DIR__ . '/inc/layout.php';
 page_start('Warta Jemaat · GKI Kemang Pratama', 'Warta jemaat GKI Kemang Pratama dalam bentuk PDF.');
 
-page_head('Warta jemaat', ['Kabar', '<i>jemaat.</i>'], 'Warta mingguan berisi pengumuman, jadwal pelayanan, dan kabar jemaat.');
+page_head('Warta Jemaat', ['Warta', '<i>Jemaat.</i>'], 'Warta mingguan berisi pengumuman, jadwal pelayanan, dan kabar jemaat.');
 ?>
 
 <section class="wrap warta">
