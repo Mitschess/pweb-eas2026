@@ -47,6 +47,17 @@ $photos = [
     'arsipNatal'         => arsip('Liputan Kegiatan Natal di Panti Asuhan KAMI_2013-12-12/DSC_6739.JPG'),
     'arsipPMJD'          => arsip('LIPUTAN PMJD 17 NOVEMBER 2013/picture5.jpg'),
     'arsipPemuda'        => arsip('BINA PENGURUS INTERNAL KOMISI PEMUDA & REMAJA GKI KEMANG PRATAMA_2014-04-22/BinaRP5.jpg'),
+    'persekutuan'        => 'assets/foto/persekutuan.jpeg',
+    'komisi_anak'    => 'assets/foto/komisi_anak.jpeg',
+    'komisi_remaja'    => 'assets/foto/komisi_remaja.jpeg',
+    'komisi_pemuda'    => 'assets/foto/komisi_pemuda.jpeg',
+    'komisi_dewasa'    => 'assets/foto/komisi_dewasa.jpeg',
+    'komisi_jese'   => 'assets/foto/komisi_jese.jpeg',
+    'ps_nafiri'    => 'assets/foto/ps_nafiri.jpg',
+    'hut_ri'    => 'assets/foto/hut_ri.jpg',
+    'kebersamaan_pemuda' => 'assets/foto/kebersamaan_pemuda.jpeg',
+    'retret' => 'assets/foto/retret.jpeg',
+    'tampak_depan' => 'assets/foto/tampak_depan.jpeg',
 ];
 
 /* ------------------------------------------------------------------ */
@@ -75,7 +86,7 @@ $socials = [
     ['label' => 'Instagram Pemuda', 'kind' => 'Instagram', 'handle' => 'youthgkikp', 'url' => 'https://www.instagram.com/youthgkikp?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw=='],
     ['label' => 'Instagram Remaja', 'kind' => 'Instagram', 'handle' => 'koremgkikempra', 'url' => 'https://www.instagram.com/koremgkikempra?utm_source=ig_web_button_share_sheet&fqnt=ZDNlZDc0MzIxNw=='],
     ['label' => 'Email Gereja',     'kind' => 'Email',     'handle' => 'gkikempra@gmail.com', 'url' => 'mailto:gkikempra@gmail.com'],
-    ['label' => 'YouTube',          'kind' => 'YouTube',   'handle' => '', 'url' => 'https://youtube.com/@gkikemangpratamabekasi7254?si=AcjLP_M2AyNNQaaS'],
+    ['label' => 'YouTube',          'kind' => 'YouTube',   'handle' => 'gkikemangpratamabekasi', 'url' => 'https://youtube.com/@gkikemangpratamabekasi7254?si=AcjLP_M2AyNNQaaS'],
 ];
 
 /* ------------------------------------------------------------------ */
@@ -117,9 +128,9 @@ $majelis = [
 /* ------------------------------------------------------------------ */
 // TODO: jadwal diambil dari halaman tahun 2013 — mohon dicek ulang
 $sundayServices = [
-    ['name' => 'Pagi',  'time' => '07.00', 'hour' => 7,  'minute' => 0],
-    ['name' => 'Siang', 'time' => '10.00', 'hour' => 10, 'minute' => 0],
-    ['name' => 'Malam', 'time' => '19.00', 'hour' => 19, 'minute' => 0],
+    ['name' => 'Kebaktian Umum 1',  'time' => '07.00', 'hour' => 7,  'minute' => 0],
+    ['name' => 'Kebaktian Umum 2', 'time' => '10.00', 'hour' => 10, 'minute' => 0],
+    ['name' => 'Kebaktian Umum 3', 'time' => '19.00', 'hour' => 19, 'minute' => 0],
 ];
 
 $categoricalServices = [
@@ -135,39 +146,56 @@ $categoricalServices = [
 // Selama 'jadwal' kosong, tertulis "Jadwal menyusul".
 $persekutuan = [
     [
+        'slug'   => 'anak',
+        'komisi' => 'Komisi Anak',
+        'short'  => 'Anak',
+        'photo'  => $photos['komisi_anak'],
+        'intro'  => 'Mendukung tumbuh kembang anak secara rohani dalam mengenal Tuhan.',
+        'groups' => [
+            ['name' => 'Sekolah Minggu', 'body' => 'Beribadah dan memuji Tuhan bersama dengan teman seusia dan guru sekolah minggu.'],
+        ],
+    ],
+    [
+        'slug'   => 'remaja',
+        'komisi' => 'Komisi Remaja',
+        'short'  => 'Remaja',
+        'photo'  => $photos['komisi_remaja'],
+        'intro'  => 'Mengarungi masa remaja bersama Tuhan.',
+        'groups' => [
+            ['name' => 'Ibadah Remaja', 'body' => 'Bertumbuh dalam iman kepada tuhan melalui pujian, doa, dan pembacaan firman Tuhan bersama teman sebaya.'],
+        ],
+    ],
+    [
         'slug'   => 'pemuda',
         'komisi' => 'Komisi Pemuda',
         'short'  => 'Pemuda',
-        'usia'   => '18–35 tahun',
-        'photo'  => $photos['youth'],
+        'photo'  => $photos['komisi_pemuda'],
         'intro'  => 'Ruang bagi kaum muda untuk bersahabat, bertanya, dan bertumbuh dalam iman.',
         'groups' => [
-            ['name' => 'Kebersamaan', 'body' => 'Persekutuan untuk saling mengenal, berbagi cerita, dan menguatkan.', 'jadwal' => ''],
-            ['name' => 'Growth',      'body' => 'Bertumbuh bersama lewat pendalaman Alkitab dan diskusi.',            'jadwal' => ''],
+            ['name' => 'Kebersamaan', 'body' => 'Persekutuan untuk saling mengenal, berbagi cerita, dan menguatkan.'],
+            ['name' => 'Growth',      'body' => 'Bertumbuh bersama lewat pendalaman Alkitab dan diskusi.'],
         ],
     ],
     [
         'slug'   => 'dewasa',
         'komisi' => 'Komisi Dewasa',
         'short'  => 'Dewasa',
-        'usia'   => '36–59 tahun',
-        'photo'  => $photos['prayer'],
+        'photo'  => $photos['komisi_dewasa'],
         'intro'  => 'Persekutuan bagi jemaat dewasa di tengah keluarga, pekerjaan, dan pelayanan.',
         'groups' => [
-            ['name' => 'Persekutuan Wanita', 'body' => 'Kaum perempuan bersekutu, berdoa, dan saling menopang.',      'jadwal' => ''],
-            ['name' => 'Persekutuan Pria',   'body' => 'Kaum pria bersekutu dan bertumbuh sebagai kepala keluarga.',  'jadwal' => ''],
-            ['name' => 'Bincang Jemaat',     'body' => 'Obrolan santai tentang iman dan kehidupan sehari-hari.',       'jadwal' => ''],
+            ['name' => 'Persekutuan Wanita', 'body' => 'Kaum perempuan bersekutu, berdoa, dan saling menopang.'],
+            ['name' => 'Persekutuan Pria',   'body' => 'Kaum pria bersekutu dan bertumbuh sebagai kepala keluarga.'],
+            ['name' => 'Bincang Jemaat',     'body' => 'Obrolan santai tentang iman dan kehidupan sehari-hari.'],
         ],
     ],
     [
         'slug'   => 'senior',
         'komisi' => 'Komisi Jemaat Senior',
         'short'  => 'Jemaat Senior',
-        'usia'   => '60 tahun ke atas',
-        'photo'  => $photos['songbook'],
+        'photo'  => $photos['komisi_jese'],
         'intro'  => 'Persekutuan bagi para orang tua jemaat untuk tetap bersekutu dan berbagi hikmat.',
         'groups' => [
-            ['name' => 'Persekutuan Jemaat Senior', 'body' => 'Ibadah, pujian, dan kebersamaan bagi jemaat usia lanjut.', 'jadwal' => ''],
+            ['name' => 'Persekutuan Jemaat Senior', 'body' => 'Ibadah, pujian, dan kebersamaan bagi jemaat usia lanjut.'],
         ],
     ],
 ];
@@ -182,10 +210,8 @@ $permohonanForm = '';
 $permohonanTypes = [
     ['title' => 'Baptis Anak',          'body' => 'Bagi anak dari orang tua anggota jemaat.'],
     ['title' => 'Baptis Dewasa & Sidi', 'body' => 'Setelah mengikuti kelas katekisasi.'],
-    ['title' => 'Atestasi',             'body' => 'Pindah keanggotaan, masuk atau keluar.'],
+    ['title' => 'Attestasi',             'body' => 'Pindah keanggotaan, masuk atau keluar.'],
     ['title' => 'Pemberkatan Nikah',    'body' => 'Peneguhan dan pemberkatan pernikahan.'],
-    ['title' => 'Pelawatan',            'body' => 'Kunjungan bagi jemaat yang sakit atau berduka.'],
-    ['title' => 'Surat Keterangan',     'body' => 'Keterangan keanggotaan dan keperluan lain.'],
 ];
 
 $faqs = [
@@ -200,26 +226,27 @@ $faqs = [
 /* ------------------------------------------------------------------ */
 const OLD = 'https://gkikemangpratama.org';
 
-$articleCategories = ['Renungan', 'Kerohanian', 'Keluarga', 'Kesehatan', 'Umum'];
+$articleCategories = ['Renungan', 'Mercusuar'];
 
 $articles = [
     ['title' => 'Pemberita yang Rendah Hati',                     'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/107.html'],
     ['title' => 'Peka dan Hidup dalam Pembaruan',                 'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/106.html'],
     ['title' => 'Ruang untuk Bersekutu',                          'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/105.html'],
-    ['title' => 'Membangun Gereja yang Beriman kepada Kristus',   'category' => 'Kerohanian', 'url' => OLD . '/artikel/detail/cat_id/11/id/35.html'],
-    ['title' => 'Rabu Abu: Mengembalikan Tanda Pertobatan',       'category' => 'Kerohanian', 'url' => OLD . '/artikel/detail/cat_id/11/id/28.html'],
-    ['title' => 'Tobat atau Kumat?',                              'category' => 'Kerohanian', 'url' => OLD . '/artikel/detail/cat_id/11/id/32.html'],
-    ['title' => 'Masihkah Keluarga Menjadi Tempat Menabur Asa?',  'category' => 'Keluarga',   'url' => OLD . '/artikel/detail/cat_id/12/id/27.html'],
-    ['title' => '“Tolong, Dengarkan Aku…”',                       'category' => 'Keluarga',   'url' => OLD . '/artikel/detail/cat_id/12/id/31.html'],
-    ['title' => 'Apakah Penyakit Jantung Itu?',                   'category' => 'Kesehatan',  'url' => OLD . '/artikel/detail/cat_id/13/id/67.html'],
-    ['title' => 'Eco Festival',                                   'category' => 'Umum',       'url' => OLD . '/artikel/detail/cat_id/14/id/83.html'],
+    ['title' => 'Membangun Gereja yang Beriman kepada Kristus',   'category' => 'Mercusuar', 'url' => OLD . '/artikel/detail/cat_id/11/id/35.html'],
+    ['title' => 'Rabu Abu: Mengembalikan Tanda Pertobatan',       'category' => 'Mercusuar', 'url' => OLD . '/artikel/detail/cat_id/11/id/28.html'],
+    ['title' => 'Tobat atau Kumat?',                              'category' => 'Mercusuar', 'url' => OLD . '/artikel/detail/cat_id/11/id/32.html'],
+    ['title' => 'Masihkah Keluarga Menjadi Tempat Menabur Asa?',  'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/12/id/27.html'],
+    ['title' => '“Tolong, Dengarkan Aku…”',                       'category' => 'Mercusuar',   'url' => OLD . '/artikel/detail/cat_id/12/id/31.html'],
+    ['title' => 'Apakah Penyakit Jantung Itu?',                   'category' => 'Renungan',  'url' => OLD . '/artikel/detail/cat_id/13/id/67.html'],
+    ['title' => 'Eco Festival',                                   'category' => 'Mercusuar',       'url' => OLD . '/artikel/detail/cat_id/14/id/83.html'],
 ];
 
 $bulletins = [
-    ['title' => 'Makna Pengurapan Yesus',               'date' => '03.04.22', 'url' => OLD . '/warta/warta_220403_1648957972.pdf'],
-    ['title' => 'Makanan dan Minuman Sejati',           'date' => '15.08.21', 'url' => OLD . '/warta/warta_210820_1629466183.pdf'],
-    ['title' => 'Bersaksi dalam Keutuhan Relasi',       'date' => '16.05.21', 'url' => OLD . '/warta/warta_210516_1621121788.pdf'],
-    ['title' => 'Dipersatukan dalam Sang Pokok Anggur', 'date' => '09.05.21', 'url' => OLD . '/warta/warta_210509_1620522287.pdf'],
+    ['title' => 'Warta Jemaat No. 790/XXII/15 Nov 2026',               'date' => '15.11.26', 'url' => OLD . '/warta/warta_220403_1648957972.pdf'],
+    ['title' => 'Warta Jemaat No. 789/XXII/08 Nov 2026',           'date' => '08.11.26', 'url' => OLD . '/warta/warta_210820_1629466183.pdf'],
+    ['title' => 'Warta Jemaat No. 788/XXII/01 Nov 2026',       'date' => '01.11.26', 'url' => OLD . '/warta/warta_210516_1621121788.pdf'],
+    ['title' => 'Warta Jemaat No. 787/XXII/25 Okt 2026', 'date' => '25.10.26', 'url' => OLD . '/warta/warta_210509_1620522287.pdf'],
+    ['title' => 'Warta Jemaat No. 786/XXII/18 Okt 2026', 'date' => '18.10.26', 'url' => OLD . '/warta/warta_210509_1620522287.pdf'],
 ];
 
 /* ------------------------------------------------------------------ */
