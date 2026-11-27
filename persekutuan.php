@@ -32,11 +32,6 @@ page_head('Persekutuan', ['Bertumbuh bersama', '<i>di setiap usia.</i>'], 'Perse
   </section>
 <?php endforeach; ?>
 
-<section class="wrap sec-b komisi-cta">
-  <p class="komisi-cta__text">Ingin ikut? Datang saja, atau tanyakan jadwalnya ke kantor gereja.</p>
-  <?= pill(url('kontak'), 'Hubungi kami', 'ink') ?>
-</section>
-
 <?php
 closing($photos['crossDusk']);
 page_end();

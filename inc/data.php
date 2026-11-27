@@ -31,11 +31,7 @@ $photos = [
     'crossWall'    => un('1542223533-bfa1cbd335b4', 1800),
     'hero'         => un('1779903672590-7a5debe8acd1', 2200),
     'sanctuary'    => un('1776365412152-bf853de94a53', 1800),
-    'window'       => un('1748391898044-1b7bf45697e1', 1400),
     'bible'        => un('1778866288139-4303cf75bb9c', 1400),
-    'hands'        => un('1582213782179-e0d53f98f2ca', 1600),
-    'kids'         => un('1588075592405-d3d4f0846961', 1200),
-    'youth'        => un('1517486808906-6ca8b3f04846', 1200),
     'prayer'       => un('1437603568260-1950d3ca6eab', 1200),
     'piano'        => un('1520523839897-bd0b52f945a0', 1200),
     'donation'     => un('1593113616828-6f22bca04804', 1200),
@@ -54,10 +50,24 @@ $photos = [
     'komisi_dewasa'    => 'assets/foto/komisi_dewasa.jpeg',
     'komisi_jese'   => 'assets/foto/komisi_jese.jpeg',
     'ps_nafiri'    => 'assets/foto/ps_nafiri.jpg',
+    'ps_nafiri2'    => 'assets/foto/ps_nafiri2.jpeg',
     'hut_ri'    => 'assets/foto/hut_ri.jpg',
     'kebersamaan_pemuda' => 'assets/foto/kebersamaan_pemuda.jpeg',
     'retret' => 'assets/foto/retret.jpeg',
     'tampak_depan' => 'assets/foto/tampak_depan.jpeg',
+    'mimbar' => 'assets/foto/mimbar_gereja.png',
+    'pendeta' => 'assets/foto/pendeta.png',
+    'ketua_mj' => 'assets/foto/ketua_mj.png',
+    'sekretaris_mj' => 'assets/foto/sekretaris_mj.png',
+    'taman_miniatur' => 'assets/foto/taman_miniatur.jpeg',
+    'kebersamaan' => 'assets/foto/kebersamaan.jpeg',
+    'katekisasi' => 'assets/foto/katekisasi.jpeg',
+    'ngopi' => 'assets/foto/ngopi.jpeg',
+    'sekolah_minggu' => 'assets/foto/sekolah_minggu.jpeg',
+    'saber' => 'assets/foto/saber.jpg',
+    'kumpul_remaja' => 'assets/foto/kumpul_remaja.jpeg',
+    'doa_pagi' => 'assets/foto/doa_pagi.jpeg',
+    'ultah_sm' => 'assets/foto/ultah_sm.jpeg',
 ];
 
 /* ------------------------------------------------------------------ */
@@ -96,9 +106,9 @@ $socials = [
 $visi = 'Menjadi Gereja yang SEHAT, memancarkan KASIH dan mengubah KEHIDUPAN dengan berpusat pada KRISTUS.';
 
 $misi = [
-    ['title' => 'Dewasa',   'body' => 'Bermegah bukan karena gedung, tetapi karena sikap.'],
-    ['title' => 'Bersama',  'body' => 'Bekerja bersama bagi Tuhan, bukan sendiri-sendiri.'],
-    ['title' => 'Melayani', 'body' => 'Memberi diri, bukan menuntut dilayani.'],
+    ['title' => 'Bertumbuh',     'body' => 'Menumbuhkan pribadi dan jemaat secara utuh dilandasi Firman Tuhan dan selaras dengan ajaran GKI melalui doa dan pengajaran sehat.'],
+    ['title' => 'Peduli',        'body' => 'Menyatakan tindakan saling peduli, berbagi, dan melayani sesama.'],
+    ['title' => 'Memberdayakan', 'body' => 'Menjangkau dan memberdayakan setiap pribadi sebagai bagian dalam pelayanan.'],
 ];
 
 $story = [
@@ -118,9 +128,9 @@ $timeline = [
 // TODO: isi nama Ketua & Sekretaris Majelis Jemaat (nama pendeta juga mohon dicek ulang).
 // Selama 'name' kosong, tertulis "Nama menyusul".
 $majelis = [
-    ['role' => 'Pendeta Jemaat',            'name' => 'Pdt. Ricardo T. Sitorus'],
-    ['role' => 'Ketua Majelis Jemaat',      'name' => 'Pnt. Rully H. Sinaga'],
-    ['role' => 'Sekretaris Majelis Jemaat', 'name' => 'Pnt. Thio Nyuk Fong'],
+    ['role' => 'Pendeta Jemaat',            'name' => 'Pdt. Ricardo T. Sitorus', 'photo' => $photos['pendeta']],
+    ['role' => 'Ketua Majelis Jemaat',      'name' => 'Pnt. Rully H. Sinaga',    'photo' => $photos['ketua_mj']],
+    ['role' => 'Sekretaris Majelis Jemaat', 'name' => 'Pnt. Thio Nyuk Fong',     'photo' => $photos['sekretaris_mj']],
 ];
 
 /* ------------------------------------------------------------------ */
@@ -174,6 +184,7 @@ $persekutuan = [
         'groups' => [
             ['name' => 'Kebersamaan', 'body' => 'Persekutuan untuk saling mengenal, berbagi cerita, dan menguatkan.'],
             ['name' => 'Growth',      'body' => 'Bertumbuh bersama lewat pendalaman Alkitab dan diskusi.'],
+            ['name' => 'Ibadah Pemuda',      'body' => 'Persekutuan untuk bertumbuh dalam iman, kasih, dan pelayanan.'],
         ],
     ],
     [
@@ -186,6 +197,7 @@ $persekutuan = [
             ['name' => 'Persekutuan Wanita', 'body' => 'Kaum perempuan bersekutu, berdoa, dan saling menopang.'],
             ['name' => 'Persekutuan Pria',   'body' => 'Kaum pria bersekutu dan bertumbuh sebagai kepala keluarga.'],
             ['name' => 'Bincang Jemaat',     'body' => 'Obrolan santai tentang iman dan kehidupan sehari-hari.'],
+            ['name' => 'Sabtu Berbagi',     'body' => 'Berbagi kasih dan kepedulian melalui aksi nyata kepada sesama.'],
         ],
     ],
     [
@@ -211,7 +223,7 @@ $permohonanTypes = [
     ['title' => 'Baptis Anak',          'body' => 'Bagi anak dari orang tua anggota jemaat.'],
     ['title' => 'Baptis Dewasa & Sidi', 'body' => 'Setelah mengikuti kelas katekisasi.'],
     ['title' => 'Attestasi',             'body' => 'Pindah keanggotaan, masuk atau keluar.'],
-    ['title' => 'Pemberkatan Nikah',    'body' => 'Peneguhan dan pemberkatan pernikahan.'],
+    ['title' => 'Pemberkatan Pernikahan',    'body' => 'Peneguhan dan pemberkatan pernikahan.'],
 ];
 
 $faqs = [

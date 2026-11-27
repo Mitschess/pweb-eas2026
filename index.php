@@ -1,13 +1,13 @@
 <?php
 require __DIR__ . '/inc/layout.php';
 
-$years = (int) date('Y') - $church['foundedYear'];
+$years = (int) date('Y') - $church['instituted'];
 $groupCount = array_sum(array_map(fn($k) => count($k['groups']), $persekutuan));
 
 $gallery = [
-    [['src' => $photos['youth']], ['src' => $photos['arsipSekolahMinggu'], 'archive' => true], ['src' => $photos['retret']], ['src' => $photos['prayer']]],
-    [['src' => $photos['hut_ri']], ['src' => $photos['arsipPMJD'], 'archive' => true], ['src' => $photos['kebersamaan_pemuda']], ['src' => $photos['bible']]],
-    [['src' => $photos['songbook']], ['src' => $photos['arsipPemuda'], 'archive' => true], ['src' => $photos['ps_nafiri']], ['src' => $photos['seedling']]],
+    [['src' => $photos['kebersamaan']], ['src' => $photos['taman_miniatur']], ['src' => $photos['retret']], ['src' => $photos['sekolah_minggu']]],
+    [['src' => $photos['hut_ri']], ['src' => $photos['saber']], ['src' => $photos['kebersamaan_pemuda']], ['src' => $photos['ngopi']]],
+    [['src' => $photos['katekisasi']], ['src' => $photos['ultah_sm']], ['src' => $photos['kumpul_remaja']], ['src' => $photos['doa_pagi']]],
 ];
 
 page_start();
@@ -19,7 +19,7 @@ $before = '
     <div class="hero__meta label">
       <span>Gereja Kristen Indonesia</span>
       <span class="hero__scroll"><span class="hero__line"><span></span></span>Gulir</span>
-      <span class="ta-r">Bekasi · ' . $church['foundedYear'] . '</span>
+      <span class="ta-r">Bekasi · ' . $church['instituted'] . '</span>
     </div>
   </div>';
 $after = '
@@ -27,7 +27,7 @@ $after = '
     <p class="xwin__verse">“Akulah terang dunia.”</p>
     <p class="label xwin__ref">Yohanes 8:12</p>
   </div>';
-cross_window($photos['sanctuary'], $before, $after);
+cross_window($photos['mimbar'], $before, $after);
 ?>
 
 <!-- Ibadah -->
@@ -45,7 +45,7 @@ cross_window($photos['sanctuary'], $before, $after);
     <?= photo($photos['arsipSekolahMinggu'], 'Sekolah Minggu GKI Kemang Pratama, 2013', 'split__photo', ['archive' => true, 'parallax' => 4, 'caption' => '<span>Arsip jemaat · 2013</span>']) ?>
     <div class="split__text">
       <?= kicker('Sejak ' . $church['foundedYear']) ?>
-      <?= lines(['Berawal dari', '<i class="red">sebuah ruang tamu.</i>'], 'h-lg mt-8') ?>
+      <?= lines(['Sejarah', '<i class="red">GKI Kemang Pratama.</i>'], 'h-lg mt-8') ?>
       <div class="reveal" style="--d:.2s">
         <p class="lead mt-8"><?= e($story[0]) ?></p>
         <?= arrow_link(url('tentang'), 'Kisah kami', 'red mt-8') ?>
@@ -94,7 +94,7 @@ cross_window($photos['sanctuary'], $before, $after);
   <div class="wrap sec news">
     <div>
       <?= kicker('Warta jemaat') ?>
-      <?= lines(['Kabar', '<i>minggu ini.</i>'], 'h-lg mt-8') ?>
+      <?= lines(['Warta', '<i>Jemaat.</i>'], 'h-lg mt-8') ?>
     </div>
     <div class="news__list">
       <?php bulletin_table(3); ?>
