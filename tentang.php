@@ -50,6 +50,11 @@ page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutu
   <div class="majelis">
     <?php foreach ($majelis as $i => $m): ?>
       <div class="majelis__item reveal" style="--d:<?= $i * 0.1 ?>s">
+        <?php if (!empty($m['photo'])): ?>
+          <?= photo($m['photo'], $m['name'] !== '' ? $m['name'] : $m['role'], 'majelis__photo', ['parallax' => 0]) ?>
+        <?php else: ?>
+          <div class="photo majelis__photo"><div class="photo__frame"></div></div>
+        <?php endif; ?>
         <p class="label red"><?= e($m['role']) ?></p>
         <p class="majelis__name<?= $m['name'] === '' ? ' is-empty' : '' ?>"><?= $m['name'] !== '' ? e($m['name']) : 'Nama menyusul' ?></p>
       </div>
@@ -59,5 +64,5 @@ page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutu
 
 <?php
 verse_band($photos['crossWall'], 'Tidak ada seorang pun yang dapat meletakkan dasar lain, yaitu Yesus Kristus.', '1 Korintus 3:11');
-closing($photos['crossDusk']);
+closing($photos['ps_nafiri2']);
 page_end();

@@ -506,6 +506,9 @@ body::before {
 .visi__text::after { content: "”"; color: var(--red); }
 .majelis { margin-top: 4rem; display: grid; border-top: 1px solid var(--ink); }
 .majelis__item { border-bottom: 1px solid var(--rule); padding: 1.75rem 0; }
+.majelis__photo { margin-bottom: 1.5rem; }
+.majelis__photo .photo__frame { aspect-ratio: 4 / 5; flex: none; }
+.majelis__photo .photo__img { object-position: top center; }
 .majelis__name { margin-top: 1rem; font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.05; font-weight: 300; letter-spacing: -0.02em; }
 .majelis__name.is-empty { color: var(--mute); font-style: italic; }
 @media (min-width: 640px) {
@@ -515,7 +518,7 @@ body::before {
 @media (min-width: 1024px) {
   .majelis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .majelis__item { border-bottom: 0; border-left: 1px solid var(--rule); padding: 2rem; }
-  .majelis__item:first-child { border-left: 0; padding-left: 0; }
+  .majelis__item:first-child { border-left: 0; }
 }
 @media (min-width: 1024px) {
   .story { grid-template-columns: repeat(12, minmax(0, 1fr)); }
@@ -556,10 +559,11 @@ body::before {
 .dark-band__inner { padding-block: 6rem; }
 .two-col { display: grid; gap: 4rem; }
 .steps { border-top: 1px solid var(--ink); }
-.steps li { display: grid; grid-template-columns: 2.5rem 1fr; align-items: baseline; gap: 0.75rem; border-bottom: 1px solid var(--rule); padding: 1.25rem 0; }
+.steps > li { display: grid; grid-template-columns: 2.5rem 1fr; align-items: baseline; gap: 0.75rem; border-bottom: 1px solid var(--rule); padding: 1.25rem 0; }
 .steps__no { font-size: 1.875rem; font-weight: 300; font-style: italic; color: var(--red); }
-.steps__title { display: block; font-size: 1.5rem; }
-.steps__body { display: block; margin-top: 0.25rem; color: var(--ink-2); }
+.steps__title { display: block; font-size: 1.35rem; line-height: 1.4; }
+.steps__body { display: block; margin-top: 0.5rem; color: var(--ink-2); }
+.steps__sub { margin-top: 0.5rem; padding-left: 1.25rem; list-style: disc; color: var(--ink-2); display: grid; gap: 0.35rem; }
 @media (min-width: 640px) { .dark-band__inner { padding-block: 8rem; } }
 @media (min-width: 1024px) {
   .two-col { grid-template-columns: repeat(12, minmax(0, 1fr)); }
