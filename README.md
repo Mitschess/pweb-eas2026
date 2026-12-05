@@ -1,14 +1,88 @@
-# GKI Kemang Pratama (HTML, CSS, JS, PHP)
+# pweb-eas2026: Website GKI Kemang Pratama
 
-Situs GKI Kemang Pratama tanpa framework, library, maupun proses build.
-Semua efek (intro salib, jendela salib, marquee, partikel cahaya, transisi tirai,
-hitung mundur ibadah) ditulis dengan CSS dan JavaScript murni.
+Proyek akhir ER234302 Pemrograman Web (M), Semester Gasal 2026/2027.
+Kelompok 02 (PWEB_02). Dosen pengampu: Muhammad Alfian dan Bintang Nuralamsyah.
 
-**Gerak di laptop dikurangi** (lebar layar ≥ 1024 px): tanpa parallax, kursor kustom,
-tombol magnet, gulir halus, tirai antarhalaman, dan scroll horizontal di halaman Tentang.
-Marquee bergeser pelan tanpa ikut kecepatan scroll, partikel cahaya setengahnya, dan
-hero jendela salib lebih pendek. Di ponsel tampilan tetap seperti semula. Batasnya diatur
-di `@media (min-width: 1024px)` di `style.css` dan `calm` di `main.js`.
+| Nama | NRP | Peran utama |
+|---|---|---|
+| Hilmi Taqiyuddin Haq | 5053251012 | Ketua; frontend, UI/UX, dan deployment |
+| Matahari Gracio Sinaga | 5053251049 | Fitur dinamis: presensi, rekap laporan, dan PWA |
+| Muhammad Zaydan Anugrah Pratama | 5053251040 | Backend dan database |
+
+## Mitra dan masalahnya
+
+Mitra kami adalah **GKI Kemang Pratama**, Bojong Rawalumbu, Bekasi. Situs lamanya
+(gkikemangpratama.org) dibuat tahun 2013, dan warta terakhirnya bertanggal 3 April 2022.
+
+Dari wawancara dengan mitra pada 10 November 2026, ada tiga masalah:
+1. Informasi gereja di situs tidak diperbarui sejak beberapa tahun lalu.
+2. Melihat hasil pendataan kehadiran jemaat butuh waktu lama.
+3. TU gereja ingin membuat laporan kehadiran.
+
+Karena itu kami membuat situs informasi gereja yang baru, ditambah dashboard admin untuk
+mencatat dan merekap kehadiran jemaat.
+
+## Link
+
+- Situs: https://www.gkikemangpratama.web.id
+- Dashboard admin: https://www.gkikemangpratama.web.id/admin (perlu login)
+- Repo GitHub: https://github.com/Mitschess/pweb-eas2026
+
+## Fitur yang selesai
+
+**Paket wajib**
+- [x] Tampilan rapi di layar HP 360 px tanpa gulir mendatar (sudah dicek di 9 halaman situs live)
+- [x] Halaman Kontak dengan tautan WhatsApp dan peta lokasi
+- [x] Formulir dengan validasi dan pesan error di halaman (login admin, pemasangan admin pertama,
+  input presensi, kegiatan, dan akun)
+- [x] Konten dari mitra: pendeta dan majelis, jadwal ibadah, persekutuan, kontak, media sosial, foto kegiatan
+- [x] Sudah dideploy di Vercel dengan HTTPS dan domain sendiri
+- [x] SEO dasar: judul halaman, deskripsi meta, dan teks alternatif gambar (gambar pratinjau belum, lihat di bawah)
+
+**Halaman publik**
+- [x] Beranda, Tentang (visi, misi, sejarah, majelis), Ibadah, Persekutuan, Warta, Artikel, Permohonan, Kontak
+- [x] Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke halaman penggantinya
+
+**Fitur khas: dashboard presensi (`/admin`)**
+- [x] Login admin: kata sandi di-hash, maksimal 5 percobaan per 15 menit, semua formulir memakai token CSRF
+- [x] Input jumlah jemaat yang hadir untuk semua kegiatan pada satu tanggal sekaligus (tambah, ubah, hapus)
+- [x] Ringkasan: total kehadiran per bulan dibanding bulan lalu, rata-rata per Minggu,
+  grafik 12 Minggu terakhir, dan rekap per kegiatan
+- [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
+- [x] Kelola daftar kegiatan dan akun admin (bisa lebih dari satu admin)
+- [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat di XAMPP
+
+**Fitur tambahan**
+- [x] Hitung mundur ke ibadah berikutnya (waktu WIB)
+- [x] Intro salib dan efek jendela salib saat digulir. Di laptop gerakannya dikurangi sesuai permintaan mitra.
+- [x] Filter kategori artikel, tetap jalan walau JavaScript mati
+
+## Fitur yang belum selesai
+
+- CRUD warta mingguan dari dashboard. Daftar warta masih ditulis di `inc/data.php`, dan berkas PDF-nya
+  masih berkas dari situs lama.
+- Data petugas dan kehadiran petugas. Dashboard baru mencatat jumlah jemaat yang hadir.
+- PWA (manifest dan service worker).
+- Gambar pratinjau (`og:image`) untuk SEO.
+- Tautan Google Form permohonan. `$permohonanForm` masih kosong, jadi tombolnya bertuliskan
+  "Formulir segera tersedia".
+- Sebagian foto masih foto contoh dari Unsplash.
+
+Perbedaan isi situs dengan proposal (misalnya Pelayanan menjadi Persekutuan) dijelaskan di
+[PROSES.md](PROSES.md#perubahan-dari-proposal). Pemakaian AI dicatat di [AI-LOG.md](AI-LOG.md).
+
+---
+
+# Dokumentasi teknis
+
+Situs ini tidak memakai framework, library, maupun proses build. Semua efek (intro salib,
+jendela salib, partikel cahaya, transisi tirai, hitung mundur ibadah) ditulis dengan CSS dan
+JavaScript murni.
+
+**Gerak di laptop dikurangi** (lebar layar ≥ 1024 px): tanpa parallax dan tanpa tirai antarhalaman,
+galeri diam, partikel cahaya hanya setengahnya, dan hero jendela salib lebih pendek. Di ponsel
+tampilan tetap seperti semula. Batasnya diatur di `@media (min-width: 1024px)` di `style.css` dan
+konstanta `calm` di `main.js`.
 
 ## Menjalankan
 
@@ -35,6 +109,9 @@ Semua URL halaman diarahkan ke `api/index.php`, yang meneruskannya ke halaman PH
 **Catatan:** di Vercel sistem berkas hanya bisa dibaca, jadi dashboard presensi perlu database
 Supabase. Lihat [Dashboard presensi di Vercel](#dashboard-presensi-di-vercel-supabase).
 
+Di paket Vercel Hobby, hanya commit dari pemilik project (akun Mitschess) yang di-deploy. Anggota lain
+cukup membuka pull request, lalu pemilik project yang menekan tombol merge.
+
 ## Halaman
 
 | URL | Isi |
@@ -46,25 +123,21 @@ Supabase. Lihat [Dashboard presensi di Vercel](#dashboard-presensi-di-vercel-sup
 | `/warta` | Warta jemaat (PDF) |
 | `/artikel` | Artikel & renungan dengan filter kategori |
 | `/permohonan` | Jenis permohonan dan tautan Google Form untuk mengirim surat permohonan |
-| `/kontak` | Instagram gereja, pemuda, remaja, email gereja, YouTube, alamat & peta |
+| `/kontak` | Instagram gereja, pemuda, remaja, email gereja, YouTube, telepon/WhatsApp, alamat & peta |
 | `/admin` | Dashboard presensi (perlu login) |
 
 Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` dan `/permohonan`.
 
 ## Mengubah konten
 
-Cukup edit `inc/data.php`. Yang masih perlu diisi (bertanda `TODO`):
+Cukup edit `inc/data.php`. Yang masih perlu diisi atau dicek:
 
-- [ ] `$socials`: tautan Instagram Gereja, Instagram Pemuda, Instagram Remaja, Email Gereja, YouTube
 - [ ] `$permohonanForm`: tautan Google Form permohonan
-- [ ] `$majelis`: nama Ketua & Sekretaris Majelis Jemaat (nama pendeta juga mohon dicek ulang)
+- [ ] `$bulletins`: warta terbaru beserta berkas PDF-nya
+- [ ] `$photos`: ganti foto contoh Unsplash dengan foto jemaat di `assets/foto/`
 - [ ] `$visi` dan `$misi`: cocokkan dengan rumusan resmi
-- [ ] `$persekutuan`: rentang usia dan jadwal tiap persekutuan
-- [ ] `$church`: telepon & WhatsApp kantor gereja (opsional)
-- [ ] `$sundayServices`: jadwal kebaktian (diambil dari situs lama tahun 2013)
-- [ ] Foto: sebagian masih foto contoh dari Unsplash. Taruh foto jemaat di `assets/foto/` lalu ubah `$photos`
 
-Selama tautan/nama masih kosong, situs menampilkan "Tautan menyusul", "Nama menyusul",
+Selama tautan atau nama masih kosong, situs menampilkan "Tautan menyusul", "Nama menyusul",
 "Jadwal menyusul", atau "Formulir segera tersedia".
 
 ## Dashboard presensi (`/admin`)
@@ -143,8 +216,10 @@ Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua for
 | `inc/helpers.php` | Fungsi bantu: URL, escape, ibadah berikutnya |
 | `inc/db.php` | Database presensi (Supabase/PostgreSQL atau SQLite) & sesi login |
 | `inc/config.example.php` | Contoh pengaturan lokal (`DATABASE_URL`, `ADMIN_SETUP_CODE`) |
+| `api/index.php`, `vercel.json` | Menjalankan PHP di Vercel |
 | `assets/css/style.css`, `assets/js/main.js` | Gaya, animasi & interaksi situs |
 | `assets/css/admin.css`, `assets/js/admin.js` | Gaya & interaksi dashboard |
+| `assets/foto/` | Foto kegiatan dari mitra |
 
 Folder `inc/` dan `storage/` tidak bisa diakses dari browser.
 
