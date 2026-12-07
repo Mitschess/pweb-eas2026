@@ -145,4 +145,57 @@ _Diisi oleh Matahari: AI yang dipakai, tanggal, prompt, bagian kode yang dipakai
 Commit Matahari: `86ebdc4` (23 Nov), `0ab4de9` (25 Nov), `8c35a05` (27 Nov). Tulis "Tidak memakai AI" bila tidak ada._
 
 ### Pemakaian AI oleh Muhammad Zaydan Anugrah Pratama
-_Diisi oleh Zaydan, dengan format yang sama. Tulis "Tidak memakai AI" bila tidak ada._
+_Diisi oleh Zaydan: AI yang dipakai, tanggal, prompt.
+Commit: `6b79f57` (7 Desember)
+
+## AI LOG DATABASE
+AI yang digunakan adalah ChatGPT. digunakan oleh Zaydan dari 8 November hingga 6 Desember dalam proses pembuatan database.
+Hasil AI Log ini telah diringkas dimana hanya mengutip percakapan yang sangat penting dan dibutuhkan.
+
+## Database Planning (8 November)
+Zaydan: aku lagi buat database untuk website GKI Kemang Pratama. Kebutuhan sistemnya harus ada login admin, pengelolaan Warta Mingguan, pencatatan kehadiran jemaat dan petugas, rekap kehadiran bulanan, serta pendaftaran atestasi dan baptis. apa rancangan database yang sesuai dengan kebutuhan tersebut?
+AI: Database perlu dirancang berdasarkan setiap fitur utama. Struktur dapat mencakup tabel admin, warta, kegiatan, petugas, kehadiran, tugas petugas, dan pendaftaran. Setiap tabel perlu memiliki primary key, sedangkan hubungan antartabel menggunakan foreign key agar integritas data terjaga.
+Zaydan: gimana nentuin hubungan antar tabel dan constraint yang sesuai agar databasenya konsisten?
+AI: Gunakan foreign key untuk menghubungkan data yang saling berkaitan, unique constraint untuk mencegah duplikasi, serta check constraint untuk membatasi nilai yang diperbolehkan. Aturan penghapusan juga perlu ditentukan agar data yang masih memiliki relasi tidak terhapus secara tidak sengaja.
+
+## Persiapan PostgreSQL (29 November)
+Zaydan: dbms apa yang cocok untuk database website ini dan gimana cara setting di Windows?
+AI: PostgreSQL merupakan pilihan yang sesuai karena mendukung relasi, constraint, transaksi, dan berbagai kebutuhan pengelolaan database. PostgreSQL dapat dipasang bersama pgAdmin 4 untuk pengelolaan visual, serta menyediakan CLI untuk menjalankan perintah SQL.
+Zaydan: gimana buat database baru dan cara aksesnya lewat terminal?
+AI: Buat database menggunakan PostgreSQL, kemudian hubungkan menggunakan psql dengan menentukan username, host, port, dan nama database.
+
+## Pembuatan Struktur Database (29 November)
+Zaydan: gimana membuat tabel, primary key, foreign key, dan constraint berdasarkan konsep database yang udah dibuat?
+AI: Struktur dapat dibuat menggunakan perintah SQL CREATE TABLE. Setiap tabel perlu memiliki primary key, sedangkan foreign key digunakan untuk menghubungkan tabel. Constraint seperti NOT NULL, UNIQUE, dan CHECK digunakan untuk menjaga validitas data.
+Zaydan: gimana cara mastiin struktur database yang dibuat sudah sesuai dengan kebutuhan sistem?
+AI: Lakukan pemeriksaan terhadap daftar tabel, kolom, tipe data, primary key, foreign key, constraint, dan index. Pemeriksaan dapat dilakukan menggunakan perintah PostgreSQL maupun query pada katalog sistem.
+Zaydan: gimana kalo struktur database perlu dirancang ulang dari awal?
+AI: Struktur dapat dibuat ulang dengan menghapus objek database yang tidak lagi diperlukan, kemudian membangun kembali tabel dan relasinya berdasarkan rancangan terbaru. Sebelum melakukan penghapusan, pastikan data yang masih diperlukan sudah diamankan melalui backup.
+
+## Migrasi PostgreSQL ke Supabase (5 Desember)
+Zaydan: db lokal udah ready, gimana cara memindahkannya ke Supabase agar nantinya dapat digunakan oleh website?
+AI: Gunakan Supabase sebagai layanan PostgreSQL terkelola. Buat project baru, ambil connection string PostgreSQL, kemudian gunakan pg_dump untuk membuat backup database lokal dan pg_restore untuk memulihkannya ke database Supabase.
+Zaydan: gimana buat backup database PostgreSQL agar struktur tabel dan datanya ikut kesimpan?
+AI: Gunakan pg_dump dengan format custom (-Fc). Format ini memungkinkan proses pemulihan yang lebih fleksibel menggunakan pg_restore.
+Zaydan: gimana cara restore ke supabase menggunakan terminal windows?
+AI: Hubungkan pg_restore ke host, port, username, dan database Supabase. Gunakan opsi --no-owner dan --no-privileges agar kepemilikan serta hak akses dari database lokal tidak dipaksakan ke lingkungan Supabase.
+
+## Troubleshooting Koneksi dan Restore (6 Desember)
+Zaydan: waktu aku coba restore ke Supabase, muncul pesan password authentication failed. Bagaimana mengatasinya?
+AI: Periksa kembali password database Supabase, username, host, port, dan jenis koneksi yang digunakan. Pastikan menggunakan kredensial database yang benar, bukan password akun Supabase.
+Zaydan: gimana pastiin koneksi PostgreSQL ke Supabase sudah berhasil?
+AI: Gunakan psql dengan parameter koneksi Supabase. Jika berhasil, terminal akan menampilkan prompt PostgreSQL dan informasi versi server. Selanjutnya, periksa daftar tabel menggunakan \dt public.*.
+
+## Pemeriksaan Hasil Migrasi (6 Desember)
+Zaydan: habis proses restore selesai, gimana mastiin semua tabel udah masuk ke Supabase?
+AI: Hubungkan ke database Supabase, kemudian gunakan \dt public.* untuk memeriksa tabel yang tersedia. Periksa juga jumlah data menggunakan query SELECT COUNT(*) pada setiap tabel.
+Zaydan: semua tabel udah ada di Supabase, tapi hasil COUNT(*) menunjukkan nol, apakah proses migrasi gagal?
+AI: Belum tentu. Jumlah data nol bisa disebabkan database sumber memang belum memiliki data. Untuk memastikannya, periksa isi file backup menggunakan pg_restore --list dan bandingkan jumlah data pada database lokal dengan database Supabase.
+Zaydan: gimana cara mengetahui apakah file backup beneran memuat data?
+AI: Gunakan pg_restore --list untuk melihat daftar objek dalam backup. Entri TABLE DATA menunjukkan bahwa backup menyimpan bagian data untuk tabel terkait. Namun, jumlah baris sebenarnya tetap perlu dibandingkan dengan database sumber.
+Zaydan: hasil nunjukkin bahwa seluruh tabel di db lokal juga memiliki jumlah data nol, apakah ini berarti migrasi berhasil?
+AI: Ya. Jika database sumber memang kosong dan struktur serta objek database sudah berhasil dipulihkan, kondisi tabel kosong di Supabase merupakan hasil yang sesuai. Tidak ada data yang hilang dari proses migrasi berdasarkan pemeriksaan tersebut.
+
+## Verifikasi dan Penyelesaian (6 Desember)
+Zaydan: db supabase udah bisa diakses dan seluruh tabel sudah ada, apakah database ini udah siap untuk digunakan?
+AI: Database dapat dinyatakan siap untuk tahap integrasi aplikasi berdasarkan keberhasilan koneksi dan pemeriksaan struktur tabel, relasi, serta index. Namun, pengujian operasi CRUD melalui website tetap perlu dilakukan setelah integrasi.
