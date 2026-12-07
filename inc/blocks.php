@@ -205,9 +205,26 @@ function social_list(): void
 function bulletin_table(?int $limit = null): void
 {
     global $bulletins;
-    $list = $limit ? array_slice($bulletins, 0, $limit) : $bulletins;
+    $list = [];
+    try {
+        require_once __DIR__ . '/db.php';
+        $rows = warta_all($limit);
+        foreach ($rows as $r) {
+            $ts = strtotime((string) $r['tanggal']);
+            $list[] = [
+                'date'  => $ts !== false ? date('d.m.y', $ts) : (string) $r['tanggal'],
+                'title' => (string) $r['judul'],
+                'url'   => warta_url((string) $r['file_path']),
+            ];
+        }
+    } catch (Throwable) {
+        $list = $limit ? array_slice($bulletins, 0, $limit) : $bulletins;
+    }
     ?>
     <ul class="btable">
+      <?php if (!$list): ?>
+        <li class="btable__row"><span class="label mute">—</span><span class="btable__title mute">Belum ada warta jemaat.</span></li>
+      <?php endif; ?>
       <?php foreach ($list as $b): ?>
         <li><a href="<?= e($b['url']) ?>" target="_blank" rel="noreferrer" class="btable__row">
           <span class="label mute tnum"><?= e($b['date']) ?></span>

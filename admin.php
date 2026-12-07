@@ -139,7 +139,50 @@ function last_sunday(): string
 
 function valid_date(string $s): bool
 {
-    return (bool) preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && $s <= today();
+    return valid_ymd($s) && $s <= today();
+}
+
+function valid_ymd(string $s): bool
+{
+    return (bool) preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+}
+
+function save_warta_pdf(array $file, string $tanggal): array
+{
+    $err = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err !== UPLOAD_ERR_OK) {
+        return [null, 'Unggah berkas PDF yang valid (maks. 15 MB).'];
+    }
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0 || $size > 15 * 1024 * 1024) {
+        return [null, 'Ukuran berkas PDF harus antara 1 B hingga 15 MB.'];
+    }
+    $tmp = (string) ($file['tmp_name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
+        return [null, 'Berkas unggahan tidak valid.'];
+    }
+    $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+    $head = @file_get_contents($tmp, false, null, 0, 5);
+    if ($ext !== 'pdf' || $head !== '%PDF-') {
+        return [null, 'Format berkas harus berupa PDF (.pdf).'];
+    }
+    $dir = __DIR__ . '/assets/warta';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+        return [null, 'Folder assets/warta/ tidak bisa dibuat.'];
+    }
+    $filename = 'warta-' . str_replace('-', '', $tanggal) . '-' . bin2hex(random_bytes(4)) . '.pdf';
+    if (!@move_uploaded_file($tmp, $dir . '/' . $filename)) {
+        return [null, 'Gagal menyimpan berkas PDF ke server.'];
+    }
+    return ['assets/warta/' . $filename, ''];
+}
+
+function delete_warta_pdf(string $filePath): void
+{
+    if (str_starts_with($filePath, 'assets/warta/')) {
+        $full = __DIR__ . '/' . $filePath;
+        if (is_file($full)) @unlink($full);
+    }
 }
 
 function valid_month(string $s): bool
@@ -195,6 +238,7 @@ const ICONS = [
     'trash'    => '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
     'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    'file'     => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
 ];
 
 function icon(string $name): string
@@ -292,6 +336,7 @@ function admin_page(string $title, string $active, callable $body, string $actio
     $nav = [
         'ringkasan' => ['Ringkasan', 'chart'],
         'input'     => ['Input presensi', 'plus'],
+        'warta'     => ['Input Warta', 'file'],
         'riwayat'   => ['Riwayat', 'list'],
         'kegiatan'  => ['Kegiatan', 'tag'],
         'akun'      => ['Akun', 'key'],
@@ -531,6 +576,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect(admin_url('kegiatan'));
 
+        case 'warta_tambah': // untuk menambah warta
+            $judul = mb_substr(post('judul'), 0, 200);
+            $tanggal = post('tanggal');
+            if ($judul === '' || !valid_ymd($tanggal)) {
+                flash('Isi judul warta dan tanggal terbit yang valid.', 'err');
+                redirect(admin_url('warta'));
+            }
+            [$path, $err] = save_warta_pdf($_FILES['pdf'] ?? [], $tanggal);
+            if ($err !== '') {
+                flash($err, 'err');
+                redirect(admin_url('warta'));
+            }
+            $now = db_now();
+            $pdo->prepare('INSERT INTO warta (judul, tanggal, file_path, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+                ->execute([$judul, $tanggal, $path, $now, $now]);
+            flash("Warta \"$judul\" ditambahkan.");
+            redirect(admin_url('warta'));
+
+        case 'warta_ubah':
+            $id = (int) post('id');
+            $judul = mb_substr(post('judul'), 0, 200);
+            $tanggal = post('tanggal');
+            if ($judul === '' || !valid_ymd($tanggal)) {
+                flash('Judul warta dan tanggal terbit tidak boleh kosong.', 'err');
+                redirect(admin_url('warta'));
+            }
+            $st = $pdo->prepare('SELECT file_path FROM warta WHERE id = ?');
+            $st->execute([$id]);
+            $oldPath = $st->fetchColumn();
+            if ($oldPath === false) {
+                flash('Data warta tidak ditemukan.', 'err');
+                redirect(admin_url('warta'));
+            }
+            $newPath = (string) $oldPath;
+            $hasUpload = isset($_FILES['pdf']) && (int) ($_FILES['pdf']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+            if ($hasUpload) {
+                [$saved, $err] = save_warta_pdf($_FILES['pdf'], $tanggal);
+                if ($err !== '') {
+                    flash($err, 'err');
+                    redirect(admin_url('warta'));
+                }
+                $newPath = $saved;
+                delete_warta_pdf((string) $oldPath);
+            }
+            $pdo->prepare('UPDATE warta SET judul = ?, tanggal = ?, file_path = ?, updated_at = ? WHERE id = ?')
+                ->execute([$judul, $tanggal, $newPath, db_now(), $id]);
+            flash('Data warta diperbarui.');
+            redirect(admin_url('warta'));
+
+        case 'warta_hapus':
+            $id = (int) post('id');
+            $st = $pdo->prepare('SELECT file_path FROM warta WHERE id = ?');
+            $st->execute([$id]);
+            $oldPath = $st->fetchColumn();
+            if ($oldPath !== false) {
+                $pdo->prepare('DELETE FROM warta WHERE id = ?')->execute([$id]);
+                delete_warta_pdf((string) $oldPath);
+                flash('Warta dihapus.');
+            }
+            redirect(admin_url('warta'));
+
         case 'password':
             $st = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
             $st->execute([$user['id']]);
@@ -648,7 +754,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'warta', 'riwayat', 'kegiatan', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -913,6 +1019,62 @@ if ($p === 'riwayat') {
         </section>
         <?php
     }, btn(admin_url('export', $q), 'Unduh CSV', 'outline', 'download') . btn(admin_url('input'), 'Input presensi', 'primary', 'plus'));
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Input Warta                                                */
+/* ================================================================== */
+if ($p === 'warta') {
+    $list = warta_all();
+
+    admin_page('Input <i>Warta</i>', 'warta', function () use ($list) {
+        ?>
+        <form method="post" enctype="multipart/form-data" class="box addbar">
+          <?= token_field() ?><input type="hidden" name="aksi" value="warta_tambah">
+          <label class="fld"><span class="label">Judul warta</span><input name="judul" required maxlength="200" placeholder="mis. Warta Jemaat No. 791/XXII/22 Nov 2026"></label>
+          <label class="fld"><span class="label">Tanggal terbit</span><input type="date" name="tanggal" value="<?= e(today()) ?>" required></label>
+          <label class="fld"><span class="label">Berkas PDF (maks. 15 MB)</span><input type="file" name="pdf" accept=".pdf,application/pdf" required></label>
+          <button class="btn btn--primary" type="submit"><?= icon('plus') ?>Tambah warta</button>
+          <button class="btn btn--outline" type="reset"><?= icon('close') ?>Batal</button>
+        </form>
+
+        <section class="box box--flush">
+          <?php if (!$list): ?>
+            <p class="empty">Belum ada warta jemaat. Tambahkan warta pertama lewat formulir di atas.</p>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th class="label">Tanggal terbit</th><th class="label">Judul warta</th><th class="label">Berkas PDF</th><th><span class="sr">Aksi</span></th></tr></thead>
+                <tbody>
+                  <?php foreach ($list as $w): $f = 'w' . $w['id']; ?>
+                    <tr>
+                      <td><input form="<?= $f ?>" type="date" name="tanggal" value="<?= e($w['tanggal']) ?>" required class="cell-input" aria-label="Tanggal terbit"></td>
+                      <td><input form="<?= $f ?>" name="judul" value="<?= e($w['judul']) ?>" maxlength="200" required class="cell-input" aria-label="Judul warta"></td>
+                      <td>
+                        <div style="display:flex; flex-direction:column; gap:0.35rem;">
+                          <a href="<?= e(warta_url((string) $w['file_path'])) ?>" target="_blank" rel="noreferrer" class="label">Buka PDF saat ini</a>
+                          <input form="<?= $f ?>" type="file" name="pdf" accept=".pdf,application/pdf" class="cell-input" aria-label="Ganti berkas PDF (opsional)">
+                        </div>
+                      </td>
+                      <td class="acts">
+                        <form method="post" id="<?= $f ?>" enctype="multipart/form-data"><?= token_field() ?><input type="hidden" name="aksi" value="warta_ubah"><input type="hidden" name="id" value="<?= (int) $w['id'] ?>">
+                          <button class="iconbtn" title="Simpan perubahan" aria-label="Simpan perubahan"><?= icon('check') ?></button>
+                          <button type="reset" class="iconbtn" title="Batalkan perubahan" aria-label="Batalkan perubahan"><?= icon('close') ?></button>
+                        </form>
+                        <form method="post" data-confirm="Hapus warta <?= e($w['judul']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="warta_hapus"><input type="hidden" name="id" value="<?= (int) $w['id'] ?>">
+                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus"><?= icon('trash') ?></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php endif; ?>
+        </section>
+        <?php
+    }, btn(url('warta'), 'Lihat menu Warta', 'outline'));
     exit;
 }
 
