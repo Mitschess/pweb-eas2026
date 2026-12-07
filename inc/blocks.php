@@ -11,7 +11,7 @@ function kicker(string $text, bool $dark = false, string $class = ''): string
 }
 
 /**
- * Judul yang barisnya naik dari balik garis.
+ * Judul bertingkat: setiap baris jadi satu blok.
  * $lines berisi HTML tepercaya (ditulis sendiri, boleh berisi <i> atau <span>).
  */
 function lines(array $lines, string $class = '', string $tag = 'h2', bool $inView = true, float $delay = 0): string
@@ -49,7 +49,7 @@ function anchor_nav(array $items, string $class = ''): string
     return $h . '</nav>';
 }
 
-/** Foto: terbuka seperti tirai saat terlihat */
+/** Foto berbingkai, bisa diberi keterangan */
 function photo(string $src, string $alt = '', string $class = '', array $o = []): string
 {
     $archive  = $o['archive'] ?? false;
@@ -295,7 +295,7 @@ function closing(?string $photo = null): void
 /* Nuansa rohani                                                       */
 /* ================================================================== */
 
-/** Jeda ayat: foto penuh, ayat muncul perlahan dari kabut. */
+/** Jeda ayat: foto penuh, ayat di tengahnya. */
 function verse_band(string $photo, string $verse, string $reference): void
 {
     ?>

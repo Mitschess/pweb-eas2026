@@ -89,7 +89,7 @@ Keputusan lain:
 - **Semua teks ditampilkan lewat `e()`** (`htmlspecialchars`), supaya isian seperti `<b>` tampil sebagai teks biasa.
 - **Filter artikel memakai `?kategori=`**, jadi tetap jalan walaupun JavaScript mati. JS hanya membuatnya tanpa reload.
 - **Efek animasi dikurangi atas saran dosen (7 Desember).** Sebelumnya gerak hanya dikurangi di laptop, sesuai
-  permintaan mitra. Kini intro salib, hero jendela salib, partikel cahaya, tirai antarhalaman, dan parallax dihapus
+  permintaan mitra. Kini intro salib, hero jendela salib, partikel cahaya, tirai antarhalaman, parallax, serta animasi muncul saat digulir dihapus
   di semua ukuran layar. Animasi intro direkam menjadi video yang diputar layar penuh di Beranda, karena video
   cukup diputar oleh browser, tanpa JavaScript yang menghitung gerak setiap frame.
 

@@ -107,26 +107,13 @@ body::before {
 .kicker--dark { color: rgba(242, 237, 228, 0.55); }
 .kicker--dark > span { background: var(--red-2); }
 
-/* ---------- animasi muncul ---------- */
-.lines .line { display: block; overflow: hidden; margin: -0.12em -0.1em -0.12em 0; padding: 0.12em 0.1em 0.12em 0; }
-.lines .line > span { display: block; }
-.js .lines .line > span {
-  transform: translateY(105%);
-  transition: transform 1.1s var(--ease);
-  transition-delay: calc(var(--d, 0s) + var(--i, 0) * 0.09s);
-}
-.js .lines.is-in .line > span { transform: none; }
-
-.js .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); transition-delay: var(--d, 0s); }
-.js .reveal.is-in { opacity: 1; transform: none; }
+/* ---------- judul bertingkat (tiap baris satu blok) ---------- */
+.lines .line { display: block; }
 
 /* ---------- foto ---------- */
 .photo { position: relative; display: flex; flex-direction: column; }
 .photo__frame { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background: var(--paper-3); }
 .photo__frame--archive { background: var(--paper-2); }
-.js .photo__frame { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease); }
-.js .photo--eager .photo__frame { transition-delay: 0.35s; }
-.js .photo.is-in .photo__frame { clip-path: inset(0 0 0 0); }
 .photo__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .photo__cap { margin-top: 0.75rem; display: flex; gap: 0.75rem; color: var(--mute); }
 .is-archive { filter: grayscale(1) contrast(1.15) brightness(1.02); mix-blend-mode: multiply; }
@@ -157,8 +144,7 @@ body::before {
 /* ==================================================================
    Navigasi
    ================================================================== */
-.nav { position: fixed; inset: 0 0 auto; z-index: 50; transition: transform 0.5s var(--ease); }
-.nav.is-hidden:not(.is-open) { transform: translateY(-100%); }
+.nav { position: fixed; inset: 0 0 auto; z-index: 50; }
 .nav__bar { border-bottom: 1px solid transparent; transition: background-color 0.5s, color 0.5s, border-color 0.5s; }
 .nav.is-scrolled:not(.is-open) .nav__bar { background: rgba(242, 237, 228, 0.92); border-color: rgba(27, 24, 20, 0.15); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .nav.is-scrolled.is-dark:not(.is-open) .nav__bar { background: rgba(21, 18, 15, 0.6); border-color: rgba(242, 237, 228, 0.1); }
@@ -205,9 +191,6 @@ body::before {
 .menu__addr { grid-column: span 2; text-transform: none; letter-spacing: normal; }
 @media (min-width: 1024px) { .menu { display: none; } }
 
-/* ---------- efek global ---------- */
-.progress { position: fixed; left: 0; right: 0; top: 0; z-index: 56; height: 2px; background: var(--red-2); transform-origin: left; transform: scaleX(var(--p, 0)); pointer-events: none; }
-
 /* ==================================================================
    Pembuka beranda: video intro layar penuh
    ================================================================== */
@@ -215,16 +198,12 @@ body::before {
 .vhero { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }
 /* video selalu utuh (tulisan di tepinya tidak terpotong); sisa layar menyatu dengan latar gelap video */
 .vhero__video { display: block; width: 100%; height: 100%; object-fit: contain; }
-.vhero__toggle { position: absolute; right: var(--gutter); bottom: 1.5rem; color: rgba(242, 237, 228, 0.75); border-bottom: 1px solid currentColor; transition: color 0.3s; }
-.vhero__toggle:hover { color: var(--paper); }
 
 /* ---------- jeda ayat ---------- */
 .verse { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }
 .verse__img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.7; }
 .verse__vignette { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, transparent 10%, rgba(21, 18, 15, 0.85) 75%); }
 .verse__fig { margin: 0 auto; max-width: 64rem; padding: 0 1.5rem; text-align: center; }
-.js .verse__fig { opacity: 0; filter: blur(8px); transition: opacity 2.2s var(--ease), filter 2.2s var(--ease); }
-.js .verse__fig.is-in { opacity: 1; filter: none; }
 .verse blockquote { margin: 0; font-size: clamp(2.2rem, 5.6vw, 5.4rem); line-height: 1.02; font-weight: 300; letter-spacing: -0.02em; text-wrap: balance; font-style: italic; }
 .verse figcaption { margin-top: 2rem; color: rgba(242, 237, 228, 0.6); }
 
@@ -330,8 +309,7 @@ body::before {
 .gallery__col { display: flex; flex-direction: column; gap: 0.75rem; transform: translateY(var(--gy, 0%)); }
 .gallery__col--lg { display: none; }
 .gallery__cell { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--night-2); flex-shrink: 0; }
-.gallery__cell img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease); }
-.gallery__cell:hover img { transform: scale(1.1); }
+.gallery__cell img { width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 640px) {
   .life__head { padding-top: 9rem; }
   .gallery { gap: 1.25rem; height: 150vh; }
@@ -559,14 +537,6 @@ a.slist__row:hover .ico { color: var(--red); }
 @media (min-width: 640px) { .footer__bottom { flex-direction: row; } }
 @media (min-width: 768px) { .footer__grid { grid-template-columns: 5fr 2fr 2fr 3fr; } }
 @media (min-width: 1536px) { .footer__mark { font-size: 16.5rem; } }
-
-/* ==================================================================
-   Laptop & desktop: efek sorot galeri lebih halus
-   ================================================================== */
-@media (min-width: 1024px) {
-  .gallery__cell img { transition-duration: 0.6s; }
-  .gallery__cell:hover img { transform: scale(1.03); }
-}
 
 /* ==================================================================
    Gerak dikurangi (aksesibilitas)

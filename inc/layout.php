@@ -28,14 +28,11 @@ function page_start(string $title = 'GKI Kemang Pratama · Bekasi', string $desc
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= e(asset('assets/css/style.css')) ?>">
-  <!-- Ditaruh di <head> supaya teks yang muncul saat digulir tidak berkedip ketika halaman dimuat. -->
-  <script>document.documentElement.classList.add('js');</script>
   <script src="<?= e(asset('assets/js/main.js')) ?>" defer></script>
 </head>
 <body data-page="<?= e($page ?: 'home') ?>">
   <a href="#main" class="skip label">Langsung ke konten</a>
 
-  <div class="progress" aria-hidden="true"></div>
 
   <header class="nav" data-nav>
     <div class="nav__bar">

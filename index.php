@@ -19,7 +19,6 @@ page_start();
   <video class="vhero__video" autoplay muted loop playsinline preload="auto" poster="<?= e(asset('assets/video/intro-poster.jpg')) ?>" aria-label="Video pembuka: salib bercahaya, nama Kemang Pratama, dan ayat Yohanes 8:12" data-intro-video>
     <source src="<?= e(asset('assets/video/intro.mp4')) ?>" type="video/mp4">
   </video>
-  <button type="button" class="vhero__toggle label" data-video-toggle>Jeda</button>
 </section>
 
 <!-- Ibadah -->

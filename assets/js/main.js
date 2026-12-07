@@ -1,5 +1,5 @@
 /* ==================================================================
-   GKI Kemang Pratama — interaksi & animasi (JavaScript murni)
+   GKI Kemang Pratama — interaksi situs (JavaScript murni)
    ================================================================== */
 (() => {
   'use strict';
@@ -8,41 +8,14 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const lerp = (a, b, t) => a + (b - a) * t;
 
   /* ---------------------------------------------------------------- */
-  /* Loop animasi (dipakai garis kemajuan baca)                        */
-  /* ---------------------------------------------------------------- */
-  const frames = []; // fn(scrollY, dt, moved)
-  let lastY = scrollY;
-  let lastT = performance.now();
-  let dirty = true;
-  addEventListener('resize', () => { dirty = true; });
-
-  function loop(t) {
-    const dt = Math.min(64, t - lastT) || 16.7;
-    lastT = t;
-    const y = scrollY;
-    const moved = dirty || y !== lastY;
-    lastY = y;
-    dirty = false;
-    for (const f of frames) f(y, dt, moved);
-    requestAnimationFrame(loop);
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Video pembuka di beranda: tombol jeda / putar                     */
+  /* Video pembuka di beranda                                          */
   /* ---------------------------------------------------------------- */
   function introVideo() {
     const v = $('[data-intro-video]');
-    const btn = $('[data-video-toggle]');
-    if (!v || !btn) return;
-    const sync = () => { btn.textContent = v.paused ? 'Putar' : 'Jeda'; };
-    if (reduce) v.pause(); // pengguna yang meminta gerak dikurangi: video tidak diputar otomatis
-    btn.addEventListener('click', () => { if (v.paused) v.play(); else v.pause(); });
-    v.addEventListener('play', sync);
-    v.addEventListener('pause', sync);
-    sync();
+    // pengguna yang meminta gerak dikurangi: video tidak diputar otomatis (poster yang tampil)
+    if (v && reduce) v.pause();
   }
 
   /* ---------------------------------------------------------------- */
@@ -54,14 +27,11 @@
     const toggle = $('.nav__toggle');
     const label = $('[data-toggle-label]');
     const darks = $$('[data-nav-dark]');
-    let last = scrollY;
     let open = false;
 
+    // Latar menu atas muncul setelah digulir, dan teksnya terang di atas bagian gelap.
     const update = () => {
-      const y = scrollY;
-      bar.classList.toggle('is-scrolled', y > 10);
-      if (y !== last) bar.classList.toggle('is-hidden', y > 300 && y > last);
-      last = y;
+      bar.classList.toggle('is-scrolled', scrollY > 10);
       const dark = darks.some((el) => {
         const r = el.getBoundingClientRect();
         return r.top <= 32 && r.bottom >= 32;
@@ -93,66 +63,6 @@
     menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) set(false); });
     matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches && open) set(false); });
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Muncul saat terlihat                                              */
-  /* ---------------------------------------------------------------- */
-  function reveals() {
-    const onScroll = $$('.reveal, .lines[data-inview], .photo:not(.photo--eager)');
-    const onLoad = $$('.lines[data-onload], .photo--eager');
-    const verses = $$('.verse__fig');
-    const all = onScroll.concat(onLoad, verses);
-    if (reduce || !('IntersectionObserver' in window)) { all.forEach((el) => el.classList.add('is-in')); return; }
-
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-    }, { rootMargin: '0px 0px -8% 0px' });
-    onScroll.forEach((el) => io.observe(el));
-
-    const vio = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); vio.unobserve(e.target); }
-    }, { threshold: 0.6 });
-    verses.forEach((el) => vio.observe(el));
-
-    setTimeout(() => onLoad.forEach((el) => el.classList.add('is-in')), 30);
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Angka yang menghitung naik                                        */
-  /* ---------------------------------------------------------------- */
-  function counters() {
-    const els = $$('[data-count]');
-    if (reduce || !els.length || !('IntersectionObserver' in window)) return;
-    els.forEach((el) => { el.textContent = '0'; });
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        io.unobserve(e.target);
-        const el = e.target, to = Number(el.dataset.count), t0 = performance.now(), dur = 2400;
-        const step = (t) => {
-          const p = Math.min(1, (t - t0) / dur);
-          el.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 4))));
-          if (p < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }
-    }, { rootMargin: '0px 0px -10% 0px' });
-    els.forEach((el) => io.observe(el));
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Garis kemajuan baca                                               */
-  /* ---------------------------------------------------------------- */
-  function progressBar() {
-    const bar = $('.progress');
-    let p = 0;
-    frames.push((y, dt) => {
-      const max = html.scrollHeight - innerHeight;
-      const target = max > 0 ? y / max : 0;
-      p = reduce ? target : lerp(p, target, 1 - Math.pow(0.82, dt / 16.7));
-      bar.style.setProperty('--p', p.toFixed(4));
-    });
   }
 
   /* ---------------------------------------------------------------- */
@@ -235,10 +145,6 @@
   /* ---------------------------------------------------------------- */
   introVideo();
   nav();
-  reveals();
-  counters();
-  progressBar();
   services();
   filters();
-  requestAnimationFrame(loop);
 })();

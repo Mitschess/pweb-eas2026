@@ -133,8 +133,11 @@ Bagian 1–10 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zay
 - **Dipakai:**
   - `tools/video-intro/intro.html`: animasi intro salib dan jendela salib yang digerakkan oleh waktu, bukan oleh
     scroll, dan `record.mjs` yang merekamnya per frame lewat Chrome lalu menyatukannya dengan ffmpeg
-  - `assets/video/intro.mp4` dan posternya, ditampilkan layar penuh di Beranda dengan tombol jeda (awalnya dalam bingkai; atas permintaan saya, "itu videonya buat full screen aja", dibuat layar penuh)
+  - `assets/video/intro.mp4` dan posternya, ditampilkan layar penuh di Beranda (awalnya dalam bingkai dengan tombol jeda; atas permintaan saya, "itu videonya buat full screen aja" dan "g usah pake jeda", dibuat layar penuh tanpa tombol)
   - Kode efek yang tidak dipakai lagi dihapus dari `main.js`, `style.css`, `layout.php`, dan `blocks.php`
+  - Atas permintaan saya ("g usah pake jeda", "apa lagi effect yang bisa dikurangi"), tombol jeda video juga dihapus,
+    begitu pula judul yang naik dari garis, teks dan foto yang muncul saat digulir, ayat yang muncul dari kabut,
+    angka yang menghitung naik, garis kemajuan baca, menu yang bersembunyi saat digulir, dan foto galeri yang membesar
 - **Diubah:** —
 
 ### Pemakaian AI oleh Matahari Gracio Sinaga

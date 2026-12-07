@@ -54,8 +54,8 @@ mencatat dan merekap kehadiran jemaat.
 
 **Fitur tambahan**
 - [x] Hitung mundur ke ibadah berikutnya (waktu WIB)
-- [x] Video pembuka layar penuh di Beranda (salib bercahaya, nama gereja, dan Yohanes 8:12), dengan tombol
-  jeda. Video ini menggantikan intro salib dan efek jendela salib, supaya situs tidak terlalu banyak efek.
+- [x] Video pembuka layar penuh di Beranda (salib bercahaya, nama gereja, dan Yohanes 8:12).
+  Video ini menggantikan intro salib dan efek jendela salib, supaya situs tidak terlalu banyak efek.
 - [x] Filter kategori artikel, tetap jalan walau JavaScript mati
 
 ## Fitur yang belum selesai
@@ -76,12 +76,13 @@ Perbedaan isi situs dengan proposal (misalnya Pelayanan menjadi Persekutuan) dij
 
 # Dokumentasi teknis
 
-Situs ini tidak memakai framework, library, maupun proses build. Interaksi yang tersisa (teks dan foto
-muncul saat digulir, garis kemajuan baca, hitung mundur ibadah, tombol jeda video) ditulis dengan CSS dan
+Situs ini tidak memakai framework, library, maupun proses build. Situs hampir tanpa animasi: yang
+tersisa hanya video pembuka, menu ponsel, filter artikel, dan hitung mundur ibadah, ditulis dengan CSS dan
 JavaScript murni.
 
 **Efek dikurangi atas saran dosen (7 Desember).** Intro salib layar penuh, hero jendela salib, partikel
-cahaya, tirai antarhalaman, dan parallax dihapus. Animasi intro dan jendela salib direkam menjadi video
+cahaya, tirai antarhalaman, parallax, animasi muncul saat digulir (judul, teks, foto, ayat), angka menghitung naik, garis
+kemajuan baca, menu yang bersembunyi saat digulir, dan foto galeri yang membesar juga dihapus. Animasi intro dan jendela salib direkam menjadi video
 `assets/video/intro.mp4` (13 detik, 1920 × 1080, tanpa suara, 1,4 MB) yang diputar berulang memenuhi
 layar di bagian atas Beranda. Bila pengunjung mengaktifkan "kurangi gerakan" di perangkatnya, video tidak diputar
 otomatis.
