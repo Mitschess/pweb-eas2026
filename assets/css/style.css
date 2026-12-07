@@ -209,27 +209,14 @@ body::before {
 .progress { position: fixed; left: 0; right: 0; top: 0; z-index: 56; height: 2px; background: var(--red-2); transform-origin: left; transform: scaleX(var(--p, 0)); pointer-events: none; }
 
 /* ==================================================================
-   Pembuka beranda: video intro dalam bingkai
+   Pembuka beranda: video intro layar penuh
    ================================================================== */
-.vhero { display: grid; gap: 2.5rem; padding-top: 7rem; padding-bottom: 2rem; }
-.vhero__title { font-size: clamp(3.4rem, 6.4vw, 6.6rem); line-height: 0.88; font-weight: 300; letter-spacing: -0.035em; }
-.vhero__lede { margin-top: 1.5rem; max-width: 24rem; font-size: 1.2rem; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-.vhero__btns { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
-.vhero__frame { border: 1px solid var(--ink); background: var(--paper-2); padding: 0.5rem; }
-.vhero__screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--night); }
-.vhero__video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.vhero__cap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.25rem 0.25rem; color: var(--mute); }
-.vhero__toggle { color: var(--ink); border-bottom: 1px solid currentColor; transition: color 0.3s; }
-.vhero__toggle:hover { color: var(--red); }
-@media (min-width: 640px) {
-  .vhero { padding-top: 9rem; }
-  .vhero__frame { padding: 0.75rem; }
-}
-@media (min-width: 1024px) {
-  .vhero { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; }
-  .vhero__text { grid-column: span 4; padding-bottom: 3.25rem; }
-  .vhero__frame { grid-column: 5 / span 8; }
-}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vhero { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }
+/* video selalu utuh (tulisan di tepinya tidak terpotong); sisa layar menyatu dengan latar gelap video */
+.vhero__video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.vhero__toggle { position: absolute; right: var(--gutter); bottom: 1.5rem; color: rgba(242, 237, 228, 0.75); border-bottom: 1px solid currentColor; transition: color 0.3s; }
+.vhero__toggle:hover { color: var(--paper); }
 
 /* ---------- jeda ayat ---------- */
 .verse { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }

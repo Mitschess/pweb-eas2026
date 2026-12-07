@@ -10,34 +10,16 @@ $gallery = [
     [['src' => $photos['katekisasi']], ['src' => $photos['ultah_sm']], ['src' => $photos['kumpul_remaja']], ['src' => $photos['doa_pagi']]],
 ];
 
-$times = array_column($sundayServices, 'time');
-$timesText = implode(', ', array_slice($times, 0, -1)) . ', dan ' . end($times);
-
 page_start();
 ?>
 
-<!-- Pembuka: video intro dalam bingkai (sumber animasinya di luar repo, lihat README) -->
-<section class="vhero wrap">
-  <div class="vhero__text">
-    <?= kicker('Gereja Kristen Indonesia') ?>
-    <?= lines(['Kemang', '<i class="red">Pratama.</i>'], 'vhero__title mt-8', 'h1', false) ?>
-    <p class="vhero__lede">Bersekutu sejak <?= e((string) $church['foundedYear']) ?> di Bekasi. Kebaktian Minggu pukul <?= e($timesText) ?> WIB.</p>
-    <div class="vhero__btns">
-      <?= pill(url('ibadah'), 'Jadwal ibadah', 'ink') ?>
-      <?= arrow_link(url('tentang'), 'Tentang kami', 'red') ?>
-    </div>
-  </div>
-  <figure class="vhero__frame">
-    <div class="vhero__screen">
-      <video class="vhero__video" autoplay muted loop playsinline preload="auto" poster="<?= e(asset('assets/video/intro-poster.jpg')) ?>" aria-label="Video pembuka: salib bercahaya, nama Kemang Pratama, dan ayat Yohanes 8:12" data-intro-video>
-        <source src="<?= e(asset('assets/video/intro.mp4')) ?>" type="video/mp4">
-      </video>
-    </div>
-    <figcaption class="vhero__cap label">
-      <span>Video pembuka · 0:13</span>
-      <button type="button" class="vhero__toggle label" data-video-toggle>Jeda</button>
-    </figcaption>
-  </figure>
+<!-- Pembuka: video intro layar penuh (sumbernya di tools/video-intro) -->
+<section class="vhero" data-nav-dark>
+  <h1 class="sr-only">GKI Kemang Pratama, Bekasi</h1>
+  <video class="vhero__video" autoplay muted loop playsinline preload="auto" poster="<?= e(asset('assets/video/intro-poster.jpg')) ?>" aria-label="Video pembuka: salib bercahaya, nama Kemang Pratama, dan ayat Yohanes 8:12" data-intro-video>
+    <source src="<?= e(asset('assets/video/intro.mp4')) ?>" type="video/mp4">
+  </video>
+  <button type="button" class="vhero__toggle label" data-video-toggle>Jeda</button>
 </section>
 
 <!-- Ibadah -->

@@ -54,7 +54,7 @@ mencatat dan merekap kehadiran jemaat.
 
 **Fitur tambahan**
 - [x] Hitung mundur ke ibadah berikutnya (waktu WIB)
-- [x] Video pembuka dalam bingkai di Beranda (salib bercahaya, nama gereja, dan Yohanes 8:12), dengan tombol
+- [x] Video pembuka layar penuh di Beranda (salib bercahaya, nama gereja, dan Yohanes 8:12), dengan tombol
   jeda. Video ini menggantikan intro salib dan efek jendela salib, supaya situs tidak terlalu banyak efek.
 - [x] Filter kategori artikel, tetap jalan walau JavaScript mati
 
@@ -82,8 +82,8 @@ JavaScript murni.
 
 **Efek dikurangi atas saran dosen (7 Desember).** Intro salib layar penuh, hero jendela salib, partikel
 cahaya, tirai antarhalaman, dan parallax dihapus. Animasi intro dan jendela salib direkam menjadi video
-`assets/video/intro.mp4` (13 detik, 1920 × 1080, tanpa suara, 1,4 MB) yang diputar berulang di dalam
-bingkai di Beranda. Bila pengunjung mengaktifkan "kurangi gerakan" di perangkatnya, video tidak diputar
+`assets/video/intro.mp4` (13 detik, 1920 × 1080, tanpa suara, 1,4 MB) yang diputar berulang memenuhi
+layar di bagian atas Beranda. Bila pengunjung mengaktifkan "kurangi gerakan" di perangkatnya, video tidak diputar
 otomatis.
 
 Sumber video ada di `tools/video-intro/`: `intro.html` berisi animasinya, dan `record.mjs` merekamnya
