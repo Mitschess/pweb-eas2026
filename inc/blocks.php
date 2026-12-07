@@ -23,30 +23,9 @@ function lines(array $lines, string $class = '', string $tag = 'h2', bool $inVie
     return $h . '</' . $tag . '>';
 }
 
-/** Huruf demi huruf muncul dari kabut */
-function chars(string $text, string $class = '', float $delay = 0, int $offset = 0): string
-{
-    $h = '<span class="chars ' . $class . '" aria-label="' . e($text) . '" style="--d:' . $delay . 's">';
-    $n = $offset;
-    $words = explode(' ', $text);
-    foreach ($words as $wi => $w) {
-        $h .= '<span class="chars__w" aria-hidden="true">';
-        foreach (mb_str_split($w) as $ch) {
-            $h .= '<span class="ch" style="--i:' . $n++ . '">' . e($ch) . '</span>';
-        }
-        $h .= '</span>' . ($wi < count($words) - 1 ? ' ' : '');
-    }
-    return $h . '</span>';
-}
-
 function count_up(int $to, string $class = ''): string
 {
     return '<span class="count tnum ' . $class . '" data-count="' . $to . '">' . $to . '</span>';
-}
-
-function light_dust(float $density = 1, string $class = ''): string
-{
-    return '<canvas class="dust ' . $class . '" data-dust="' . $density . '" aria-hidden="true"></canvas>';
 }
 
 function arrow_link(string $href, string $text, string $class = ''): string
@@ -70,16 +49,15 @@ function anchor_nav(array $items, string $class = ''): string
     return $h . '</nav>';
 }
 
-/** Foto: terbuka seperti tirai + parallax */
+/** Foto: terbuka seperti tirai saat terlihat */
 function photo(string $src, string $alt = '', string $class = '', array $o = []): string
 {
     $archive  = $o['archive'] ?? false;
-    $parallax = $o['parallax'] ?? 8;
     $eager    = $o['eager'] ?? false;
     $caption  = $o['caption'] ?? '';
-    $h  = '<figure class="photo ' . $class . ($eager ? ' photo--eager' : '') . '" data-photo data-parallax="' . $parallax . '">';
+    $h  = '<figure class="photo ' . $class . ($eager ? ' photo--eager' : '') . '">';
     $h .= '<div class="photo__frame' . ($archive ? ' photo__frame--archive' : '') . '">';
-    $h .= '<img src="' . e($src) . '" alt="' . e($alt) . '" loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async" class="photo__img ' . ($archive ? 'is-archive' : 'is-warm') . '" style="--s:' . (1 + $parallax / 50) . '">';
+    $h .= '<img src="' . e($src) . '" alt="' . e($alt) . '" loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async" class="photo__img ' . ($archive ? 'is-archive' : 'is-warm') . '">';
     $h .= '</div>';
     if ($caption) $h .= '<figcaption class="label photo__cap">' . $caption . '</figcaption>';
     return $h . '</figure>';
@@ -296,9 +274,8 @@ function closing(?string $photo = null): void
     $dir = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($church['mapsQuery']);
     ?>
     <section class="closing" data-nav-dark>
-      <?= photo($photo, '', 'closing__photo', ['parallax' => 10]) ?>
+      <?= photo($photo, '', 'closing__photo') ?>
       <div class="closing__shade"></div>
-      <?= light_dust(0.6, 'closing__dust') ?>
       <div class="closing__inner wrap">
         <p class="label closing__next" data-next-label><?= $next['live'] ? 'Sedang berlangsung' : 'Minggu ' . e($next['service']['time']) . ' WIB · ' . e(relative_time($next['secondsUntil'])) ?></p>
         <?= lines(['Sampai jumpa', '<i class="red2">hari Minggu.</i>'], 'closing__title') ?>
@@ -318,33 +295,13 @@ function closing(?string $photo = null): void
 /* Nuansa rohani                                                       */
 /* ================================================================== */
 
-/** Jendela salib: foto terlihat lewat celah salib, lalu membesar memenuhi layar saat digulir. */
-function cross_window(string $photo, string $before, string $after): void
-{
-    ?>
-    <section class="xwin" data-nav-dark data-xwin>
-      <div class="xwin__sticky">
-        <div class="xwin__glow" data-x="glow"><div></div></div>
-        <div class="xwin__mask" data-x="mask">
-          <img src="<?= e($photo) ?>" alt="" fetchpriority="high" data-x="img">
-          <div class="xwin__shade" data-x="shade"></div>
-        </div>
-        <?= light_dust(0.9, 'xwin__dust') ?>
-        <div class="xwin__before" data-x="before"><?= $before ?></div>
-        <div class="xwin__after" data-x="after"><?= $after ?></div>
-      </div>
-    </section>
-    <?php
-}
-
 /** Jeda ayat: foto penuh, ayat muncul perlahan dari kabut. */
 function verse_band(string $photo, string $verse, string $reference): void
 {
     ?>
-    <section class="verse" data-nav-dark data-verse>
-      <img src="<?= e($photo) ?>" alt="" loading="lazy" class="verse__img" data-verse-img>
+    <section class="verse" data-nav-dark>
+      <img src="<?= e($photo) ?>" alt="" loading="lazy" class="verse__img">
       <div class="verse__vignette"></div>
-      <?= light_dust(0.7, 'verse__dust') ?>
       <figure class="verse__fig" data-inview>
         <blockquote><?= e($verse) ?></blockquote>
         <figcaption class="label"><?= e($reference) ?></figcaption>
@@ -353,14 +310,14 @@ function verse_band(string $photo, string $verse, string $reference): void
     <?php
 }
 
-/** Galeri kolom parallax */
-function parallax_gallery(array $columns, string $class = ''): void
+/** Galeri foto tiga kolom (diam, kolom digeser sedikit agar berirama) */
+function photo_gallery(array $columns, string $class = ''): void
 {
-    $ranges = [[8, -22], [-18, 12], [14, -30]];
+    $offsets = [-7, -3, -8]; // persen, posisi tengah dari geseran galeri lama
     ?>
-    <div class="gallery <?= $class ?>" data-gallery>
-      <?php foreach ($columns as $c => $col): [$a, $b] = $ranges[$c % 3]; ?>
-        <div class="gallery__col<?= $c === 2 ? ' gallery__col--lg' : '' ?>" data-from="<?= $a ?>" data-to="<?= $b ?>">
+    <div class="gallery <?= $class ?>">
+      <?php foreach ($columns as $c => $col): ?>
+        <div class="gallery__col<?= $c === 2 ? ' gallery__col--lg' : '' ?>" style="--gy:<?= $offsets[$c % 3] ?>%">
           <?php foreach ($col as $p): ?>
             <div class="gallery__cell"><img src="<?= e($p['src']) ?>" alt="" loading="lazy" class="<?= !empty($p['archive']) ? 'is-archive' : 'is-warm' ?>"></div>
           <?php endforeach; ?>

@@ -10,25 +10,35 @@ $gallery = [
     [['src' => $photos['katekisasi']], ['src' => $photos['ultah_sm']], ['src' => $photos['kumpul_remaja']], ['src' => $photos['doa_pagi']]],
 ];
 
-page_start();
+$times = array_column($sundayServices, 'time');
+$timesText = implode(', ', array_slice($times, 0, -1)) . ', dan ' . end($times);
 
-/* ---------- Hero: jendela salib ---------- */
-$before = '
-  <div class="hero" data-hero>
-    <h1 class="hero__name">' . chars('Kemang', '', 0.5) . ' ' . chars('Pratama', 'it', 0.8) . '</h1>
-    <div class="hero__meta label">
-      <span>Gereja Kristen Indonesia</span>
-      <span class="hero__scroll"><span class="hero__line"><span></span></span>Gulir</span>
-      <span class="ta-r">Bekasi · ' . $church['instituted'] . '</span>
-    </div>
-  </div>';
-$after = '
-  <div>
-    <p class="xwin__verse">“Akulah terang dunia.”</p>
-    <p class="label xwin__ref">Yohanes 8:12</p>
-  </div>';
-cross_window($photos['mimbar'], $before, $after);
+page_start();
 ?>
+
+<!-- Pembuka: video intro dalam bingkai (sumber animasinya di luar repo, lihat README) -->
+<section class="vhero wrap">
+  <div class="vhero__text">
+    <?= kicker('Gereja Kristen Indonesia') ?>
+    <?= lines(['Kemang', '<i class="red">Pratama.</i>'], 'vhero__title mt-8', 'h1', false) ?>
+    <p class="vhero__lede">Bersekutu sejak <?= e((string) $church['foundedYear']) ?> di Bekasi. Kebaktian Minggu pukul <?= e($timesText) ?> WIB.</p>
+    <div class="vhero__btns">
+      <?= pill(url('ibadah'), 'Jadwal ibadah', 'ink') ?>
+      <?= arrow_link(url('tentang'), 'Tentang kami', 'red') ?>
+    </div>
+  </div>
+  <figure class="vhero__frame">
+    <div class="vhero__screen">
+      <video class="vhero__video" autoplay muted loop playsinline preload="auto" poster="<?= e(asset('assets/video/intro-poster.jpg')) ?>" aria-label="Video pembuka: salib bercahaya, nama Kemang Pratama, dan ayat Yohanes 8:12" data-intro-video>
+        <source src="<?= e(asset('assets/video/intro.mp4')) ?>" type="video/mp4">
+      </video>
+    </div>
+    <figcaption class="vhero__cap label">
+      <span>Video pembuka · 0:13</span>
+      <button type="button" class="vhero__toggle label" data-video-toggle>Jeda</button>
+    </figcaption>
+  </figure>
+</section>
 
 <!-- Ibadah -->
 <section class="wrap sec">
@@ -42,7 +52,7 @@ cross_window($photos['mimbar'], $before, $after);
 <!-- Kisah -->
 <section class="wrap sec-b">
   <div class="split">
-    <?= photo($photos['arsipSekolahMinggu'], 'Sekolah Minggu GKI Kemang Pratama, 2013', 'split__photo', ['archive' => true, 'parallax' => 4, 'caption' => '<span>Arsip jemaat · 2013</span>']) ?>
+    <?= photo($photos['arsipSekolahMinggu'], 'Sekolah Minggu GKI Kemang Pratama, 2013', 'split__photo', ['archive' => true, 'caption' => '<span>Arsip jemaat · 2013</span>']) ?>
     <div class="split__text">
       <?= kicker('Sejak ' . $church['foundedYear']) ?>
       <?= lines(['Sejarah', '<i class="red">GKI Kemang Pratama.</i>'], 'h-lg mt-8') ?>
@@ -83,7 +93,7 @@ cross_window($photos['mimbar'], $before, $after);
     <p class="life__sub">Satu tubuh, banyak anggota.</p>
   </div>
   <div class="life__gallery">
-    <?php parallax_gallery($gallery, 'wrap'); ?>
+    <?php photo_gallery($gallery, 'wrap'); ?>
     <div class="life__fade life__fade--top"></div>
     <div class="life__fade life__fade--bottom"></div>
   </div>

@@ -51,7 +51,7 @@ page_head('Tentang kami', ['Penyertaan', '<i>Tuhan nyata.</i>'], 'Dari persekutu
     <?php foreach ($majelis as $i => $m): ?>
       <div class="majelis__item reveal" style="--d:<?= $i * 0.1 ?>s">
         <?php if (!empty($m['photo'])): ?>
-          <?= photo($m['photo'], $m['name'] !== '' ? $m['name'] : $m['role'], 'majelis__photo', ['parallax' => 0]) ?>
+          <?= photo($m['photo'], $m['name'] !== '' ? $m['name'] : $m['role'], 'majelis__photo') ?>
         <?php else: ?>
           <div class="photo majelis__photo"><div class="photo__frame"></div></div>
         <?php endif; ?>

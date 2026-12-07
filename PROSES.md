@@ -88,7 +88,10 @@ Keputusan lain:
 - **Server Vercel diatur di Singapura (`sin1`)**, sama dengan lokasi database Supabase, supaya kueri cepat.
 - **Semua teks ditampilkan lewat `e()`** (`htmlspecialchars`), supaya isian seperti `<b>` tampil sebagai teks biasa.
 - **Filter artikel memakai `?kategori=`**, jadi tetap jalan walaupun JavaScript mati. JS hanya membuatnya tanpa reload.
-- **Gerak dikurangi hanya di laptop** (`calm`, lebar ≥ 1024 px), sesuai permintaan mitra. Di HP tampilan tetap seperti semula.
+- **Efek animasi dikurangi atas saran dosen (7 Desember).** Sebelumnya gerak hanya dikurangi di laptop, sesuai
+  permintaan mitra. Kini intro salib, hero jendela salib, partikel cahaya, tirai antarhalaman, dan parallax dihapus
+  di semua ukuran layar. Animasi intro direkam menjadi video yang diputar dalam bingkai di Beranda, karena video
+  cukup diputar oleh browser, tanpa JavaScript yang menghitung gerak setiap frame.
 
 ## Bug dan kendala
 
@@ -168,3 +171,4 @@ Keputusan lain:
 9. 23 November: mengganti data konten dari mitra (PR #3) dan menghapus pita teks berjalan di beranda
 10. 25 dan 27 November: menambah foto kegiatan, foto pendeta dan majelis, serta merapikan tampilan beberapa halaman (PR #7 dan #8)
 11. 5 Desember: melengkapi README, AI-LOG, dan PROSES
+12. 7 Desember: mengurangi efek animasi atas saran dosen; intro diganti video dalam bingkai di Beranda

@@ -1,14 +1,14 @@
 # AI-LOG
 
 AI yang dipakai: **Claude (Claude Code, aplikasi desktop)**, dipakai oleh Hilmi dari 9 November sampai
-5 Desember 2026 dalam beberapa sesi percakapan. Prompt dikutip apa adanya; bagian yang panjang disingkat
+7 Desember 2026 dalam beberapa sesi percakapan. Prompt dikutip apa adanya; bagian yang panjang disingkat
 dengan "…".
 
 Situs sempat dibuat dua kali. Versi pertama memakai React + Vite dan tidak dipakai lagi (ada di luar repo).
 Versi kedua dibuat ulang hanya dengan HTML, CSS, JS, dan PHP, dan itulah isi repo ini. Entri di bawah
 dikelompokkan per tahap, sesuai urutan commit.
 
-Bagian 1–9 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zaydan dicatat di bagian akhir.
+Bagian 1–10 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zaydan dicatat di bagian akhir.
 
 ### 1. Versi pertama (React), tidak dipakai (9 November)
 - **Prompt:**
@@ -123,6 +123,18 @@ Bagian 1–9 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zayd
   - Nama commit lama diganti ke format Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `revert:`)
     dengan `git filter-branch --msg-filter`. Isi file, pembuat commit, dan tanggalnya tetap sama; yang berubah
     hanya nama dan ID commit. Merge commit tetap memakai nama bawaan Git ("Merge pull request #…").
+- **Diubah:** —
+
+### 10. Efek dikurangi, intro menjadi video (7 Desember)
+- **Prompt:** "nah jadi ini kan untuk proyek tugas akhir saya, nah jadi kata dosen saya jangan terlalu banyak efeknya,
+  contohnya yang di intro itu jadiin video aja jadi kayak frame gitu, apakah bisa?". Lalu saya memilih: layar pembuka
+  dan hero jendela salib sama-sama diganti, videonya rekaman animasi yang sudah ada, dan partikel cahaya, tirai
+  antarhalaman, serta parallax ikut dihapus.
+- **Dipakai:**
+  - `tools/video-intro/intro.html`: animasi intro salib dan jendela salib yang digerakkan oleh waktu, bukan oleh
+    scroll, dan `record.mjs` yang merekamnya per frame lewat Chrome lalu menyatukannya dengan ffmpeg
+  - `assets/video/intro.mp4` dan posternya, ditampilkan dalam bingkai di Beranda dengan tombol jeda
+  - Kode efek yang tidak dipakai lagi dihapus dari `main.js`, `style.css`, `layout.php`, dan `blocks.php`
 - **Diubah:** —
 
 ### Pemakaian AI oleh Matahari Gracio Sinaga

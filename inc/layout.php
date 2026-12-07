@@ -28,34 +28,13 @@ function page_start(string $title = 'GKI Kemang Pratama · Bekasi', string $desc
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= e(asset('assets/css/style.css')) ?>">
-  <script>
-    // Ditaruh di <head> supaya intro & tirai tidak berkedip saat halaman dimuat.
-    (function () {
-      var h = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      h.classList.add('js');
-      try {
-        if (!reduce && !sessionStorage.getItem('gki-intro-seen')) h.classList.add('intro-on');
-        else if (!reduce && sessionStorage.getItem('gki-nav')) h.classList.add('curtain-in');
-        sessionStorage.removeItem('gki-nav');
-      } catch (e) {}
-    })();
-  </script>
+  <!-- Ditaruh di <head> supaya teks yang muncul saat digulir tidak berkedip ketika halaman dimuat. -->
+  <script>document.documentElement.classList.add('js');</script>
   <script src="<?= e(asset('assets/js/main.js')) ?>" defer></script>
 </head>
 <body data-page="<?= e($page ?: 'home') ?>">
   <a href="#main" class="skip label">Langsung ke konten</a>
 
-  <!-- Intro: salib digambar cahaya (sekali per sesi) -->
-  <div class="intro" aria-hidden="true">
-    <div class="intro__glow"></div>
-    <svg class="intro__cross" viewBox="0 0 100 100">
-      <path class="intro__stroke" d="<?= CROSS_PATH ?>" pathLength="1"/>
-      <path class="intro__fill" d="<?= CROSS_PATH ?>"/>
-    </svg>
-    <p class="intro__text">Soli Deo Gloria</p>
-  </div>
-
-  <div class="curtain" aria-hidden="true"></div>
   <div class="progress" aria-hidden="true"></div>
 
   <header class="nav" data-nav>

@@ -6,22 +6,12 @@
 
   const html = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Laptop & desktop: gerak dikurangi (tanpa parallax, tirai antarhalaman,
-  // dan debu yang bereaksi ke kursor).
-  // Batas yang sama dipakai di style.css (@media (min-width: 1024px)).
-  const calm = matchMedia('(min-width: 1024px)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
-  const range = (v, [i0, i1], [o0, o1]) => o0 + (o1 - o0) * clamp((v - i0) / (i1 - i0), 0, 1);
-  const store = {
-    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* abaikan */ } },
-  };
 
   /* ---------------------------------------------------------------- */
-  /* Satu loop animasi untuk semua efek berbasis scroll                */
+  /* Loop animasi (dipakai garis kemajuan baca)                        */
   /* ---------------------------------------------------------------- */
   const frames = []; // fn(scrollY, dt, moved)
   let lastY = scrollY;
@@ -41,41 +31,18 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* Intro & tirai perpindahan halaman                                 */
+  /* Video pembuka di beranda: tombol jeda / putar                     */
   /* ---------------------------------------------------------------- */
-  function intro() {
-    if (!html.classList.contains('intro-on')) return 0;
-    store.set('gki-intro-seen', '1');
-    html.classList.add('intro-lock');
-    const el = $('.intro');
-    setTimeout(() => {
-      el.classList.add('is-out');
-      html.classList.remove('intro-lock');
-      setTimeout(() => html.classList.remove('intro-on'), 1200);
-    }, 2500);
-    return 2.4;
-  }
-
-  function curtain() {
-    const c = $('.curtain');
-    if (html.classList.contains('curtain-in')) {
-      requestAnimationFrame(() => requestAnimationFrame(() => html.classList.add('lift')));
-    }
-    if (reduce || calm) return;
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('a[href]');
-      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if ((a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-      const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return; // anchor di halaman yang sama
-      if (/\.(pdf|jpe?g|png|svg|webp)$/i.test(url.pathname)) return;
-      e.preventDefault();
-      store.set('gki-nav', '1');
-      c.classList.add('is-leaving');
-      setTimeout(() => { location.href = a.href; }, 480);
-    });
-    addEventListener('pageshow', (e) => { if (e.persisted) c.classList.remove('is-leaving'); });
+  function introVideo() {
+    const v = $('[data-intro-video]');
+    const btn = $('[data-video-toggle]');
+    if (!v || !btn) return;
+    const sync = () => { btn.textContent = v.paused ? 'Putar' : 'Jeda'; };
+    if (reduce) v.pause(); // pengguna yang meminta gerak dikurangi: video tidak diputar otomatis
+    btn.addEventListener('click', () => { if (v.paused) v.play(); else v.pause(); });
+    v.addEventListener('play', sync);
+    v.addEventListener('pause', sync);
+    sync();
   }
 
   /* ---------------------------------------------------------------- */
@@ -131,7 +98,7 @@
   /* ---------------------------------------------------------------- */
   /* Muncul saat terlihat                                              */
   /* ---------------------------------------------------------------- */
-  function reveals(delay) {
+  function reveals() {
     const onScroll = $$('.reveal, .lines[data-inview], .photo:not(.photo--eager)');
     const onLoad = $$('.lines[data-onload], .photo--eager');
     const verses = $$('.verse__fig');
@@ -148,141 +115,7 @@
     }, { threshold: 0.6 });
     verses.forEach((el) => vio.observe(el));
 
-    setTimeout(() => onLoad.forEach((el) => el.classList.add('is-in')), delay * 1000 + 30);
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Parallax foto & galeri                                            */
-  /* ---------------------------------------------------------------- */
-  const progressOf = (r) => clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1); // 'start end' → 'end start'
-
-  function parallax() {
-    if (reduce || calm) return;
-    const items = $$('[data-photo]')
-      .filter((f) => Number(f.dataset.parallax) > 0)
-      .map((f) => ({ box: f, img: $('.photo__img', f), p: Number(f.dataset.parallax) }))
-      .concat($$('[data-verse]').map((s) => ({ box: s, img: $('[data-verse-img]', s), p: 12 })));
-    frames.push((y, dt, moved) => {
-      if (!moved) return;
-      for (const o of items) {
-        const r = o.box.getBoundingClientRect();
-        if (r.bottom < -100 || r.top > innerHeight + 100) continue;
-        o.img.style.setProperty('--py', lerp(-o.p, o.p, progressOf(r)).toFixed(2) + '%');
-      }
-    });
-  }
-
-  function gallery() {
-    if (reduce) return;
-    $$('[data-gallery]').forEach((g) => {
-      const cols = $$('.gallery__col', g).map((c) => ({ c, a: Number(c.dataset.from), b: Number(c.dataset.to) }));
-      if (calm) { // kolom tetap diam, hanya digeser sedikit agar tetap berirama
-        cols.forEach((o) => o.c.style.setProperty('--gy', lerp(o.a, o.b, 0.5).toFixed(2) + '%'));
-        return;
-      }
-      frames.push((y, dt, moved) => {
-        if (!moved) return;
-        const r = g.getBoundingClientRect();
-        if (r.bottom < -200 || r.top > innerHeight + 200) return;
-        const p = progressOf(r);
-        cols.forEach((o) => o.c.style.setProperty('--gy', lerp(o.a, o.b, p).toFixed(2) + '%'));
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Hero: jendela salib                                               */
-  /* ---------------------------------------------------------------- */
-  function crossWindow() {
-    const sec = $('[data-xwin]');
-    if (!sec || reduce) return;
-    const q = (n) => $(`[data-x="${n}"]`, sec);
-    const mask = q('mask'), img = q('img'), glow = q('glow'), shade = q('shade'), before = q('before'), after = q('after');
-    frames.push((y, dt, moved) => {
-      if (!moved) return;
-      const r = sec.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      const p = clamp(-r.top / (r.height - innerHeight), 0, 1);
-      mask.style.setProperty('--mask', range(p, [0, 0.62], [34, 1400]).toFixed(2) + 'vmin');
-      img.style.setProperty('--xs', range(p, [0, 0.75], [1.35, 1]).toFixed(4));
-      glow.style.opacity = range(p, [0, 0.3], [1, 0]);
-      before.style.opacity = range(p, [0, 0.14], [1, 0]);
-      before.style.transform = `translateY(${range(p, [0, 0.14], [0, -30])}px)`;
-      shade.style.opacity = range(p, [0.45, 0.75], [0, 0.55]);
-      after.style.opacity = range(p, [0.6, 0.78], [0, 1]);
-      after.style.transform = `translateY(${range(p, [0.6, 0.85], [40, 0])}px)`;
-    });
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Debu cahaya (canvas)                                              */
-  /* ---------------------------------------------------------------- */
-  const pointer = { x: -9999, y: -9999 };
-  addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
-
-  function lightDust() {
-    if (reduce) return;
-    const color = '246,214,160';
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = 64;
-    const sc = sprite.getContext('2d');
-    const g = sc.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, `rgba(${color},1)`);
-    g.addColorStop(0.25, `rgba(${color},0.55)`);
-    g.addColorStop(1, `rgba(${color},0)`);
-    sc.fillStyle = g;
-    sc.fillRect(0, 0, 64, 64);
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-
-    $$('canvas[data-dust]').forEach((canvas) => {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const density = (parseFloat(canvas.dataset.dust) || 1) * (calm ? 0.5 : 1); // laptop: setengahnya
-      let w = 0, h = 0, ps = [], raf = 0, visible = false;
-
-      const spawn = (anywhere) => {
-        const by = -(Math.random() * 0.28 + 0.06);
-        const bx = (Math.random() - 0.5) * 0.12;
-        return { x: Math.random() * w, y: anywhere ? Math.random() * h : h + 12, r: Math.random() * 2.2 + 0.6, vx: bx, vy: by, bx, by, a: Math.random() * 0.55 + 0.25, t: Math.random() * Math.PI * 2 };
-      };
-      const resize = () => {
-        const r = canvas.getBoundingClientRect();
-        w = r.width; h = r.height;
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const n = Math.min(170, Math.round(((w * h) / 12000) * density));
-        ps = Array.from({ length: n }, () => spawn(true));
-      };
-      const frame = () => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = pointer.x - rect.left, my = pointer.y - rect.top;
-        ctx.clearRect(0, 0, w, h);
-        ctx.globalCompositeOperation = 'lighter';
-        for (const p of ps) {
-          const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
-          if (!calm && d2 < 18000) { // ponsel/tablet: debu menyingkir dari jari
-            const d = Math.sqrt(d2) || 1, f = (1 - d2 / 18000) * 0.09;
-            p.vx += (dx / d) * f; p.vy += (dy / d) * f;
-          }
-          p.vx += (p.bx - p.vx) * 0.02;
-          p.vy += (p.by - p.vy) * 0.02;
-          p.x += p.vx; p.y += p.vy; p.t += 0.018;
-          if (p.y < -12 || p.x < -12 || p.x > w + 12) Object.assign(p, spawn(false));
-          const s = p.r * 6;
-          ctx.globalAlpha = p.a * (0.55 + 0.45 * Math.sin(p.t));
-          ctx.drawImage(sprite, p.x - s / 2, p.y - s / 2, s, s);
-        }
-        ctx.globalAlpha = 1;
-        raf = visible ? requestAnimationFrame(frame) : 0;
-      };
-      resize();
-      new ResizeObserver(resize).observe(canvas);
-      new IntersectionObserver(([e]) => {
-        visible = e.isIntersecting;
-        if (visible && !raf) raf = requestAnimationFrame(frame);
-      }).observe(canvas);
-    });
+    setTimeout(() => onLoad.forEach((el) => el.classList.add('is-in')), 30);
   }
 
   /* ---------------------------------------------------------------- */
@@ -400,15 +233,9 @@
   /* ---------------------------------------------------------------- */
   /* Mulai                                                             */
   /* ---------------------------------------------------------------- */
-  const delay = intro();
-  curtain();
+  introVideo();
   nav();
-  reveals(delay);
-  setTimeout(() => { const h = $('[data-hero]'); if (h) h.classList.add('is-in'); }, delay * 1000 + 30);
-  parallax();
-  gallery();
-  crossWindow();
-  lightDust();
+  reveals();
   counters();
   progressBar();
   services();

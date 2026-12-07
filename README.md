@@ -54,7 +54,8 @@ mencatat dan merekap kehadiran jemaat.
 
 **Fitur tambahan**
 - [x] Hitung mundur ke ibadah berikutnya (waktu WIB)
-- [x] Intro salib dan efek jendela salib saat digulir. Di laptop gerakannya dikurangi sesuai permintaan mitra.
+- [x] Video pembuka dalam bingkai di Beranda (salib bercahaya, nama gereja, dan Yohanes 8:12), dengan tombol
+  jeda. Video ini menggantikan intro salib dan efek jendela salib, supaya situs tidak terlalu banyak efek.
 - [x] Filter kategori artikel, tetap jalan walau JavaScript mati
 
 ## Fitur yang belum selesai
@@ -75,14 +76,23 @@ Perbedaan isi situs dengan proposal (misalnya Pelayanan menjadi Persekutuan) dij
 
 # Dokumentasi teknis
 
-Situs ini tidak memakai framework, library, maupun proses build. Semua efek (intro salib,
-jendela salib, partikel cahaya, transisi tirai, hitung mundur ibadah) ditulis dengan CSS dan
+Situs ini tidak memakai framework, library, maupun proses build. Interaksi yang tersisa (teks dan foto
+muncul saat digulir, garis kemajuan baca, hitung mundur ibadah, tombol jeda video) ditulis dengan CSS dan
 JavaScript murni.
 
-**Gerak di laptop dikurangi** (lebar layar ≥ 1024 px): tanpa parallax dan tanpa tirai antarhalaman,
-galeri diam, partikel cahaya hanya setengahnya, dan hero jendela salib lebih pendek. Di ponsel
-tampilan tetap seperti semula. Batasnya diatur di `@media (min-width: 1024px)` di `style.css` dan
-konstanta `calm` di `main.js`.
+**Efek dikurangi atas saran dosen (7 Desember).** Intro salib layar penuh, hero jendela salib, partikel
+cahaya, tirai antarhalaman, dan parallax dihapus. Animasi intro dan jendela salib direkam menjadi video
+`assets/video/intro.mp4` (13 detik, 1920 × 1080, tanpa suara, 1,4 MB) yang diputar berulang di dalam
+bingkai di Beranda. Bila pengunjung mengaktifkan "kurangi gerakan" di perangkatnya, video tidak diputar
+otomatis.
+
+Sumber video ada di `tools/video-intro/`: `intro.html` berisi animasinya, dan `record.mjs` merekamnya
+frame demi frame lewat Chrome tanpa jendela, lalu menggabungkannya dengan ffmpeg. Untuk merekam ulang
+(butuh Node.js, Google Chrome, dan ffmpeg):
+
+```bash
+node tools/video-intro/record.mjs assets/video
+```
 
 ## Menjalankan
 
@@ -220,6 +230,8 @@ Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua for
 | `assets/css/style.css`, `assets/js/main.js` | Gaya, animasi & interaksi situs |
 | `assets/css/admin.css`, `assets/js/admin.js` | Gaya & interaksi dashboard |
 | `assets/foto/` | Foto kegiatan dari mitra |
+| `assets/video/` | Video pembuka Beranda dan gambar posternya |
+| `tools/video-intro/` | Sumber animasi video pembuka dan skrip perekamnya (tidak dimuat oleh situs) |
 
 Folder `inc/` dan `storage/` tidak bisa diakses dari browser.
 

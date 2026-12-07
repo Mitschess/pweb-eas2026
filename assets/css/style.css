@@ -20,7 +20,6 @@
   --ease: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-io: cubic-bezier(0.76, 0, 0.24, 1);
   --gutter: 16px;
-  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M43 4h14v24h20v13H57v55H43V41H23V28h20z'/%3E%3C/svg%3E");
 }
 @media (min-width: 640px) {
   :root { --gutter: 32px; }
@@ -49,7 +48,6 @@ address { font-style: normal; }
 [hidden] { display: none !important; }
 ::selection { background: var(--red); color: var(--paper); }
 :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-html.intro-lock { overflow: hidden; }
 
 /* tekstur kertas */
 body::before {
@@ -122,17 +120,6 @@ body::before {
 .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); transition-delay: var(--d, 0s); }
 .js .reveal.is-in { opacity: 1; transform: none; }
 
-.chars__w { display: inline-block; white-space: nowrap; }
-.ch { display: inline-block; }
-.js .ch {
-  opacity: 0;
-  transform: translateY(0.45em);
-  filter: blur(12px);
-  transition: opacity 1.3s var(--ease), transform 1.3s var(--ease), filter 1.3s var(--ease);
-  transition-delay: calc(var(--d, 0s) + var(--i, 0) * 45ms);
-}
-.js .is-in .ch { opacity: 1; transform: none; filter: none; }
-
 /* ---------- foto ---------- */
 .photo { position: relative; display: flex; flex-direction: column; }
 .photo__frame { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background: var(--paper-3); }
@@ -140,15 +127,7 @@ body::before {
 .js .photo__frame { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease); }
 .js .photo--eager .photo__frame { transition-delay: 0.35s; }
 .js .photo.is-in .photo__frame { clip-path: inset(0 0 0 0); }
-.photo__img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: translate3d(0, var(--py, 0%), 0) scale(var(--s, 1));
-  will-change: transform;
-}
+.photo__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .photo__cap { margin-top: 0.75rem; display: flex; gap: 0.75rem; color: var(--mute); }
 .is-archive { filter: grayscale(1) contrast(1.15) brightness(1.02); mix-blend-mode: multiply; }
 .is-warm { filter: saturate(0.82) sepia(0.12) contrast(1.02); }
@@ -229,76 +208,33 @@ body::before {
 /* ---------- efek global ---------- */
 .progress { position: fixed; left: 0; right: 0; top: 0; z-index: 56; height: 2px; background: var(--red-2); transform-origin: left; transform: scaleX(var(--p, 0)); pointer-events: none; }
 
-.curtain { position: fixed; inset: 0; z-index: 60; background: var(--night); pointer-events: none; transform: scaleY(0); transform-origin: top; }
-.curtain-in .curtain { transform: scaleY(1); }
-.curtain-in.lift .curtain { transform: scaleY(0); transition: transform 0.85s var(--ease-io) 0.05s; }
-.curtain.is-leaving { transform: scaleY(1); transform-origin: bottom; transition: transform 0.5s var(--ease-io); }
-
-.intro { display: none; }
-.intro-on .intro {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--night);
-  color: var(--paper);
-  clip-path: inset(0 0 0 0);
-  transition: clip-path 1.1s var(--ease-io);
-}
-.intro-on .intro.is-out { clip-path: inset(0 0 100% 0); }
-.intro__glow { position: absolute; width: 60vmin; height: 60vmin; border-radius: 50%; background: radial-gradient(circle, rgba(246, 214, 160, 0.22), transparent 65%); filter: blur(40px); opacity: 0; transform: scale(0.6); animation: intro-glow 2s 0.8s var(--ease) forwards; }
-.intro__cross { position: relative; width: 7rem; height: 7rem; overflow: visible; }
-.intro__stroke { fill: none; stroke: rgba(246, 214, 160, 0.9); stroke-width: 0.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.intro__fill { fill: #f6dfb4; opacity: 0; filter: drop-shadow(0 0 10px rgba(246, 214, 160, 0.8)); animation: fade-in 0.9s 1.2s forwards; }
-.intro__text { position: relative; margin-top: 2.5rem; font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; color: rgba(242, 237, 228, 0.7); opacity: 0; letter-spacing: 0.7em; animation: intro-text 1.6s 0.7s var(--ease) forwards; }
-@media (min-width: 640px) { .intro__cross { width: 9rem; height: 9rem; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes fade-in { to { opacity: 1; } }
-@keyframes intro-glow { to { opacity: 1; transform: scale(1); } }
-@keyframes intro-text { to { opacity: 1; letter-spacing: 0.32em; } }
-@keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.75; } 50% { transform: scale(1.18); opacity: 1; } }
-@keyframes drip { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
-
-.dust { display: block; pointer-events: none; }
-
 /* ==================================================================
-   Hero: jendela salib
+   Pembuka beranda: video intro dalam bingkai
    ================================================================== */
-.xwin { position: relative; height: 330vh; background: var(--night); color: var(--paper); }
-.xwin__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.xwin__glow { position: absolute; top: 50%; left: 50%; width: 80vmin; height: 80vmin; transform: translate(-50%, -50%); }
-.xwin__glow > div { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle, rgba(246, 214, 160, 0.32), transparent 62%); filter: blur(40px); animation: breathe 6s ease-in-out infinite; }
-.xwin__mask {
-  position: absolute;
-  inset: 0;
-  -webkit-mask: var(--cross) no-repeat 50% 50% / var(--mask, 34vmin) auto;
-  mask: var(--cross) no-repeat 50% 50% / var(--mask, 34vmin) auto;
+.vhero { display: grid; gap: 2.5rem; padding-top: 7rem; padding-bottom: 2rem; }
+.vhero__title { font-size: clamp(3.4rem, 6.4vw, 6.6rem); line-height: 0.88; font-weight: 300; letter-spacing: -0.035em; }
+.vhero__lede { margin-top: 1.5rem; max-width: 24rem; font-size: 1.2rem; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.vhero__btns { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+.vhero__frame { border: 1px solid var(--ink); background: var(--paper-2); padding: 0.5rem; }
+.vhero__screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--night); }
+.vhero__video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vhero__cap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.25rem 0.25rem; color: var(--mute); }
+.vhero__toggle { color: var(--ink); border-bottom: 1px solid currentColor; transition: color 0.3s; }
+.vhero__toggle:hover { color: var(--red); }
+@media (min-width: 640px) {
+  .vhero { padding-top: 9rem; }
+  .vhero__frame { padding: 0.75rem; }
 }
-.xwin__mask img { width: 100%; height: 100%; object-fit: cover; transform: scale(var(--xs, 1.35)); }
-.xwin__shade { position: absolute; inset: 0; background: var(--night); opacity: 0; }
-.xwin__dust, .verse__dust, .closing__dust, .dark-band__dust { position: absolute; inset: 0; width: 100%; height: 100%; }
-.xwin__before { position: absolute; inset: 0; }
-.xwin__after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 var(--gutter); text-align: center; opacity: 0; }
-.xwin__verse { font-size: clamp(3.4rem, 10vw, 10rem); line-height: 0.9; font-weight: 300; letter-spacing: -0.04em; font-style: italic; }
-.xwin__ref { margin-top: 2rem; color: rgba(242, 237, 228, 0.7); }
-
-.hero { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 var(--gutter) 2.5rem; text-align: center; }
-.hero__name { font-size: clamp(3.2rem, 9vw, 9rem); line-height: 0.9; font-weight: 300; letter-spacing: -0.04em; }
-.hero__meta { margin-top: 2rem; display: grid; width: 100%; max-width: 1376px; grid-template-columns: repeat(3, 1fr); align-items: center; color: rgba(242, 237, 228, 0.55); text-align: left; }
-.js .hero__meta { opacity: 0; transition: opacity 1.5s ease 1.5s; }
-.js .hero.is-in .hero__meta { opacity: 1; }
-.hero__scroll { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-.hero__line { position: relative; display: block; height: 2.5rem; width: 1px; overflow: hidden; background: rgba(242, 237, 228, 0.15); }
-.hero__line span { position: absolute; left: 0; right: 0; top: 0; height: 50%; background: var(--paper); animation: drip 1.8s ease-in-out infinite; }
+@media (min-width: 1024px) {
+  .vhero { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; }
+  .vhero__text { grid-column: span 4; padding-bottom: 3.25rem; }
+  .vhero__frame { grid-column: 5 / span 8; }
+}
 
 /* ---------- jeda ayat ---------- */
 .verse { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }
-.verse__img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.7; transform: translate3d(0, var(--py, 0%), 0) scale(1.25); }
+.verse__img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.7; }
 .verse__vignette { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, transparent 10%, rgba(21, 18, 15, 0.85) 75%); }
-.verse__dust { z-index: -1; }
 .verse__fig { margin: 0 auto; max-width: 64rem; padding: 0 1.5rem; text-align: center; }
 .js .verse__fig { opacity: 0; filter: blur(8px); transition: opacity 2.2s var(--ease), filter 2.2s var(--ease); }
 .js .verse__fig.is-in { opacity: 1; filter: none; }
@@ -404,7 +340,7 @@ body::before {
 .life__fade--top { top: 0; height: 8rem; background: linear-gradient(var(--night), transparent); }
 .life__fade--bottom { bottom: 0; height: 10rem; background: linear-gradient(transparent, var(--night)); }
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; height: 110vh; overflow: hidden; }
-.gallery__col { display: flex; flex-direction: column; gap: 0.75rem; transform: translate3d(0, var(--gy, 0%), 0); will-change: transform; }
+.gallery__col { display: flex; flex-direction: column; gap: 0.75rem; transform: translateY(var(--gy, 0%)); }
 .gallery__col--lg { display: none; }
 .gallery__cell { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--night-2); flex-shrink: 0; }
 .gallery__cell img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease); }
@@ -481,7 +417,6 @@ body::before {
 .closing { position: relative; isolation: isolate; overflow: hidden; background: var(--night); color: var(--paper); }
 .closing__photo { position: absolute; inset: 0; z-index: -1; height: 100%; opacity: 0.75; }
 .closing__shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--night), rgba(21, 18, 15, 0.3), rgba(21, 18, 15, 0.2)); }
-.closing__dust { z-index: -1; }
 .closing__inner { display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; justify-content: flex-end; padding-top: 8rem; padding-bottom: 3rem; }
 .closing__next { color: rgba(242, 237, 228, 0.7); }
 .closing__title { margin-top: 1.25rem; font-size: clamp(3.6rem, 12vw, 12rem); line-height: 0.86; font-weight: 300; letter-spacing: -0.04em; }
@@ -555,7 +490,6 @@ body::before {
 
 /* ibadah */
 .dark-band { position: relative; isolation: isolate; overflow: hidden; margin-top: 6rem; background: var(--night); color: var(--paper); }
-.dark-band__dust { z-index: -1; }
 .dark-band__inner { padding-block: 6rem; }
 .two-col { display: grid; gap: 4rem; }
 .steps { border-top: 1px solid var(--ink); }
@@ -640,16 +574,9 @@ a.slist__row:hover .ico { color: var(--red); }
 @media (min-width: 1536px) { .footer__mark { font-size: 16.5rem; } }
 
 /* ==================================================================
-   Laptop & desktop: gerak dikurangi
-   Tanpa parallax, kursor kustom, tombol magnet, gulir halus, tirai
-   antarhalaman, dan scroll horizontal. Hero salib lebih pendek.
-   (Pengaturan yang sama di JS: lihat `calm` di main.js)
+   Laptop & desktop: efek sorot galeri lebih halus
    ================================================================== */
 @media (min-width: 1024px) {
-  .xwin { height: 210vh; }
-  .xwin__glow > div { animation: none; opacity: 0.85; }
-  .photo__img, .verse__img { transform: none; will-change: auto; }
-  .gallery__col { will-change: auto; }
   .gallery__cell img { transition-duration: 0.6s; }
   .gallery__cell:hover img { transform: scale(1.03); }
 }
@@ -659,10 +586,4 @@ a.slist__row:hover .ico { color: var(--red); }
    ================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
-  .xwin { height: auto; }
-  .xwin__sticky { position: relative; min-height: 100vh; }
-  .xwin__mask { -webkit-mask: none; mask: none; }
-  .xwin__mask img { transform: none; opacity: 0.6; }
-  .xwin__before, .xwin__glow, .xwin__dust { display: none; }
-  .xwin__after { opacity: 1; }
 }

@@ -12,7 +12,6 @@ page_head('Ibadah', ['Mari', '<i>beribadah bersama.</i>'], 'Terbuka untuk siapa 
 ?>
 
 <section class="dark-band" data-nav-dark>
-  <?= light_dust(0.8, 'dark-band__dust') ?>
   <div class="wrap dark-band__inner">
     <?= kicker('Kebaktian Minggu · WIB', true) ?>
     <div class="mt-10"><?php service_times(true); ?></div>

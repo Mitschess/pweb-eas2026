@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  Sumber video pembuka GKI Kemang Pratama (assets/video/intro.mp4).
+  Animasi intro & hero jendela salib yang dulu berjalan langsung di situs,
+  di sini digerakkan oleh waktu (seek(t)) supaya bisa direkam frame demi frame
+  oleh record.mjs. Ukuran kanvas 1920 × 1080.
+  Dibuka langsung di browser, animasinya diputar berulang sebagai pratinjau.
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Video pembuka · GKI Kemang Pratama</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f2ede4;
+    --night: #15120f;
+    --serif: "Newsreader", Georgia, serif;
+    --mono: "IBM Plex Mono", monospace;
+    --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M43 4h14v24h20v13H57v55H43V41H23V28h20z'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--night); }
+  body { color: var(--paper); font-family: var(--serif); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+  .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--night); }
+  .abs { position: absolute; inset: 0; }
+
+  .glow { position: absolute; left: 50%; top: 50%; border-radius: 50%; filter: blur(40px); }
+  .glow--a { width: 648px; height: 648px; margin: -324px 0 0 -324px; background: radial-gradient(circle, rgba(246, 214, 160, 0.22), transparent 65%); }
+  .glow--b { width: 864px; height: 864px; margin: -432px 0 0 -432px; background: radial-gradient(circle, rgba(246, 214, 160, 0.32), transparent 62%); }
+
+  .mask { -webkit-mask: var(--cross) no-repeat 50% 50% / var(--mask, 367px) auto; mask: var(--cross) no-repeat 50% 50% / var(--mask, 367px) auto; }
+  .mask img { width: 100%; height: 100%; object-fit: cover; transform: scale(var(--xs, 1.35)); }
+  .shade { background: var(--night); opacity: 0; }
+  canvas { position: absolute; inset: 0; }
+
+  .cross { position: absolute; left: 50%; top: 50%; overflow: visible; }
+  .cross__stroke { fill: none; stroke: rgba(246, 214, 160, 0.9); stroke-width: 0.6; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .cross__fill { fill: #f6dfb4; opacity: 0; filter: drop-shadow(0 0 10px rgba(246, 214, 160, 0.8)); }
+  .motto { position: absolute; left: 0; right: 0; top: 650px; text-align: center; font-family: var(--mono); font-size: 19px; text-transform: uppercase; color: rgba(242, 237, 228, 0.7); opacity: 0; }
+
+  .before { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 72px 64px; text-align: center; }
+  .name { font-size: 172px; line-height: 0.9; font-weight: 300; letter-spacing: -0.04em; }
+  .name .it { font-style: italic; }
+  .w { display: inline-block; white-space: nowrap; }
+  .ch { display: inline-block; opacity: 0; }
+  .meta { margin-top: 44px; width: 100%; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 21px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(242, 237, 228, 0.55); opacity: 0; }
+
+  .after { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; }
+  .verse { font-size: 180px; line-height: 0.9; font-weight: 300; letter-spacing: -0.04em; font-style: italic; }
+  .ref { margin-top: 48px; font-family: var(--mono); font-size: 21px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(242, 237, 228, 0.7); }
+
+  .end { background: var(--night); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="glow glow--a" id="glowA"></div>
+  <div class="glow glow--b" id="glowB"><div></div></div>
+  <div class="abs mask" id="mask">
+    <img src="../../assets/foto/mimbar_gereja.png" alt="" id="img">
+    <div class="abs shade" id="shade"></div>
+  </div>
+  <canvas id="dust" width="1920" height="1080"></canvas>
+
+  <svg class="cross" id="cross" viewBox="0 0 100 100">
+    <path class="cross__stroke" id="stroke" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z" pathLength="1"/>
+    <path class="cross__fill" id="fill" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z"/>
+  </svg>
+  <p class="motto" id="motto">Soli Deo Gloria</p>
+
+  <div class="abs before" id="before">
+    <h1 class="name"><span class="w" data-at="4.1">Kemang</span> <span class="w it" data-at="4.4">Pratama</span></h1>
+    <div class="meta" id="meta"><span>Gereja Kristen Indonesia</span><span>Bekasi · 2005</span></div>
+  </div>
+  <div class="abs after" id="after">
+    <p class="verse">“Akulah terang dunia.”</p>
+    <p class="ref">Yohanes 8:12</p>
+  </div>
+  <div class="abs end" id="end"></div>
+</div>
+
+<script>
+  /* ---------- alat bantu waktu ---------- */
+  // Kurva yang sama dengan situs: --ease, --ease-io, dan tarikan garis salib.
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const sx = (t) => ((ax * t + bx) * t + cx) * t;
+    const sy = (t) => ((ay * t + by) * t + cy) * t;
+    const dx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 8; i++) {
+        const e = sx(t) - x, d = dx(t);
+        if (Math.abs(e) < 1e-6 || Math.abs(d) < 1e-6) break;
+        t -= e / d;
+      }
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 30 && Math.abs(sx(t) - x) > 1e-6; i++) {
+        if (sx(t) < x) lo = t; else hi = t;
+        t = (lo + hi) / 2;
+      }
+      return sy(t);
+    };
+  }
+  const EASE = bezier(0.19, 1, 0.22, 1);
+  const EASE_IO = bezier(0.76, 0, 0.24, 1);
+  const DRAW = bezier(0.65, 0, 0.35, 1);
+  const CSS_EASE = bezier(0.25, 0.1, 0.25, 1);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const seg = (t, a, b, ease = (x) => x) => ease(clamp((t - a) / (b - a), 0, 1));
+  const range = (v, [i0, i1], [o0, o1]) => o0 + (o1 - o0) * clamp((v - i0) / (i1 - i0), 0, 1);
+
+  const $ = (id) => document.getElementById(id);
+  const el = { glowA: $('glowA'), glowB: $('glowB'), mask: $('mask'), img: $('img'), shade: $('shade'), cross: $('cross'), stroke: $('stroke'), fill: $('fill'), motto: $('motto'), before: $('before'), meta: $('meta'), after: $('after'), end: $('end') };
+
+  /* ---------- huruf demi huruf ---------- */
+  const chars = [];
+  document.querySelectorAll('.w').forEach((w) => {
+    const at = Number(w.dataset.at);
+    const text = w.textContent;
+    w.textContent = '';
+    [...text].forEach((c, i) => {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = c;
+      w.append(s);
+      chars.push({ s, at: at + i * 0.045 });
+    });
+  });
+
+  /* ---------- debu cahaya (acak tapi tetap, supaya bisa direkam ulang) ---------- */
+  const W = 1920, H = 1080;
+  const ctx = $('dust').getContext('2d');
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  {
+    const sc = sprite.getContext('2d');
+    const g = sc.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(246,214,160,1)');
+    g.addColorStop(0.25, 'rgba(246,214,160,0.55)');
+    g.addColorStop(1, 'rgba(246,214,160,0)');
+    sc.fillStyle = g;
+    sc.fillRect(0, 0, 64, 64);
+  }
+  let seed = 1992;
+  const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const dust = Array.from({ length: 150 }, () => ({
+    x: rnd() * W, y: rnd() * H, r: rnd() * 2.2 + 0.6,
+    vx: (rnd() - 0.5) * 0.12 * 60, vy: -(rnd() * 0.28 + 0.06) * 60,
+    a: rnd() * 0.55 + 0.25, ph: rnd() * Math.PI * 2,
+  }));
+  const wrap = (v, lo, hi) => { const span = hi - lo; return ((((v - lo) % span) + span) % span) + lo; };
+  function drawDust(t, alpha) {
+    ctx.clearRect(0, 0, W, H);
+    if (alpha <= 0) return;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of dust) {
+      const x = wrap(p.x + p.vx * t + Math.sin(p.ph + t * 0.6) * 6, -12, W + 12);
+      const y = wrap(p.y + p.vy * t, -12, H + 12);
+      const s = p.r * 6;
+      ctx.globalAlpha = alpha * p.a * (0.55 + 0.45 * Math.sin(p.ph + t * 1.08));
+      ctx.drawImage(sprite, x - s / 2, y - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- linimasa (detik) ----------
+     0.0 – 3.0  salib digambar cahaya, "Soli Deo Gloria"
+     3.0 – 4.2  salib emas menjadi jendela foto mimbar
+     4.1 – 7.2  "Kemang Pratama" muncul
+     7.2 – 10.6 jendela salib membesar, ayat Yohanes 8:12
+     12.3 – 13.2 memudar ke gelap (video diulang)            */
+  const DURATION = 13.2;
+  const SMALL = 200, WINDOW = 367, HUGE = 15120; // 34vmin dan 1400vmin pada 1080p
+
+  function render(t) {
+    // 1. layar pembuka
+    el.stroke.style.strokeDashoffset = 1 - seg(t, 0, 1.4, DRAW);
+    el.fill.style.opacity = seg(t, 1.2, 2.1, CSS_EASE);
+    const g = seg(t, 0.8, 2.8, EASE);
+    el.glowA.style.opacity = g * (1 - seg(t, 3.2, 4.4));
+    el.glowA.style.transform = `scale(${lerp(0.6, 1, g)})`;
+    const m = seg(t, 0.7, 2.3, EASE);
+    el.motto.style.opacity = m * (1 - seg(t, 2.9, 3.5));
+    el.motto.style.letterSpacing = lerp(0.7, 0.32, m) + 'em';
+
+    // 2. salib emas → jendela salib
+    const k = seg(t, 3.0, 4.2, EASE_IO);
+    const size = lerp(SMALL, WINDOW, k);
+    el.cross.style.width = el.cross.style.height = size + 'px';
+    el.cross.style.margin = `${-size / 2}px 0 0 ${-size / 2}px`;
+    el.cross.style.opacity = 1 - seg(t, 3.3, 4.0);
+    el.mask.style.opacity = seg(t, 3.0, 3.9);
+
+    // 3. hero dan 4. jendela membesar (dulu digerakkan scroll, kini waktu)
+    const p = seg(t, 7.2, 10.6, EASE_IO);
+    el.mask.style.setProperty('--mask', (size + range(p, [0, 0.62], [0, HUGE - WINDOW])).toFixed(2) + 'px');
+    el.img.style.setProperty('--xs', range(p, [0, 0.75], [1.35, 1]).toFixed(4));
+    const b = (1 - Math.cos((2 * Math.PI * Math.max(0, t - 3.4)) / 6)) / 2; // napas 6 detik
+    el.glowB.style.opacity = seg(t, 3.4, 4.6) * (0.75 + 0.25 * b) * range(p, [0, 0.3], [1, 0]);
+    el.glowB.style.transform = `scale(${1 + 0.18 * b})`;
+    for (const c of chars) {
+      const q = seg(t, c.at, c.at + 1.3, EASE);
+      c.s.style.opacity = q;
+      c.s.style.transform = `translateY(${(0.45 * (1 - q)).toFixed(4)}em)`;
+      c.s.style.filter = q < 1 ? `blur(${(12 * (1 - q)).toFixed(2)}px)` : 'none';
+    }
+    el.meta.style.opacity = seg(t, 5.2, 6.6, CSS_EASE);
+    el.before.style.opacity = range(p, [0, 0.14], [1, 0]);
+    el.before.style.transform = `translateY(${range(p, [0, 0.14], [0, -30])}px)`;
+    el.shade.style.opacity = range(p, [0.45, 0.75], [0, 0.6]);
+    el.after.style.opacity = range(p, [0.6, 0.78], [0, 1]);
+    el.after.style.transform = `translateY(${range(p, [0.6, 0.85], [40, 0])}px)`;
+    drawDust(t, seg(t, 3.6, 4.8));
+
+    // 5. memudar ke gelap
+    el.end.style.opacity = seg(t, 12.3, 13.2);
+  }
+
+  window.DURATION = DURATION;
+  window.seek = (t) => { render(t); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))); };
+  window.ready = (async () => {
+    await Promise.all([
+      document.fonts.load('300 100px Newsreader'),
+      document.fonts.load('italic 300 100px Newsreader'),
+      document.fonts.load('500 20px "IBM Plex Mono"'),
+      document.fonts.load('400 20px "IBM Plex Mono"'),
+    ]);
+    await document.fonts.ready;
+    await el.img.decode();
+    render(0);
+    return true;
+  })();
+
+  // Dibuka langsung di browser: putar sebagai pratinjau.
+  if (!navigator.webdriver && !location.hash.includes('record')) {
+    window.ready.then(() => {
+      const t0 = performance.now();
+      const tick = (now) => { render(((now - t0) / 1000) % DURATION); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  }
+</script>
+</body>
+</html>
