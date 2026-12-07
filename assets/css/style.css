@@ -196,8 +196,8 @@ body::before {
    ================================================================== */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .vhero { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }
-/* video selalu utuh (tulisan di tepinya tidak terpotong); sisa layar menyatu dengan latar gelap video */
-.vhero__video { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* video menutupi seluruh layar; di layar tegak (HP) sisi kiri-kanan video terpotong */
+.vhero__video { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- jeda ayat ---------- */
 .verse { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--night); color: var(--paper); }
