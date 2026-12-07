@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Daftar halaman publik untuk mesin pencari (Google Search Console).
+     Tambahkan halaman baru di sini; /admin dan alamat lama (/pelayanan, /bergabung) sengaja tidak dimasukkan. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/tentang</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/ibadah</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/persekutuan</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/warta</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/artikel</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/permohonan</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://www.gkikemangpratama.web.id/kontak</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+</urlset>

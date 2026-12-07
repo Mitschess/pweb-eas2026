@@ -1,0 +1,6 @@
+# Semua halaman boleh dirayapi. /admin tidak diblokir di sini karena
+# halamannya sudah mengirim "noindex" (kalau diblokir, Google tidak bisa membacanya).
+User-agent: *
+Allow: /
+
+Sitemap: https://www.gkikemangpratama.web.id/sitemap.xml
