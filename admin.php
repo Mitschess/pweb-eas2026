@@ -153,7 +153,7 @@ function tanggal(string $ymd, bool $short = false, bool $day = false): string
     $t = strtotime($ymd);
     if ($t === false) return $ymd;
     $m = BULAN[(int) date('n', $t)];
-    $s = date('j', $t) . ' ' . ($short ? mb_substr($m, 0, 3) : $m) . ' ' . date('Y', $t);
+    $s = date('j', $t) . ' ' . ($short ? utf8_substr($m, 0, 3) : $m) . ' ' . date('Y', $t);
     return $day ? HARI[(int) date('w', $t)] . ', ' . $s : $s;
 }
 
@@ -170,7 +170,7 @@ function prev_month(string $ym): string
 function short_date(string $ymd): string
 {
     $t = strtotime($ymd);
-    return date('j', $t) . ' ' . mb_substr(BULAN[(int) date('n', $t)], 0, 3);
+    return date('j', $t) . ' ' . utf8_substr(BULAN[(int) date('n', $t)], 0, 3);
 }
 
 function num(int|float $n): string
@@ -473,7 +473,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id = (int) $id;
                 if (!in_array($id, $ids, true)) continue;
                 $v = is_string($v) ? trim(str_replace('.', '', $v)) : '';
-                $note = is_string($catatan[$id] ?? null) ? mb_substr(trim($catatan[$id]), 0, 200) : '';
+                $note = is_string($catatan[$id] ?? null) ? utf8_substr(trim($catatan[$id]), 0, 200) : '';
                 if ($v === '') {
                     $del->execute([$tgl, $id]);
                     $removed += $del->rowCount();
@@ -496,8 +496,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect($back);
 
         case 'kegiatan_tambah':
-            $nama = mb_substr(post('nama'), 0, 80);
-            $kel = mb_substr(post('kelompok'), 0, 60);
+            $nama = utf8_substr(post('nama'), 0, 80);
+            $kel = utf8_substr(post('kelompok'), 0, 60);
             if ($nama === '' || $kel === '') {
                 flash('Isi nama kegiatan dan kelompoknya.', 'err');
                 redirect(admin_url('kegiatan'));
@@ -508,8 +508,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect(admin_url('kegiatan'));
 
         case 'kegiatan_ubah':
-            $nama = mb_substr(post('nama'), 0, 80);
-            $kel = mb_substr(post('kelompok'), 0, 60);
+            $nama = utf8_substr(post('nama'), 0, 80);
+            $kel = utf8_substr(post('kelompok'), 0, 60);
             if ($nama === '' || $kel === '') {
                 flash('Nama dan kelompok tidak boleh kosong.', 'err');
                 redirect(admin_url('kegiatan'));
@@ -992,7 +992,7 @@ if ($p === 'akun') {
             <ul class="users">
               <?php foreach ($users as $u): ?>
                 <li>
-                  <span class="users__avatar"><?= e(mb_strtoupper(mb_substr($u['username'], 0, 1))) ?></span>
+                  <span class="users__avatar"><?= e(strtoupper(utf8_substr($u['username'], 0, 1))) ?></span>
                   <span><?= e($u['username']) ?><?= (int) $u['id'] === (int) $user['id'] ? ' <i class="mute">(Anda)</i>' : '' ?><small class="label mute">Sejak <?= e(tanggal(substr($u['created_at'], 0, 10), true)) ?></small></span>
                   <?php if ((int) $u['id'] !== (int) $user['id']): ?>
                     <form method="post" data-confirm="Hapus admin <?= e($u['username']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="user_hapus"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">

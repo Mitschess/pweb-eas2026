@@ -33,6 +33,20 @@ function e(?string $s): string
     return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function utf8_substr(string $text, int $start, int $length): string
+{
+    if (function_exists('mb_substr')) {
+        return mb_substr($text, $start, $length, 'UTF-8');
+    }
+
+    $characters = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
+    if ($characters === false) {
+        throw new InvalidArgumentException('Teks harus menggunakan UTF-8 yang valid.');
+    }
+
+    return implode('', array_slice($characters, $start, $length));
+}
+
 function current_page(): string
 {
     $p = basename($_SERVER['SCRIPT_NAME'] ?? 'index.php', '.php');

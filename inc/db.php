@@ -49,7 +49,11 @@ function db(): PDO
 
     $url = database_url();
     $conn = $url !== '' ? db_connect_pg($url) : db_connect_sqlite();
-    if (!db_ready($conn)) db_migrate($conn);
+
+    if (!db_ready($conn)) {
+        db_migrate($conn);
+    }
+
     return $pdo = $conn;
 }
 
@@ -106,6 +110,7 @@ function db_ready(PDO $pdo): bool
 {
     try {
         $pdo->query('SELECT 1 FROM sesi LIMIT 1');
+        $pdo->query('SELECT 1 FROM kegiatan LIMIT 1');
         return true;
     } catch (PDOException) {
         return false;
@@ -137,7 +142,7 @@ function db_migrate(PDO $pdo): void
         "CREATE TABLE IF NOT EXISTS presensi (
             id           $id,
             tanggal      TEXT NOT NULL,
-            kegiatan_id  INTEGER NOT NULL REFERENCES kegiatan(id) ON DELETE RESTRICT,
+            kegiatan_id  INTEGER NOT NULL,
             jumlah       INTEGER NOT NULL CHECK (jumlah >= 0),
             catatan      TEXT NOT NULL DEFAULT '',
             dicatat_oleh TEXT NOT NULL DEFAULT '',
@@ -156,6 +161,7 @@ function db_migrate(PDO $pdo): void
             diubah $big NOT NULL
         )",
     ];
+
     if ($pg) {
         // Supabase membuka tabel di skema public lewat API-nya. Row Level Security tanpa aturan
         // menutup akses itu; situs ini tetap bisa membaca karena tersambung sebagai pemilik tabel.
@@ -164,24 +170,38 @@ function db_migrate(PDO $pdo): void
 
     $pdo->beginTransaction();
     try {
-        if ($pg) $pdo->query('SELECT pg_advisory_xact_lock(471100)'); // cegah dua migrasi bersamaan
-        foreach ($sql as $s) $pdo->exec($s);
+        if ($pg) {
+            $pdo->query('SELECT pg_advisory_xact_lock(471100)');
+        }
 
-        // Daftar kegiatan awal diambil dari inc/data.php (hanya sekali, saat tabel masih kosong).
-        // Setelah itu kegiatan diatur dari menu Kegiatan di dashboard.
+        foreach ($sql as $s) {
+            $pdo->exec($s);
+        }
+
         if ((int) $pdo->query('SELECT COUNT(*) FROM kegiatan')->fetchColumn() === 0) {
             global $sundayServices, $categoricalServices, $persekutuan;
             $ins = $pdo->prepare('INSERT INTO kegiatan (nama, kelompok, urutan) VALUES (?, ?, ?)');
             $n = 0;
-            foreach ($sundayServices ?? [] as $s) $ins->execute(['Kebaktian ' . $s['name'], KELOMPOK_MINGGU, ++$n]);
-            foreach ($categoricalServices ?? [] as $c) $ins->execute([$c['name'], 'Ibadah Kategorial', ++$n]);
+            foreach ($sundayServices ?? [] as $s) {
+                $ins->execute(['Kebaktian ' . $s['name'], KELOMPOK_MINGGU, ++$n]);
+            }
+            foreach ($categoricalServices ?? [] as $c) {
+                $ins->execute([$c['name'], 'Ibadah Kategorial', ++$n]);
+            }
             foreach ($persekutuan ?? [] as $k) {
-                foreach ($k['groups'] as $g) $ins->execute([$g['name'], $k['komisi'], ++$n]);
+                foreach ($k['groups'] as $g) {
+                    $ins->execute([$g['name'], $k['komisi'], ++$n]);
+                }
             }
         }
+
         $pdo->commit();
+
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
         throw $e;
     }
 }
@@ -210,6 +230,16 @@ final class DbSession implements SessionHandlerInterface, SessionUpdateTimestamp
     public function close(): bool
     {
         return true;
+    }
+
+    public function create_sid(): string
+    {
+        $id = session_create_id();
+        if ($id === false) {
+            throw new RuntimeException('Gagal membuat ID sesi.');
+        }
+
+        return $id;
     }
 
     public function read(string $id): string|false
