@@ -155,41 +155,6 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
   .tile + .tile { padding-left: 1.5rem; border-left: 1px solid var(--rule); }
 }
 
-/* ---------- Warna seri grafik ---------- */
-.s0 { background: var(--ink); }
-.s1 { background: var(--red); }
-.s2 { background: var(--sand); }
-.s3 { background: var(--mute); }
-.s4 { background: var(--red-2); }
-.s5 { background: var(--paper-3); }
-.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; color: var(--mute); }
-.legend li { display: flex; align-items: center; gap: 0.45rem; }
-.sw { width: 0.75rem; height: 0.75rem; }
-
-/* ---------- Grafik batang bertumpuk ---------- */
-.chart { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; }
-.chart__axis { display: flex; flex-direction: column; justify-content: space-between; height: 15rem; font-family: var(--mono); font-size: 0.7rem; color: var(--mute); text-align: right; }
-.chart__axis span { transform: translateY(-50%); }
-.chart__axis span:last-child { transform: none; }
-.chart__plot {
-  position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(1.75rem, 1fr)); gap: clamp(0.4rem, 1.4vw, 1rem);
-  height: 15rem; align-items: end; margin-bottom: 1.75rem;
-  background:
-    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 50%,
-    linear-gradient(to top, var(--ink) 1px, transparent 1px) 0 100% / 100% 100% no-repeat;
-}
-.chart__col { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.chart__bar { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 2.75rem; min-height: 2px; }
-.seg { display: block; min-height: 2px; }
-.chart__col:hover .seg { opacity: 0.85; }
-.chart__total { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 0.3rem; font-family: var(--mono); font-size: 0.7rem; white-space: nowrap; }
-.chart__x { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 0.45rem; font-size: 0.6rem; color: var(--mute); white-space: nowrap; }
-@media (max-width: 640px) {
-  .chart__plot { grid-template-columns: repeat(var(--cols), 1fr); gap: 0.25rem; margin-bottom: 3rem; }
-  .chart__total { display: none; }
-  .chart__x { writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); padding-top: 0; top: calc(100% + 0.3rem); }
-}
-
 /* ---------- Batang horizontal ---------- */
 .hbars { display: grid; border-top: 1px solid var(--ink); }
 .hbars li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr auto; align-items: center; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }

@@ -167,12 +167,6 @@ function prev_month(string $ym): string
     return date('Y-m', strtotime($ym . '-01 -1 month'));
 }
 
-function short_date(string $ymd): string
-{
-    $t = strtotime($ymd);
-    return date('j', $t) . ' ' . utf8_substr(BULAN[(int) date('n', $t)], 0, 3);
-}
-
 function num(int|float $n): string
 {
     return number_format((float) $n, 0, ',', '.');
@@ -670,25 +664,6 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'akun']
     $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE substr(tanggal, 1, 7) = ?');
     $st->execute([$bulan]); $entries = (int) $st->fetchColumn();
 
-    // Grafik: 12 hari Minggu terakhir (s.d. akhir bulan terpilih), bertumpuk per kebaktian
-    $end = date('Y-m-t', strtotime($bulan . '-01'));
-    $st = $pdo->prepare('SELECT DISTINCT p.tanggal FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
-                         WHERE k.kelompok = ? AND p.tanggal <= ? ORDER BY p.tanggal DESC LIMIT 12');
-    $st->execute([KELOMPOK_MINGGU, $end]);
-    $dates = array_reverse($st->fetchAll(PDO::FETCH_COLUMN));
-    $series = array_values(array_filter(kegiatan_all(), fn($k) => $k['kelompok'] === KELOMPOK_MINGGU));
-    $cells = [];
-    if ($dates) {
-        $in = implode(',', array_fill(0, count($dates), '?'));
-        $st = $pdo->prepare("SELECT p.tanggal, p.kegiatan_id, p.jumlah FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
-                             WHERE k.kelompok = ? AND p.tanggal IN ($in)");
-        $st->execute(array_merge([KELOMPOK_MINGGU], $dates));
-        foreach ($st as $r) $cells[$r['tanggal']][$r['kegiatan_id']] = (int) $r['jumlah'];
-    }
-    $series = array_values(array_filter($series, fn($s) => $s['aktif'] || array_filter($cells, fn($c) => isset($c[$s['id']]))));
-    $maxCol = max(array_merge([1], array_values(array_map('array_sum', $cells))));
-    $scale = (int) (ceil($maxCol / 50) * 50) ?: 50;
-
     // Per kegiatan bulan ini
     $st = $pdo->prepare('SELECT k.nama, k.kelompok, SUM(p.jumlah) total, COUNT(*) kali, AVG(p.jumlah) rata
                          FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
@@ -705,7 +680,7 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'akun']
     $monthForm = '<form method="get" class="inline-form"><input type="month" name="bulan" value="' . e($bulan) . '" max="' . date('Y-m') . '" aria-label="Pilih bulan" data-autosubmit><noscript><button class="btn btn--outline">Tampilkan</button></noscript></form>'
                . btn(admin_url('input'), 'Input presensi', 'primary', 'plus');
 
-    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $total, $diff, $avg, $sundays, $last, $entries, $dates, $series, $cells, $scale, $perKeg, $maxKeg, $recent) {
+    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $total, $diff, $avg, $sundays, $last, $entries, $perKeg, $maxKeg, $recent) {
         ?>
         <div class="tiles">
           <div class="tile">
@@ -729,35 +704,6 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'akun']
             <p class="tile__d">entri di <?= e(month_label($bulan)) ?></p>
           </div>
         </div>
-
-        <section class="box">
-          <div class="box__head">
-            <div><h2 class="box__title">Kehadiran Kebaktian Minggu</h2><p class="label mute">12 Minggu terakhir yang tercatat</p></div>
-            <ul class="legend label">
-              <?php foreach ($series as $i => $s): ?><li><span class="sw s<?= $i % 6 ?>"></span><?= e($s['nama']) ?></li><?php endforeach; ?>
-            </ul>
-          </div>
-          <?php if (!$dates): ?>
-            <p class="empty">Belum ada data kebaktian Minggu. <a href="<?= e(admin_url('input')) ?>">Input presensi pertama</a>.</p>
-          <?php else: ?>
-            <div class="chart" style="--cols:<?= count($dates) ?>">
-              <div class="chart__axis tnum" aria-hidden="true"><span><?= num($scale) ?></span><span><?= num($scale / 2) ?></span><span>0</span></div>
-              <div class="chart__plot">
-                <?php foreach ($dates as $d): $col = $cells[$d] ?? []; $t = array_sum($col); ?>
-                  <a class="chart__col" href="<?= e(admin_url('input', ['tanggal' => $d])) ?>" title="<?= e(tanggal($d)) ?>: <?= num($t) ?> orang">
-                    <span class="chart__bar" style="height:<?= round($t / $scale * 100, 2) ?>%">
-                      <span class="chart__total tnum"><?= num($t) ?></span>
-                      <?php foreach (array_reverse($series, true) as $i => $s): if (empty($col[$s['id']])) continue; ?>
-                        <span class="seg s<?= $i % 6 ?>" style="flex:<?= $col[$s['id']] ?>"></span>
-                      <?php endforeach; ?>
-                    </span>
-                    <span class="chart__x label"><?= e(short_date($d)) ?></span>
-                  </a>
-                <?php endforeach; ?>
-              </div>
-            </div>
-          <?php endif; ?>
-        </section>
 
         <div class="cols">
           <section class="box">
@@ -932,7 +878,7 @@ if ($p === 'kegiatan') {
           <label class="fld"><span class="label">Kelompok</span><input name="kelompok" required maxlength="60" list="kelompok" placeholder="Pilih atau ketik baru"></label>
           <button class="btn btn--primary" type="submit"><?= icon('plus') ?>Tambah</button>
         </form>
-        <p class="mute mb">Kelompok <b><?= e(KELOMPOK_MINGGU) ?></b> dipakai untuk grafik dan rata-rata di Ringkasan. Kegiatan nonaktif tidak muncul di form input, tetapi riwayatnya tetap tersimpan.</p>
+        <p class="mute mb">Kelompok <b><?= e(KELOMPOK_MINGGU) ?></b> dipakai untuk menghitung rata-rata di Ringkasan. Kegiatan nonaktif tidak muncul di form input, tetapi riwayatnya tetap tersimpan.</p>
 
         <section class="box box--flush">
           <div class="table-wrap">

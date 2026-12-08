@@ -47,7 +47,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Login admin: kata sandi di-hash, maksimal 5 percobaan per 15 menit, semua formulir memakai token CSRF
 - [x] Input jumlah jemaat yang hadir untuk semua kegiatan pada satu tanggal sekaligus (tambah, ubah, hapus)
 - [x] Ringkasan: total kehadiran per bulan dibanding bulan lalu, rata-rata per Minggu,
-  grafik 12 Minggu terakhir, dan rekap per kegiatan
+  dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
 - [x] Kelola daftar kegiatan dan akun admin (bisa lebih dari satu admin)
 - [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat di XAMPP
@@ -198,12 +198,12 @@ dipakai**; aktifkan lagi lewat tombol **Restore** di dashboard Supabase.
 **Fitur:**
 
 - **Ringkasan**: total kehadiran per bulan (dibanding bulan lalu), rata-rata per Minggu,
-  grafik 12 Minggu terakhir per kebaktian, dan rekap per kegiatan.
+  dan rekap per kegiatan.
 - **Input presensi**: pilih tanggal, isi jumlah hadir untuk semua kegiatan sekaligus.
   Membuka tanggal yang sudah terisi berarti mengubahnya.
 - **Riwayat**: filter per bulan/kegiatan, hapus data, dan unduh CSV (bisa dibuka di Excel).
 - **Kegiatan**: tambah, ubah nama/kelompok, nonaktifkan, atau hapus kegiatan.
-  Kelompok `Kebaktian Minggu` dipakai untuk grafik dan rata-rata.
+  Kelompok `Kebaktian Minggu` dipakai untuk menghitung rata-rata.
 - **Akun**: ganti kata sandi, tambah atau hapus admin lain.
 
 Daftar kegiatan awal diambil sekali dari `inc/data.php` (kebaktian Minggu, ibadah kategorial,
