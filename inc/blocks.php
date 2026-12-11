@@ -28,22 +28,6 @@ function arrow_link(string $href, string $text, string $class = ''): string
     return '<a href="' . e($href) . '" class="arrow-link label ' . $class . '">' . e($text) . ' ' . icon_arrow() . '</a>';
 }
 
-function pill(string $href, string $text, string $variant = 'ink', bool $external = false): string
-{
-    $ext = $external ? ' target="_blank" rel="noreferrer"' : '';
-    return '<a href="' . e($href) . '" class="pill pill--' . $variant . ' label"' . $ext . '>' . e($text) . ' ' . ($external ? icon_arrow_up() : icon_arrow()) . '</a>';
-}
-
-/** Tautan lompat ke bagian di halaman yang sama, mis. Visi · Misi · Sejarah */
-function anchor_nav(array $items, string $class = ''): string
-{
-    $h = '<nav class="anchors label ' . $class . '" aria-label="Bagian halaman">';
-    foreach ($items as $href => $text) {
-        $h .= '<a href="' . e($href) . '">' . e($text) . '</a>';
-    }
-    return $h . '</nav>';
-}
-
 /** Foto berbingkai, bisa diberi keterangan */
 function photo(string $src, string $alt = '', string $class = '', array $o = []): string
 {
@@ -61,7 +45,7 @@ function photo(string $src, string $alt = '', string $class = '', array $o = [])
 /* ================================================================== */
 /* Header halaman dalam                                                */
 /* ================================================================== */
-/** $extra: HTML tepercaya di bawah judul, mis. anchor_nav() atau tombol */
+/** $extra: HTML tepercaya di bawah judul, mis. tautan bagian halaman atau tombol */
 function page_head(string $kicker, array $title, string $lede = '', string $photo = '', string $extra = ''): void
 {
     ?>
@@ -74,32 +58,6 @@ function page_head(string $kicker, array $title, string $lede = '', string $phot
       <?php if ($extra): ?><div class="page-head__extra reveal" style="--d:.5s"><?= $extra ?></div><?php endif; ?>
       <?php if ($photo): ?><?= photo($photo, '', 'page-head__photo', ['eager' => true]) ?><?php endif; ?>
     </header>
-    <?php
-}
-
-/* ================================================================== */
-/* Kontak: media sosial & email                                        */
-/* ================================================================== */
-function social_list(): void
-{
-    global $socials;
-    ?>
-    <ul class="slist">
-      <?php foreach ($socials as $s): $has = $s['url'] !== ''; $mail = str_starts_with($s['url'], 'mailto:'); ?>
-        <li>
-          <?php if ($has): ?>
-            <a href="<?= e($s['url']) ?>" class="slist__row"<?= $mail ? '' : ' target="_blank" rel="noreferrer"' ?>>
-          <?php else: ?>
-            <div class="slist__row is-empty">
-          <?php endif; ?>
-              <span class="label mute slist__kind"><?= e($s['kind']) ?></span>
-              <span class="slist__name"><?= e($s['label']) ?></span>
-              <span class="slist__handle"><?= $has ? e($s['handle'] ?: preg_replace('#^(mailto:|https?://(www\.)?)#', '', $s['url'])) : 'Tautan menyusul' ?></span>
-              <?= $has ? icon_arrow_up() : '<span></span>' ?>
-          <?= $has ? '</a>' : '</div>' ?>
-        </li>
-      <?php endforeach; ?>
-    </ul>
     <?php
 }
 
@@ -151,46 +109,5 @@ function faq(): void
         </div>
       <?php endforeach; ?>
     </div>
-    <?php
-}
-
-/* ================================================================== */
-/* Peta                                                                */
-/* ================================================================== */
-function map_frame(string $class = ''): void
-{
-    global $church;
-    ?>
-    <div class="map <?= $class ?>">
-      <iframe title="Peta lokasi GKI Kemang Pratama" src="https://www.google.com/maps?q=<?= rawurlencode($church['mapsQuery']) ?>&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    </div>
-    <?php
-}
-
-/* ================================================================== */
-/* Penutup                                                             */
-/* ================================================================== */
-function closing(?string $photo = null): void
-{
-    global $church, $photos;
-    $photo = $photo ?? $photos['crossSunrise'];
-    $next = next_service();
-    $dir = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($church['mapsQuery']);
-    ?>
-    <section class="closing" data-nav-dark>
-      <?= photo($photo, '', 'closing__photo') ?>
-      <div class="closing__shade"></div>
-      <div class="closing__inner wrap">
-        <p class="label closing__next" data-next-label><?= $next['live'] ? 'Sedang berlangsung' : 'Minggu ' . e($next['service']['time']) . ' WIB · ' . e(relative_time($next['secondsUntil'])) ?></p>
-        <?= lines(['Sampai jumpa', '<i class="red2">hari Minggu.</i>'], 'closing__title') ?>
-        <div class="closing__bar">
-          <a href="<?= e($dir) ?>" target="_blank" rel="noreferrer" class="closing__addr"><?= e($church['address']) ?></a>
-          <div class="closing__btns">
-            <?= pill(url('ibadah'), 'Ibadah', 'paper') ?>
-            <?= pill(url('persekutuan'), 'Persekutuan', 'ghost') ?>
-          </div>
-        </div>
-      </div>
-    </section>
     <?php
 }

@@ -26,9 +26,6 @@ function arsip(string $path): string
 
 $photos = [
     'candle'       => un('1561212856-44e9bae482aa', 2000),
-    'crossSunrise' => un('1592818868295-f527dbac420d', 2400),
-    'crossDusk'    => un('1533000759938-aa0ba70beceb', 2200),
-    'crossWall'    => un('1542223533-bfa1cbd335b4', 1800),
     'hero'         => un('1779903672590-7a5debe8acd1', 2200),
     'sanctuary'    => un('1776365412152-bf853de94a53', 1800),
     'bible'        => un('1778866288139-4303cf75bb9c', 1400),
@@ -43,12 +40,6 @@ $photos = [
     'arsipNatal'         => arsip('Liputan Kegiatan Natal di Panti Asuhan KAMI_2013-12-12/DSC_6739.JPG'),
     'arsipPMJD'          => arsip('LIPUTAN PMJD 17 NOVEMBER 2013/picture5.jpg'),
     'arsipPemuda'        => arsip('BINA PENGURUS INTERNAL KOMISI PEMUDA & REMAJA GKI KEMANG PRATAMA_2014-04-22/BinaRP5.jpg'),
-    'persekutuan'        => 'assets/foto/persekutuan.jpeg',
-    'komisi_anak'    => 'assets/foto/komisi_anak.jpeg',
-    'komisi_remaja'    => 'assets/foto/komisi_remaja.jpeg',
-    'komisi_pemuda'    => 'assets/foto/komisi_pemuda.jpeg',
-    'komisi_dewasa'    => 'assets/foto/komisi_dewasa.jpeg',
-    'komisi_jese'   => 'assets/foto/komisi_jese.jpeg',
     'ps_nafiri'    => 'assets/foto/ps_nafiri.jpg',
     'ps_nafiri2'    => 'assets/foto/ps_nafiri2.jpeg',
     'hut_ri'    => 'assets/foto/hut_ri.jpg',
@@ -126,35 +117,23 @@ $categoricalServices = [
 /* ------------------------------------------------------------------ */
 /* Persekutuan (dikelompokkan menurut rentang usia)                    */
 /* ------------------------------------------------------------------ */
-// TODO: cek rentang usia & isi 'jadwal' tiap persekutuan (contoh: 'Sabtu, minggu ke-2 · 18.00').
-// Selama 'jadwal' kosong, tertulis "Jadwal menyusul".
+// Hanya dipakai untuk mengisi daftar kegiatan awal dashboard presensi (inc/db.php).
+// Isi halaman Persekutuan ditulis langsung di persekutuan.html.
 $persekutuan = [
     [
-        'slug'   => 'anak',
         'komisi' => 'Komisi Anak',
-        'short'  => 'Anak',
-        'photo'  => $photos['komisi_anak'],
-        'intro'  => 'Mendukung tumbuh kembang anak secara rohani dalam mengenal Tuhan.',
         'groups' => [
             ['name' => 'Sekolah Minggu', 'body' => 'Beribadah dan memuji Tuhan bersama dengan teman seusia dan guru sekolah minggu.'],
         ],
     ],
     [
-        'slug'   => 'remaja',
         'komisi' => 'Komisi Remaja',
-        'short'  => 'Remaja',
-        'photo'  => $photos['komisi_remaja'],
-        'intro'  => 'Mengarungi masa remaja bersama Tuhan.',
         'groups' => [
             ['name' => 'Ibadah Remaja', 'body' => 'Bertumbuh dalam iman kepada tuhan melalui pujian, doa, dan pembacaan firman Tuhan bersama teman sebaya.'],
         ],
     ],
     [
-        'slug'   => 'pemuda',
         'komisi' => 'Komisi Pemuda',
-        'short'  => 'Pemuda',
-        'photo'  => $photos['komisi_pemuda'],
-        'intro'  => 'Ruang bagi kaum muda untuk bersahabat, bertanya, dan bertumbuh dalam iman.',
         'groups' => [
             ['name' => 'Kebersamaan', 'body' => 'Persekutuan untuk saling mengenal, berbagi cerita, dan menguatkan.'],
             ['name' => 'Growth',      'body' => 'Bertumbuh bersama lewat pendalaman Alkitab dan diskusi.'],
@@ -162,11 +141,7 @@ $persekutuan = [
         ],
     ],
     [
-        'slug'   => 'dewasa',
         'komisi' => 'Komisi Dewasa',
-        'short'  => 'Dewasa',
-        'photo'  => $photos['komisi_dewasa'],
-        'intro'  => 'Persekutuan bagi jemaat dewasa di tengah keluarga, pekerjaan, dan pelayanan.',
         'groups' => [
             ['name' => 'Persekutuan Wanita', 'body' => 'Kaum perempuan bersekutu, berdoa, dan saling menopang.'],
             ['name' => 'Persekutuan Pria',   'body' => 'Kaum pria bersekutu dan bertumbuh sebagai kepala keluarga.'],
@@ -175,11 +150,7 @@ $persekutuan = [
         ],
     ],
     [
-        'slug'   => 'senior',
         'komisi' => 'Komisi Jemaat Senior',
-        'short'  => 'Jemaat Senior',
-        'photo'  => $photos['komisi_jese'],
-        'intro'  => 'Persekutuan bagi para orang tua jemaat untuk tetap bersekutu dan berbagi hikmat.',
         'groups' => [
             ['name' => 'Persekutuan Jemaat Senior', 'body' => 'Ibadah, pujian, dan kebersamaan bagi jemaat usia lanjut.'],
         ],
@@ -187,19 +158,8 @@ $persekutuan = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Permohonan                                                          */
+/* Tanya jawab                                                        */
 /* ------------------------------------------------------------------ */
-// TODO: isi dengan tautan Google Form permohonan (mis. 'https://forms.gle/xxxx').
-// Selama kosong, tombol tertulis "Formulir segera tersedia".
-$permohonanForm = '';
-
-$permohonanTypes = [
-    ['title' => 'Baptis Anak',          'body' => 'Bagi anak dari orang tua anggota jemaat.'],
-    ['title' => 'Baptis Dewasa & Sidi', 'body' => 'Setelah mengikuti kelas katekisasi.'],
-    ['title' => 'Attestasi',             'body' => 'Pindah keanggotaan, masuk atau keluar.'],
-    ['title' => 'Pemberkatan Pernikahan',    'body' => 'Peneguhan dan pemberkatan pernikahan.'],
-];
-
 $faqs = [
     ['q' => 'Bolehkah saya datang walau belum anggota?', 'a' => 'Tentu. Tidak perlu mendaftar. Datang saja.'],
     ['q' => 'Saya sudah dibaptis di gereja lain.',       'a' => 'Ajukan permohonan atestasi masuk. Surat atestasi dari jemaat lama dikirim ke Majelis Jemaat kami.'],
