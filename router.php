@@ -16,10 +16,20 @@ $inside = $file !== false && str_starts_with($file, __DIR__);
 
 // berkas statis & skrip .php yang ada: layani langsung
 if ($inside && is_file($file)) return false;
-if ($path === '/' || $path === '') return false; // index.php
+if ($path === '/' || $path === '') return false; // index.html
 
-// URL rapi: /tentang -> tentang.php
+// URL rapi: /tentang -> tentang.html (halaman statis) atau tentang.php
 $slug = trim($path, '/');
+if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.html")) {
+    // /tentang/ -> /tentang, agar tautan relatif di halaman statis tetap benar
+    if (str_ends_with($path, '/')) {
+        header("Location: /$slug", true, 301);
+        return true;
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    readfile(__DIR__ . "/$slug.html");
+    return true;
+}
 if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.php")) {
     $_SERVER['SCRIPT_NAME'] = "/$slug.php";
     require __DIR__ . "/$slug.php";

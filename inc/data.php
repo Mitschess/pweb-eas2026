@@ -102,41 +102,15 @@ $socials = [
 /* ------------------------------------------------------------------ */
 /* Tentang: visi, misi, sejarah, majelis                               */
 /* ------------------------------------------------------------------ */
-// TODO: cocokkan visi & misi dengan rumusan resmi jemaat
-$visi = 'Menjadi Gereja yang SEHAT, memancarkan KASIH dan mengubah KEHIDUPAN dengan berpusat pada KRISTUS.';
-
-$misi = [
-    ['title' => 'Bertumbuh',     'body' => 'Menumbuhkan pribadi dan jemaat secara utuh dilandasi Firman Tuhan dan selaras dengan ajaran GKI melalui doa dan pengajaran sehat.'],
-    ['title' => 'Peduli',        'body' => 'Menyatakan tindakan saling peduli, berbagi, dan melayani sesama.'],
-    ['title' => 'Memberdayakan', 'body' => 'Menjangkau dan memberdayakan setiap pribadi sebagai bagian dalam pelayanan.'],
-];
-
-$story = [
-    'Tahun 1992, beberapa ibu di Perumahan Bumi Bekasi Baru mengetuk pintu demi pintu mencari keluarga seiman. Lima belas orang lalu berdoa bersama di sebuah ruang tamu.',
-    'Persekutuan kecil itu berpindah dari rumah ke hotel, lalu ke sebuah ruko di Kemang Pratama. Pada 26 September 2005, ia menjadi GKI Kemang Pratama.',
-];
-
-$timeline = [
-    ['year' => '1992', 'title' => 'Lima belas orang berdoa di ruang tamu'],
-    ['year' => '1997', 'title' => 'Diinduki GKI Agus Salim'],
-    ['year' => '2001', 'title' => 'Pindah ke ruko di Kemang Pratama', 'photo' => $photos['arsipSekolahMinggu'], 'archive' => true],
-    ['year' => '2005', 'title' => 'Menjadi jemaat dewasa', 'photo' => $photos['arsipPMJD'], 'archive' => true],
-    ['year' => '2006', 'title' => 'Buletin Mercusuar terbit'],
-    ['year' => '2010', 'title' => 'Komisi Remaja berdiri', 'photo' => $photos['arsipPemuda'], 'archive' => true],
-];
-
-// TODO: isi nama Ketua & Sekretaris Majelis Jemaat (nama pendeta juga mohon dicek ulang).
-// Selama 'name' kosong, tertulis "Nama menyusul".
-$majelis = [
-    ['role' => 'Pendeta Jemaat',            'name' => 'Pdt. Ricardo T. Sitorus', 'photo' => $photos['pendeta']],
-    ['role' => 'Ketua Majelis Jemaat',      'name' => 'Pnt. Rully H. Sinaga',    'photo' => $photos['ketua_mj']],
-    ['role' => 'Sekretaris Majelis Jemaat', 'name' => 'Pnt. Thio Nyuk Fong',     'photo' => $photos['sekretaris_mj']],
-];
+// Halaman Tentang sekarang HTML statis: ubah isinya langsung di tentang.html.
 
 /* ------------------------------------------------------------------ */
 /* Ibadah                                                              */
 /* ------------------------------------------------------------------ */
 // TODO: jadwal diambil dari halaman tahun 2013 — mohon dicek ulang
+// Beranda (index.html) dan Ibadah (ibadah.html) adalah HTML statis: jika jadwal berubah,
+// ubah juga di kedua berkas itu. Data di bawah masih dipakai menu & footer halaman PHP
+// lain, serta dashboard presensi.
 $sundayServices = [
     ['name' => 'Kebaktian Umum 1',  'time' => '07.00', 'hour' => 7,  'minute' => 0],
     ['name' => 'Kebaktian Umum 2', 'time' => '10.00', 'hour' => 10, 'minute' => 0],
@@ -253,6 +227,7 @@ $articles = [
     ['title' => 'Eco Festival',                                   'category' => 'Mercusuar',       'url' => OLD . '/artikel/detail/cat_id/14/id/83.html'],
 ];
 
+// Tiga warta teratas juga tertulis di beranda (index.html): perbarui di sana bila menambah warta.
 $bulletins = [
     ['title' => 'Warta Jemaat No. 790/XXII/15 Nov 2026',               'date' => '15.11.26', 'url' => OLD . '/warta/warta_220403_1648957972.pdf'],
     ['title' => 'Warta Jemaat No. 789/XXII/08 Nov 2026',           'date' => '08.11.26', 'url' => OLD . '/warta/warta_210820_1629466183.pdf'],

@@ -23,11 +23,6 @@ function lines(array $lines, string $class = '', string $tag = 'h2', bool $inVie
     return $h . '</' . $tag . '>';
 }
 
-function count_up(int $to, string $class = ''): string
-{
-    return '<span class="count tnum ' . $class . '" data-count="' . $to . '">' . $to . '</span>';
-}
-
 function arrow_link(string $href, string $text, string $class = ''): string
 {
     return '<a href="' . e($href) . '" class="arrow-link label ' . $class . '">' . e($text) . ' ' . icon_arrow() . '</a>';
@@ -79,97 +74,6 @@ function page_head(string $kicker, array $title, string $lede = '', string $phot
       <?php if ($extra): ?><div class="page-head__extra reveal" style="--d:.5s"><?= $extra ?></div><?php endif; ?>
       <?php if ($photo): ?><?= photo($photo, '', 'page-head__photo', ['eager' => true]) ?><?php endif; ?>
     </header>
-    <?php
-}
-
-/* ================================================================== */
-/* Ibadah                                                              */
-/* ================================================================== */
-function service_times(bool $dark = false): void
-{
-    global $sundayServices;
-    $next = next_service();
-    ?>
-    <div class="times<?= $dark ? ' times--dark' : '' ?>" data-times>
-      <?php foreach ($sundayServices as $i => $s): $isNext = $i === $next['index']; ?>
-        <div class="times__col reveal<?= $isNext ? ' is-next' : '' ?>" style="--d:<?= $i * 0.12 ?>s" data-svc="<?= $i ?>">
-          <p class="label times__name"><?= e($s['name']) ?></p>
-          <p class="times__time tnum"><?= e($s['time']) ?></p>
-          <p class="label times__rel" data-rel><?= $isNext ? ($next['live'] ? '● Berlangsung' : e(relative_time($next['secondsUntil']))) : '&nbsp;' ?></p>
-        </div>
-      <?php endforeach; ?>
-    </div>
-    <?php
-}
-
-function categorical_table(): void
-{
-    global $categoricalServices;
-    ?>
-    <div class="ctable">
-      <?php foreach ($categoricalServices as $c): ?>
-        <div class="ctable__row">
-          <p class="ctable__name"><?= e($c['name']) ?></p>
-          <p class="label mute"><?= e($c['when']) ?></p>
-          <p class="ctable__time tnum"><?= e($c['time']) ?></p>
-        </div>
-      <?php endforeach; ?>
-    </div>
-    <?php
-}
-
-/* ================================================================== */
-/* Sejarah: garis waktu (statis, tanpa scroll horizontal)              */
-/* ================================================================== */
-function timeline(): void
-{
-    global $timeline;
-    ?>
-    <section class="history on-dark" data-nav-dark>
-      <div class="wrap history__inner">
-        <div class="history__head">
-          <?= kicker('Perjalanan', true) ?>
-          <p class="history__title"><span class="nowrap">Penyertaan-Nya</span> <i class="red2">nyata.</i></p>
-        </div>
-        <ol class="history__list">
-          <?php foreach ($timeline as $i => $t): ?>
-            <li class="history__row reveal" style="--d:<?= $i * 0.05 ?>s">
-              <p class="history__year tnum<?= $i % 2 ? ' outline-text outline-light' : '' ?>"><?= e($t['year']) ?></p>
-              <h3 class="history__text"><?= e($t['title']) ?></h3>
-              <?php if (!empty($t['photo'])): ?>
-                <div class="history__thumb"><img src="<?= e($t['photo']) ?>" alt="<?= e($t['title']) ?>" loading="lazy" class="<?= !empty($t['archive']) ? 'is-archive' : 'is-warm' ?>"></div>
-              <?php endif; ?>
-            </li>
-          <?php endforeach; ?>
-          <li class="history__row history__row--now reveal">
-            <p class="history__year red2"><i>Kini</i></p>
-            <h3 class="history__text">Masih terus bertumbuh, bersama Anda.</h3>
-          </li>
-        </ol>
-      </div>
-    </section>
-    <?php
-}
-
-/* ================================================================== */
-/* Persekutuan: daftar komisi (beranda)                                */
-/* ================================================================== */
-function komisi_index(): void
-{
-    global $persekutuan;
-    ?>
-    <ul class="kindex">
-      <?php foreach ($persekutuan as $i => $k): ?>
-        <li><a href="<?= e(url('persekutuan#' . $k['slug'])) ?>" class="kindex__link">
-          <span class="label kindex__no"><?= str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
-          <span class="kindex__name">Komisi <i><?= e($k['short']) ?></i></span>
-          <span class="kindex__meta">
-            <?php if (!empty($k['usia'])): ?><span class="label red"><?= e($k['usia']) ?></span><?php endif; ?>
-            <span><?= e(implode(' · ', array_column($k['groups'], 'name'))) ?></span>
-          </span>
-        </a></li>
-      <?php endforeach; ?>
-    </ul>
     <?php
 }
 
@@ -288,41 +192,5 @@ function closing(?string $photo = null): void
         </div>
       </div>
     </section>
-    <?php
-}
-
-/* ================================================================== */
-/* Nuansa rohani                                                       */
-/* ================================================================== */
-
-/** Jeda ayat: foto penuh, ayat di tengahnya. */
-function verse_band(string $photo, string $verse, string $reference): void
-{
-    ?>
-    <section class="verse" data-nav-dark>
-      <img src="<?= e($photo) ?>" alt="" loading="lazy" class="verse__img">
-      <div class="verse__vignette"></div>
-      <figure class="verse__fig" data-inview>
-        <blockquote><?= e($verse) ?></blockquote>
-        <figcaption class="label"><?= e($reference) ?></figcaption>
-      </figure>
-    </section>
-    <?php
-}
-
-/** Galeri foto tiga kolom (diam, kolom digeser sedikit agar berirama) */
-function photo_gallery(array $columns, string $class = ''): void
-{
-    $offsets = [-7, -3, -8]; // persen, posisi tengah dari geseran galeri lama
-    ?>
-    <div class="gallery <?= $class ?>">
-      <?php foreach ($columns as $c => $col): ?>
-        <div class="gallery__col<?= $c === 2 ? ' gallery__col--lg' : '' ?>" style="--gy:<?= $offsets[$c % 3] ?>%">
-          <?php foreach ($col as $p): ?>
-            <div class="gallery__cell"><img src="<?= e($p['src']) ?>" alt="" loading="lazy" class="<?= !empty($p['archive']) ? 'is-archive' : 'is-warm' ?>"></div>
-          <?php endforeach; ?>
-        </div>
-      <?php endforeach; ?>
-    </div>
     <?php
 }

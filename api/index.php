@@ -13,9 +13,17 @@ $root = dirname(__DIR__);
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 $slug = preg_replace('/\.php$/', '', trim($path, '/'));
 
-$pages = ['index', 'tentang', 'ibadah', 'persekutuan', 'warta', 'artikel', 'permohonan', 'kontak', 'admin',
+// Beranda, Tentang, dan Ibadah adalah HTML statis (index.html, tentang.html, ibadah.html).
+// vercel.json sudah mengarahkan alamatnya langsung ke berkas itu; ini hanya cadangan.
+$static = ['' => 'index', 'index' => 'index', 'tentang' => 'tentang', 'ibadah' => 'ibadah'];
+if (isset($static[$slug])) {
+    header('Content-Type: text/html; charset=utf-8');
+    readfile("$root/{$static[$slug]}.html");
+    exit;
+}
+
+$pages = ['persekutuan', 'warta', 'artikel', 'permohonan', 'kontak', 'admin',
           'pelayanan', 'bergabung']; // dua terakhir: alamat lama, dialihkan
-if ($slug === '') $slug = 'index';
 if (!in_array($slug, $pages, true)) $slug = '404';
 
 $_SERVER['DOCUMENT_ROOT'] = $root;

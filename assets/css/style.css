@@ -191,6 +191,24 @@ body::before {
 .menu__addr { grid-column: span 2; text-transform: none; letter-spacing: normal; }
 @media (min-width: 1024px) { .menu { display: none; } }
 
+/* ---------- halaman HTML statis (beranda, tentang, ibadah): tanpa JavaScript ----------
+   Latar menu atas selalu tampil. Menu HP dibuka-tutup oleh kotak centang #menu-toggle
+   yang dikendalikan <label> "Menu"; letaknya sebelum .nav dan .menu agar bisa
+   dipilih dengan selektor ~ . */
+.nav--static .nav__bar { background: rgba(242, 237, 228, 0.92); border-color: rgba(27, 24, 20, 0.15); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.nav--static .nav__toggle { cursor: pointer; }
+.nav__toggle-close { display: none; }
+.menu--static { visibility: hidden; transition: clip-path 0.7s var(--ease), visibility 0s 0.7s; }
+.menu-check:checked ~ .menu--static { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path 0.7s var(--ease); }
+.menu-check:checked ~ .menu--static .menu__list li { opacity: 1; transform: none; transition-delay: calc(0.15s + var(--i) * 0.05s); }
+.menu-check:checked ~ .nav--static .nav__bar { background: transparent; border-color: transparent; color: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.menu-check:checked ~ .nav--static .burger span:first-child { top: 50%; transform: rotate(45deg); }
+.menu-check:checked ~ .nav--static .burger span:last-child { bottom: auto; top: 50%; transform: rotate(-45deg); }
+.menu-check:checked ~ .nav--static .nav__toggle-open { display: none; }
+.menu-check:checked ~ .nav--static .nav__toggle-close { display: inline; }
+.menu-check:focus-visible ~ .nav--static .nav__toggle { outline: 2px solid var(--red); outline-offset: 4px; }
+@media (max-width: 1023px) { html:has(.menu-check:checked) { overflow: hidden; } }
+
 /* ==================================================================
    Pembuka beranda: video intro layar penuh
    ================================================================== */

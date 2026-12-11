@@ -116,7 +116,8 @@ Untuk memakai Supabase dari XAMPP, aktifkan juga `extension=pdo_pgsql` di `C:\xa
 cukup hubungkan repo ini ke project Vercel. `vercel.json` memakai runtime komunitas
 [`vercel-php`](https://github.com/vercel-community/php) (sudah diarsipkan pemiliknya pada
 29 Okt 2026, jadi tidak ada pembaruan lagi) dan menjalankan PHP di region Singapura (`sin1`).
-Semua URL halaman diarahkan ke `api/index.php`, yang meneruskannya ke halaman PHP di folder utama.
+`/`, `/tentang`, dan `/ibadah` langsung membuka berkas HTML statisnya. URL halaman lain diarahkan ke
+`api/index.php`, yang meneruskannya ke halaman PHP di folder utama.
 **Catatan:** di Vercel sistem berkas hanya bisa dibaca, jadi dashboard presensi perlu database
 Supabase. Lihat [Dashboard presensi di Vercel](#dashboard-presensi-di-vercel-supabase).
 
@@ -218,7 +219,8 @@ Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua for
 
 | Lokasi | Isi |
 |---|---|
-| `index.php`, `tentang.php`, `ibadah.php`, `persekutuan.php`, `warta.php`, `artikel.php`, `permohonan.php`, `kontak.php`, `404.php` | Halaman |
+| `index.html`, `tentang.html`, `ibadah.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di ketiganya |
+| `persekutuan.php`, `warta.php`, `artikel.php`, `permohonan.php`, `kontak.php`, `404.php` | Halaman PHP |
 | `pelayanan.php`, `bergabung.php` | Pengalihan dari alamat lama |
 | `admin.php` | Dashboard presensi |
 | `inc/data.php` | **Semua konten** |
