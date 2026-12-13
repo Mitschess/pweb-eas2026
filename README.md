@@ -1,6 +1,6 @@
 # pweb-eas2026: Website GKI Kemang Pratama
 
-Proyek akhir ER234302 Pemrograman Web (M), Semester Gasal 2026/2027.
+Proyek akhir Pemrograman Web (M), Semester Gasal 2026/2027.
 Kelompok 02 (PWEB_02). Dosen pengampu: Muhammad Alfian dan Bintang Nuralamsyah.
 
 | Nama | NRP | Peran utama |
