@@ -90,7 +90,6 @@ Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` d
 | `assets/css/admin.css`, `assets/js/admin.js` | Gaya & interaksi dashboard |
 | `assets/foto/` | Foto kegiatan dari mitra |
 | `assets/video/` | Video pembuka Beranda dan gambar posternya |
-| `tools/video-intro/` | Sumber animasi video pembuka dan skrip perekamnya (tidak dimuat oleh situs) |
 
 Folder `inc/` dan `storage/` tidak bisa diakses dari browser.
 
