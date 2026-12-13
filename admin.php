@@ -148,6 +148,19 @@ function valid_month(string $s): bool
 }
 
 /** '2026-11-22' → '22 November 2026', $short → '22 Nov 2026', $day → 'Minggu, 22 November 2026' */
+/** Tanggal warta: format YYYY-MM-DD, paling jauh 60 hari ke depan (warta bisa disiapkan lebih dulu) */
+function valid_warta_date(string $s): bool
+{
+    return (bool) preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+        && $s >= '2000-01-01' && $s <= date('Y-m-d', strtotime('+60 days'));
+}
+
+/** Tautan PDF warta: harus alamat http(s) lengkap */
+function valid_pdf_url(string $s): bool
+{
+    return strlen($s) <= 500 && filter_var($s, FILTER_VALIDATE_URL) !== false && (bool) preg_match('#^https?://#i', $s);
+}
+
 function tanggal(string $ymd, bool $short = false, bool $day = false): string
 {
     $t = strtotime($ymd);
@@ -188,6 +201,7 @@ const ICONS = [
     'edit'     => '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     'trash'    => '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    'file'     => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
 ];
 
@@ -280,8 +294,9 @@ function admin_page(string $title, string $active, callable $body, string $actio
     global $user;
     $nav = [
         'ringkasan' => ['Ringkasan', 'chart'],
-        'input'     => ['Input presensi', 'plus'],
+        'input'     => ['Input<span class="side__more"> presensi</span>', 'plus'],
         'riwayat'   => ['Riwayat', 'list'],
+        'warta'     => ['Warta', 'file'],
         'akun'      => ['Akun', 'key'],
     ];
     admin_head(html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8') . ' · Admin Presensi');
@@ -291,7 +306,7 @@ function admin_page(string $title, string $active, callable $body, string $actio
     <div class="side__brand"><?= brand() ?><p class="label">Presensi jemaat</p></div>
     <nav class="side__nav" aria-label="Menu admin">
       <?php foreach ($nav as $k => [$label, $ic]): ?>
-        <a href="<?= e(admin_url($k === 'ringkasan' ? '' : $k)) ?>" class="label<?= $active === $k ? ' is-active' : '' ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><?= e($label) ?></a>
+        <a href="<?= e(admin_url($k === 'ringkasan' ? '' : $k)) ?>" class="label<?= $active === $k ? ' is-active' : '' ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><?= $label /* teks tetap, bukan masukan pengguna */ ?></a>
       <?php endforeach; ?>
     </nav>
     <div class="side__foot">
@@ -483,6 +498,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Data presensi dihapus.');
             redirect($back);
 
+        case 'warta_simpan': // tambah (id kosong) atau ubah warta
+            $wid = (int) post('id');
+            $judul = utf8_substr(post('judul'), 0, 150);
+            $tgl = post('tanggal');
+            $pdf = post('file_pdf');
+            $err = [];
+            if ($judul === '') $err[] = 'Judul warta wajib diisi.';
+            if (!valid_warta_date($tgl)) $err[] = 'Tanggal tidak valid (paling jauh 60 hari ke depan).';
+            if (!valid_pdf_url($pdf)) $err[] = 'Tautan PDF harus alamat lengkap yang diawali https://';
+            if ($err) {
+                $_SESSION['warta_form'] = ['id' => $wid, 'judul' => $judul, 'tanggal' => $tgl, 'file_pdf' => $pdf];
+                flash(implode(' ', $err), 'err');
+                redirect(admin_url('warta', $wid ? ['ubah' => $wid] : []));
+            }
+            if ($wid) {
+                $pdo->prepare('UPDATE warta SET tanggal = ?, judul = ?, file_pdf = ?, dibuat_oleh = ?, updated_at = ? WHERE id = ?')
+                    ->execute([$tgl, $judul, $pdf, $user['username'], db_now(), $wid]);
+                flash('Warta "' . $judul . '" diperbarui.');
+            } else {
+                $pdo->prepare('INSERT INTO warta (tanggal, judul, file_pdf, dibuat_oleh, updated_at) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$tgl, $judul, $pdf, $user['username'], db_now()]);
+                flash('Warta "' . $judul . '" ditambahkan.');
+            }
+            redirect(admin_url('warta'));
+
+        case 'warta_hapus':
+            $pdo->prepare('DELETE FROM warta WHERE id = ?')->execute([(int) post('id')]);
+            flash('Warta dihapus.');
+            redirect(admin_url('warta'));
+
         case 'password':
             $st = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
             $st->execute([$user['id']]);
@@ -601,7 +646,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'warta', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -818,6 +863,71 @@ if ($p === 'riwayat') {
         </section>
         <?php
     }, btn(admin_url('export', $q), 'Unduh CSV', 'outline', 'download') . btn(admin_url('input'), 'Input presensi', 'primary', 'plus'));
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Warta                                                      */
+/* ================================================================== */
+if ($p === 'warta') {
+    $list = $pdo->query('SELECT id, tanggal, judul, file_pdf, dibuat_oleh, updated_at FROM warta ORDER BY tanggal DESC, id DESC')->fetchAll();
+    $ubah = (int) ($_GET['ubah'] ?? 0);
+    $form = ['id' => 0, 'judul' => '', 'tanggal' => date('Y-m-d', strtotime('next sunday')), 'file_pdf' => ''];
+    if ($ubah) {
+        $st = $pdo->prepare('SELECT id, tanggal, judul, file_pdf FROM warta WHERE id = ?');
+        $st->execute([$ubah]);
+        $row = $st->fetch();
+        if ($row) $form = $row; else $ubah = 0;
+    }
+    if (isset($_SESSION['warta_form']) && is_array($_SESSION['warta_form'])) { // isian terakhir yang gagal divalidasi
+        $form = $_SESSION['warta_form'] + $form;
+        unset($_SESSION['warta_form']);
+    }
+
+    admin_page('Warta <i>jemaat</i>', 'warta', function () use ($list, $form, $ubah) {
+        ?>
+        <section class="box">
+          <div class="box__head"><div>
+            <h2 class="box__title"><?= $ubah ? 'Ubah warta' : 'Tambah warta' ?></h2>
+            <p class="label mute">Unggah PDF ke Google Drive (akses: siapa saja yang memiliki link), lalu tempel tautannya</p>
+          </div><?= $ubah ? arrow_link(admin_url('warta'), 'Batal', 'mute') : '' ?></div>
+          <form method="post" class="wform">
+            <?= token_field() ?><input type="hidden" name="aksi" value="warta_simpan"><input type="hidden" name="id" value="<?= (int) $form['id'] ?>">
+            <label class="fld"><span class="label">Tanggal (Minggu)</span><input name="tanggal" type="date" required value="<?= e($form['tanggal']) ?>"></label>
+            <label class="fld wform__judul"><span class="label">Judul</span><input name="judul" required maxlength="150" value="<?= e($form['judul']) ?>" placeholder="Warta Jemaat No. 791/XXII/22 Nov 2026"></label>
+            <label class="fld wform__pdf"><span class="label">Tautan PDF</span><input name="file_pdf" type="url" required maxlength="500" value="<?= e($form['file_pdf']) ?>" placeholder="https://drive.google.com/…"></label>
+            <button class="btn btn--primary" type="submit"><?= icon($ubah ? 'check' : 'plus') ?><?= $ubah ? 'Simpan perubahan' : 'Tambah warta' ?></button>
+          </form>
+        </section>
+
+        <section class="box box--flush">
+          <?php if (!$list): ?>
+            <p class="empty mute">Belum ada warta.</p>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th class="label">Tanggal</th><th class="label">Judul</th><th class="label">Diubah</th><th><span class="sr">Aksi</span></th></tr></thead>
+                <tbody>
+                  <?php foreach ($list as $w): ?>
+                    <tr<?= (int) $w['id'] === $ubah ? ' class="is-editing"' : '' ?>>
+                      <td class="nowrap"><?= e(tanggal($w['tanggal'], true)) ?></td>
+                      <td><a href="<?= e($w['file_pdf']) ?>" target="_blank" rel="noreferrer" class="link-pdf"><?= e($w['judul']) ?></a></td>
+                      <td class="mute nowrap"><small class="label"><?= e($w['dibuat_oleh'] ?: '—') ?></small><?= e($w['updated_at'] ? tanggal(substr($w['updated_at'], 0, 10), true) : '') ?></td>
+                      <td class="acts">
+                        <a href="<?= e(admin_url('warta', ['ubah' => $w['id']])) ?>" class="iconbtn" title="Ubah" aria-label="Ubah warta"><?= icon('edit') ?></a>
+                        <form method="post" data-confirm="Hapus <?= e($w['judul']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="warta_hapus"><input type="hidden" name="id" value="<?= (int) $w['id'] ?>">
+                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus warta"><?= icon('trash') ?></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php endif; ?>
+        </section>
+        <?php
+    }, btn(url('warta'), 'Lihat halaman Warta', 'outline', 'home'));
     exit;
 }
 
