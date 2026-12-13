@@ -19,7 +19,14 @@ if ($inside && is_file($file)) return false;
 if ($path === '/' || $path === '') return false; // index.html
 
 // URL rapi: /tentang -> tentang.html (halaman statis) atau tentang.php
-$slug = trim($path, '/');
+$slug = preg_replace('/\.php$/', '', trim($path, '/'));
+
+// Alamat lama, dialihkan permanen
+$moved = ['pelayanan' => 'persekutuan', 'bergabung' => 'permohonan'];
+if (isset($moved[$slug])) {
+    header("Location: /{$moved[$slug]}", true, 301);
+    return true;
+}
 if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.html")) {
     // /tentang/ -> /tentang, agar tautan relatif di halaman statis tetap benar
     if (str_ends_with($path, '/')) {

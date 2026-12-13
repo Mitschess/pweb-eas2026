@@ -168,35 +168,6 @@ $faqs = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Warta & artikel                                                     */
-/* ------------------------------------------------------------------ */
-const OLD = 'https://gkikemangpratama.org';
-
-$articleCategories = ['Renungan', 'Mercusuar'];
-
-$articles = [
-    ['title' => 'Pemberita yang Rendah Hati',                     'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/107.html'],
-    ['title' => 'Peka dan Hidup dalam Pembaruan',                 'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/106.html'],
-    ['title' => 'Ruang untuk Bersekutu',                          'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/21/id/105.html'],
-    ['title' => 'Membangun Gereja yang Beriman kepada Kristus',   'category' => 'Mercusuar', 'url' => OLD . '/artikel/detail/cat_id/11/id/35.html'],
-    ['title' => 'Rabu Abu: Mengembalikan Tanda Pertobatan',       'category' => 'Mercusuar', 'url' => OLD . '/artikel/detail/cat_id/11/id/28.html'],
-    ['title' => 'Tobat atau Kumat?',                              'category' => 'Mercusuar', 'url' => OLD . '/artikel/detail/cat_id/11/id/32.html'],
-    ['title' => 'Masihkah Keluarga Menjadi Tempat Menabur Asa?',  'category' => 'Renungan',   'url' => OLD . '/artikel/detail/cat_id/12/id/27.html'],
-    ['title' => '“Tolong, Dengarkan Aku…”',                       'category' => 'Mercusuar',   'url' => OLD . '/artikel/detail/cat_id/12/id/31.html'],
-    ['title' => 'Apakah Penyakit Jantung Itu?',                   'category' => 'Renungan',  'url' => OLD . '/artikel/detail/cat_id/13/id/67.html'],
-    ['title' => 'Eco Festival',                                   'category' => 'Mercusuar',       'url' => OLD . '/artikel/detail/cat_id/14/id/83.html'],
-];
-
-// Tiga warta teratas juga tertulis di beranda (index.html): perbarui di sana bila menambah warta.
-$bulletins = [
-    ['title' => 'Warta Jemaat No. 790/XXII/15 Nov 2026',               'date' => '15.11.26', 'url' => OLD . '/warta/warta_220403_1648957972.pdf'],
-    ['title' => 'Warta Jemaat No. 789/XXII/08 Nov 2026',           'date' => '08.11.26', 'url' => OLD . '/warta/warta_210820_1629466183.pdf'],
-    ['title' => 'Warta Jemaat No. 788/XXII/01 Nov 2026',       'date' => '01.11.26', 'url' => OLD . '/warta/warta_210516_1621121788.pdf'],
-    ['title' => 'Warta Jemaat No. 787/XXII/25 Okt 2026', 'date' => '25.10.26', 'url' => OLD . '/warta/warta_210509_1620522287.pdf'],
-    ['title' => 'Warta Jemaat No. 786/XXII/18 Okt 2026', 'date' => '18.10.26', 'url' => OLD . '/warta/warta_210509_1620522287.pdf'],
-];
-
-/* ------------------------------------------------------------------ */
 /* Navigasi                                                            */
 /* ------------------------------------------------------------------ */
 $navItems = [

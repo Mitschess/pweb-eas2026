@@ -62,37 +62,6 @@ function page_head(string $kicker, array $title, string $lede = '', string $phot
 }
 
 /* ================================================================== */
-/* Warta & artikel                                                     */
-/* ================================================================== */
-function bulletin_table(?int $limit = null): void
-{
-    global $bulletins;
-    $list = $limit ? array_slice($bulletins, 0, $limit) : $bulletins;
-    ?>
-    <ul class="btable">
-      <?php foreach ($list as $b): ?>
-        <li><a href="<?= e($b['url']) ?>" target="_blank" rel="noreferrer" class="btable__row">
-          <span class="label mute tnum"><?= e($b['date']) ?></span>
-          <span class="btable__title"><?= e($b['title']) ?></span>
-          <?= icon_arrow_up() ?>
-        </a></li>
-      <?php endforeach; ?>
-    </ul>
-    <?php
-}
-
-function article_row(array $a, bool $show = true): void
-{
-    ?>
-    <a href="<?= e($a['url']) ?>" target="_blank" rel="noreferrer" class="arow" data-group="<?= e($a['category']) ?>"<?= $show ? '' : ' hidden' ?>>
-      <span class="label red arow__cat"><?= e($a['category']) ?></span>
-      <span class="arow__title"><?= e($a['title']) ?></span>
-      <?= icon_arrow_up() ?>
-    </a>
-    <?php
-}
-
-/* ================================================================== */
 /* Tanya jawab                                                         */
 /* ================================================================== */
 function faq(): void
