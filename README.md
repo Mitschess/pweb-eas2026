@@ -50,7 +50,7 @@ mencatat dan merekap kehadiran jemaat.
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
 - [x] Kelola akun admin (bisa lebih dari satu admin). Daftar kegiatan tetap, tidak diubah dari dashboard
-- [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat di XAMPP
+- [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat dijalankan di komputer sendiri
 
 ## Menjalankan di Local
 ```bash
@@ -80,20 +80,16 @@ Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` d
 | Lokasi | Isi |
 |---|---|
 | `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `warta.html`, `artikel.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di kedelapannya |
-| `404.php` | Halaman 404 (PHP) |
-| `admin.php` | Dashboard presensi |
-| `inc/data.php` | **Semua konten** |
-| `inc/layout.php` | Kepala halaman, navigasi, menu ponsel, footer |
-| `inc/blocks.php` | Komponen yang dipakai ulang (jadwal, garis waktu, daftar komisi, media sosial, dll.) |
-| `inc/helpers.php` | Fungsi bantu: URL, escape, ibadah berikutnya |
-| `inc/db.php` | Database presensi (Supabase/PostgreSQL atau SQLite) & sesi login |
+| `404.html` | Halaman 404 (statis, alamatnya absolut karena bisa tampil di alamat mana saja) |
+| `admin.php` | Dashboard presensi (satu-satunya halaman PHP) |
+| `inc/helpers.php` | Fungsi bantu dashboard: URL, escape HTML, potong teks UTF-8, tautan berpanah |
+| `inc/db.php` | Database presensi (Supabase/PostgreSQL atau SQLite), daftar kegiatan tetap, dan sesi login |
 | `inc/config.example.php` | Contoh pengaturan lokal (`DATABASE_URL`, `ADMIN_SETUP_CODE`) |
 | `api/index.php`, `vercel.json` | Menjalankan PHP di Vercel |
-| `assets/css/style.css`, `assets/js/main.js` | Gaya, animasi & interaksi situs |
+| `assets/css/style.css` | Gaya halaman publik |
 | `assets/css/admin.css`, `assets/js/admin.js` | Gaya & interaksi dashboard |
 | `assets/foto/` | Foto kegiatan dari mitra |
 | `assets/video/` | Video pembuka Beranda dan gambar posternya |
-| `tools/video-intro/` | Sumber animasi video pembuka dan skrip perekamnya (tidak dimuat oleh situs) |
 
 Folder `inc/` dan `storage/` tidak bisa diakses dari browser.
 

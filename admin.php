@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
 
 header('X-Frame-Options: DENY');
@@ -565,7 +565,7 @@ if (!$hasUsers) {
         <?php if ($source === 'env'): ?>
           <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b>, yaitu isi <code>ADMIN_SETUP_CODE</code> yang Anda atur di server (Vercel: Settings → Environment Variables).</p>
         <?php else: ?>
-          <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b> dari berkas <code>storage/kode-pemasangan.txt</code> di server (XAMPP: di folder situs ini).</p>
+          <p class="mute">Untuk keamanan, masukkan <b>kode pemasangan</b> dari berkas <code>storage/kode-pemasangan.txt</code> di server (saat dijalankan di komputer sendiri: di folder situs ini).</p>
         <?php endif; ?>
         <form method="post" class="stack">
           <?= token_field() ?><input type="hidden" name="aksi" value="setup">

@@ -37,8 +37,8 @@ dari rencana di proposal:
 
 ## Rancangan struktur data
 
-Konten halaman publik (jadwal, persekutuan, majelis, artikel, warta, media sosial) ditulis sebagai array PHP di
-`inc/data.php`. Database hanya dipakai dashboard presensi. Tabelnya dibuat otomatis oleh `db_migrate()` saat
+Konten halaman publik (jadwal, persekutuan, majelis, artikel, warta, media sosial) ditulis langsung di berkas
+HTML statisnya. Database hanya dipakai dashboard presensi. Tabelnya dibuat otomatis oleh `db_migrate()` saat
 `/admin` pertama kali dibuka.
 
 ```sql
@@ -59,14 +59,15 @@ Contoh satu baris `presensi`:
   catatan: "", dicatat_oleh: "admin", updated_at: "2026-11-22 13:05:41" }
 ```
 
-Daftar kegiatan tetap, diisi sekali dari `inc/data.php` (tiga kebaktian Minggu dan semua persekutuan).
+Daftar kegiatan tetap, ditulis di `KEGIATAN_TETAP` dalam `inc/db.php` (tiga kebaktian Minggu dan semua persekutuan)
+dan diisi sekali saat tabel `kegiatan` masih kosong.
 Dashboard hanya dipakai untuk presensi; menu Kegiatan dihapus pada 13 Desember karena daftarnya tidak berubah.
 
 ## Keputusan desain
 
 **Database punya dua mode: PostgreSQL (Supabase) bila `DATABASE_URL` diisi, SQLite bila kosong.**
 - Di Vercel sistem berkas hanya bisa dibaca, jadi SQLite tidak bisa menyimpan data di sana.
-- Saat dikembangkan di XAMPP, SQLite langsung jalan tanpa perlu membuat akun database.
+- Saat dijalankan di komputer sendiri (`php -S localhost:8090 router.php`), SQLite langsung jalan tanpa perlu membuat akun database.
 - SQL yang dipakai sengaja yang didukung keduanya, misalnya `INSERT … ON CONFLICT … DO UPDATE`.
 
 **Satu kegiatan hanya punya satu angka per tanggal** (`UNIQUE (tanggal, kegiatan_id)`).
@@ -78,7 +79,7 @@ Keputusan lain:
 - **Sesi login disimpan di database**, bukan berkas. Di Vercel tiap permintaan bisa dilayani server yang berbeda,
   jadi berkas sesi dari permintaan sebelumnya belum tentu ada.
 - **Akun admin pertama butuh kode pemasangan.** Halaman `/admin` bisa dibuka siapa saja, jadi tanpa kode itu orang
-  lain bisa membuat akun admin lebih dulu. Di Vercel kodenya diambil dari `ADMIN_SETUP_CODE`, di XAMPP dari berkas
+  lain bisa membuat akun admin lebih dulu. Di Vercel kodenya diambil dari `ADMIN_SETUP_CODE`, di komputer sendiri dari berkas
   `storage/kode-pemasangan.txt`.
 - **Kegiatan yang sudah punya data presensi tidak bisa dihapus** (`ON DELETE RESTRICT`), supaya riwayatnya tetap ada.
 - **CSV memakai BOM dan pemisah `;`**, supaya langsung terbuka rapi di Excel berbahasa Indonesia.
@@ -134,12 +135,13 @@ Keputusan lain:
 ## Alur kode (untuk ditelusuri)
 
 **Saat halaman publik dibuka (misalnya `/tentang`):**
-1. `.htaccess` (Apache), `router.php` (`php -S`), atau `api/index.php` (Vercel) mengarahkan `/tentang` ke `tentang.php`.
-2. `tentang.php` memanggil `require inc/layout.php`, yang ikut memuat `data.php`, `helpers.php`, dan `blocks.php`.
-3. `page_start()` mencetak `<head>`, navigasi, dan menu ponsel.
-4. Isi halaman dirakit dari fungsi di `blocks.php` dengan data dari `data.php`.
-5. `page_end()` mencetak footer dan jadwal ibadah dalam `<script type="application/json">`. `main.js` membacanya
-   untuk hitung mundur ibadah berikutnya.
+1. `vercel.json` (Vercel) atau `router.php` (`php -S` di komputer sendiri) membuka `tentang.html` secara langsung.
+2. Semua halaman publik adalah HTML statis tanpa PHP dan JavaScript; isinya ditulis langsung di berkasnya.
+
+**Saat alamat lain dibuka (misalnya `/admin` atau alamat yang tidak ada):**
+1. `vercel.json` meneruskannya ke `api/index.php`, yang menjalankan `admin.php` atau menampilkan `404.html`
+   dengan status 404 (di komputer sendiri, `router.php` yang melakukannya).
+2. `admin.php` hanya memuat `inc/helpers.php` (fungsi bantu) dan `inc/db.php` (database dan sesi login).
 
 **Saat admin login:**
 1. Formulir mengirim `aksi=login`, lalu `token_ok()` mengecek token CSRF.

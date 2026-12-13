@@ -1,8 +1,8 @@
 <?php
 /**
  * Router untuk server bawaan PHP (hanya untuk uji coba lokal):
- *   php -S localhost:8080 router.php
- * Di Apache/XAMPP/hosting, aturan yang sama ada di .htaccess.
+ *   php -S localhost:8090 router.php
+ * Di Vercel, aturan yang sama ada di vercel.json (dan api/index.php).
  */
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 
@@ -18,7 +18,7 @@ $inside = $file !== false && str_starts_with($file, __DIR__);
 if ($inside && is_file($file)) return false;
 if ($path === '/' || $path === '') return false; // index.html
 
-// URL rapi: /tentang -> tentang.html (halaman statis) atau tentang.php
+// URL rapi: /tentang -> tentang.html (halaman statis), /admin -> admin.php
 $slug = preg_replace('/\.php$/', '', trim($path, '/'));
 
 // Alamat lama, dialihkan permanen
@@ -27,7 +27,7 @@ if (isset($moved[$slug])) {
     header("Location: /{$moved[$slug]}", true, 301);
     return true;
 }
-if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.html")) {
+if ($slug !== '404' && preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.html")) {
     // /tentang/ -> /tentang, agar tautan relatif di halaman statis tetap benar
     if (str_ends_with($path, '/')) {
         header("Location: /$slug", true, 301);
@@ -43,6 +43,7 @@ if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.php")) {
     return true;
 }
 
-$_SERVER['SCRIPT_NAME'] = '/404.php';
-require __DIR__ . '/404.php';
+http_response_code(404);
+header('Content-Type: text/html; charset=utf-8');
+readfile(__DIR__ . '/404.html');
 return true;

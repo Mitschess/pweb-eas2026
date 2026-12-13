@@ -2,8 +2,8 @@
 /**
  * Pintu masuk untuk Vercel (runtime vercel-php).
  * Vercel hanya menjalankan PHP di folder api/, jadi semua URL halaman
- * diarahkan ke sini (lihat vercel.json), lalu diteruskan ke halaman
- * yang sesuai di folder utama. Di XAMPP/Apache berkas ini tidak dipakai.
+ * yang bukan halaman statis diarahkan ke sini (lihat vercel.json): /admin
+ * menjalankan admin.php, alamat lain menampilkan 404.html. Di komputer sendiri (php -S) perannya digantikan router.php.
  *
  * Catatan: di Vercel sistem berkas hanya-baca, jadi dashboard presensi (/admin)
  * menyimpan datanya di database dari Environment Variable DATABASE_URL (mis. Supabase).
@@ -31,10 +31,16 @@ if (isset($moved[$slug])) {
     exit;
 }
 
-$pages = ['admin'];
-if (!in_array($slug, $pages, true)) $slug = '404';
+// Satu-satunya halaman PHP: dashboard presensi
+if ($slug === 'admin') {
+    $_SERVER['DOCUMENT_ROOT'] = $root;
+    $_SERVER['SCRIPT_NAME'] = '/admin.php';
+    chdir($root);
+    require "$root/admin.php";
+    exit;
+}
 
-$_SERVER['DOCUMENT_ROOT'] = $root;
-$_SERVER['SCRIPT_NAME'] = "/$slug.php";
-chdir($root);
-require "$root/$slug.php";
+// Selain itu: halaman 404 statis
+http_response_code(404);
+header('Content-Type: text/html; charset=utf-8');
+readfile("$root/404.html");
