@@ -9,6 +9,11 @@
  * menyimpan datanya di database dari Environment Variable DATABASE_URL (mis. Supabase).
  * Lihat README bagian "Dashboard presensi di Vercel".
  */
+// Di situs live, pesan error/peringatan PHP dicatat di log Vercel, tidak dicetak ke halaman
+// (bisa merusak unduhan CSV dan membocorkan lokasi berkas).
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 $root = dirname(__DIR__);
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 $slug = preg_replace('/\.php$/', '', trim($path, '/'));
