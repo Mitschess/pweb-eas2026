@@ -1,8 +1,8 @@
 <?php
 /**
  * Router untuk server bawaan PHP (hanya untuk uji coba lokal):
- *   php -S localhost:8080 router.php
- * Di Apache/XAMPP/hosting, aturan yang sama ada di .htaccess.
+ *   php -S localhost:8090 router.php
+ * Di Vercel, aturan yang sama ada di vercel.json (dan api/index.php).
  */
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 

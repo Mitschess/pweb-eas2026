@@ -66,7 +66,7 @@ Dashboard hanya dipakai untuk presensi; menu Kegiatan dihapus pada 13 Desember k
 
 **Database punya dua mode: PostgreSQL (Supabase) bila `DATABASE_URL` diisi, SQLite bila kosong.**
 - Di Vercel sistem berkas hanya bisa dibaca, jadi SQLite tidak bisa menyimpan data di sana.
-- Saat dikembangkan di XAMPP, SQLite langsung jalan tanpa perlu membuat akun database.
+- Saat dijalankan di komputer sendiri (`php -S localhost:8090 router.php`), SQLite langsung jalan tanpa perlu membuat akun database.
 - SQL yang dipakai sengaja yang didukung keduanya, misalnya `INSERT … ON CONFLICT … DO UPDATE`.
 
 **Satu kegiatan hanya punya satu angka per tanggal** (`UNIQUE (tanggal, kegiatan_id)`).
@@ -78,7 +78,7 @@ Keputusan lain:
 - **Sesi login disimpan di database**, bukan berkas. Di Vercel tiap permintaan bisa dilayani server yang berbeda,
   jadi berkas sesi dari permintaan sebelumnya belum tentu ada.
 - **Akun admin pertama butuh kode pemasangan.** Halaman `/admin` bisa dibuka siapa saja, jadi tanpa kode itu orang
-  lain bisa membuat akun admin lebih dulu. Di Vercel kodenya diambil dari `ADMIN_SETUP_CODE`, di XAMPP dari berkas
+  lain bisa membuat akun admin lebih dulu. Di Vercel kodenya diambil dari `ADMIN_SETUP_CODE`, di komputer sendiri dari berkas
   `storage/kode-pemasangan.txt`.
 - **Kegiatan yang sudah punya data presensi tidak bisa dihapus** (`ON DELETE RESTRICT`), supaya riwayatnya tetap ada.
 - **CSV memakai BOM dan pemisah `;`**, supaya langsung terbuka rapi di Excel berbahasa Indonesia.
@@ -134,12 +134,13 @@ Keputusan lain:
 ## Alur kode (untuk ditelusuri)
 
 **Saat halaman publik dibuka (misalnya `/tentang`):**
-1. `.htaccess` (Apache), `router.php` (`php -S`), atau `api/index.php` (Vercel) mengarahkan `/tentang` ke `tentang.php`.
-2. `tentang.php` memanggil `require inc/layout.php`, yang ikut memuat `data.php`, `helpers.php`, dan `blocks.php`.
-3. `page_start()` mencetak `<head>`, navigasi, dan menu ponsel.
-4. Isi halaman dirakit dari fungsi di `blocks.php` dengan data dari `data.php`.
-5. `page_end()` mencetak footer dan jadwal ibadah dalam `<script type="application/json">`. `main.js` membacanya
-   untuk hitung mundur ibadah berikutnya.
+1. `vercel.json` (Vercel) atau `router.php` (`php -S` di komputer sendiri) membuka `tentang.html` secara langsung.
+2. Semua halaman publik adalah HTML statis tanpa PHP dan JavaScript; isinya ditulis langsung di berkasnya.
+
+**Saat alamat lain dibuka (misalnya `/admin` atau alamat yang tidak ada):**
+1. `vercel.json` meneruskannya ke `api/index.php`, yang memanggil `admin.php` atau `404.php`
+   (di komputer sendiri, `router.php` yang melakukannya).
+2. `404.php` memakai `inc/layout.php` (`page_start()` dan `page_end()`) untuk header, menu, dan footer.
 
 **Saat admin login:**
 1. Formulir mengirim `aksi=login`, lalu `token_ok()` mengecek token CSRF.

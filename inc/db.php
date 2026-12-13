@@ -6,7 +6,7 @@ declare(strict_types=1);
  *
  * - DATABASE_URL diisi (PostgreSQL, mis. Supabase): data disimpan di sana. Wajib di Vercel,
  *   karena sistem berkas Vercel hanya bisa dibaca.
- * - DATABASE_URL kosong: SQLite di storage/presensi.sqlite (XAMPP / hosting PHP biasa).
+ * - DATABASE_URL kosong: SQLite di storage/presensi.sqlite (komputer sendiri).
  *
  * Pengaturan dibaca dari Environment Variables, atau dari inc/config.local.php
  * (salin dari inc/config.example.php). Tabel dibuat otomatis saat pertama dipakai.
