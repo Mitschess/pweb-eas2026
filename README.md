@@ -5,9 +5,9 @@ Kelompok 02 (PWEB_02). Dosen pengampu: Muhammad Alfian dan Bintang Nuralamsyah.
 
 | Nama | NRP | Peran utama |
 |---|---|---|
-| Hilmi Taqiyuddin Haq | 5053251012 | Ketua; frontend, UI/UX, dan deployment |
-| Matahari Gracio Sinaga | 5053251049 | Fitur dinamis: presensi, rekap laporan, dan PWA |
-| Muhammad Zaydan Anugrah Pratama | 5053251040 | Backend dan database |
+| Hilmi Taqiyuddin Haq | 5053251012 | Ketua; Frontend, database dan deployment |
+| Matahari Gracio Sinaga | 5053251049 | Fitur dinamis: FE Admin, UI/UX, rekap laporan |
+| Muhammad Zaydan Anugrah Pratama | 5053251040 | Backend admin dan database |
 
 ## Mitra dan masalahnya
 
