@@ -34,7 +34,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Tampilan rapi di layar HP 360 px tanpa gulir mendatar (sudah dicek di 9 halaman situs live)
 - [x] Halaman Kontak dengan tautan WhatsApp dan peta lokasi
 - [x] Formulir dengan validasi dan pesan error di halaman (login admin, pemasangan admin pertama,
-  input presensi dan akun)
+  input presensi, warta, dan akun)
 - [x] Konten dari mitra: pendeta dan majelis, jadwal ibadah, persekutuan, kontak, media sosial, foto kegiatan
 - [x] Sudah dideploy di Vercel dengan HTTPS dan domain sendiri
 - [x] SEO dasar: judul halaman, deskripsi meta, dan teks alternatif gambar (gambar pratinjau belum, lihat di bawah)

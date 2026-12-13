@@ -1,14 +1,14 @@
 # AI-LOG
 
 AI yang dipakai: **Claude (Claude Code, aplikasi desktop)**, dipakai oleh Hilmi dari 9 November sampai
-7 Desember 2026 dalam beberapa sesi percakapan. Prompt dikutip apa adanya; bagian yang panjang disingkat
+13 Desember 2026 dalam beberapa sesi percakapan. Prompt dikutip apa adanya; bagian yang panjang disingkat
 dengan "…".
 
 Situs sempat dibuat dua kali. Versi pertama memakai React + Vite dan tidak dipakai lagi (ada di luar repo).
 Versi kedua dibuat ulang hanya dengan HTML, CSS, JS, dan PHP, dan itulah isi repo ini. Entri di bawah
 dikelompokkan per tahap, sesuai urutan commit.
 
-Bagian 1–10 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zaydan dicatat di bagian akhir.
+Bagian 1–11 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zaydan dicatat di bagian akhir.
 
 ### 1. Versi pertama (React), tidak dipakai (9 November)
 
@@ -149,6 +149,20 @@ Bagian 1–10 adalah pemakaian AI oleh Hilmi. Pemakaian AI oleh Matahari dan Zay
     begitu pula judul yang naik dari garis, teks dan foto yang muncul saat digulir, ayat yang muncul dari kabut,
     angka yang menghitung naik, garis kemajuan baca, menu yang bersembunyi saat digulir, dan foto galeri yang membesar
 - **Diubah:** —
+
+### 11. Kelola warta (CRUD) dan tampilan 360 px (13 Desember)
+
+- **Prompt:**
+  - "oh iya dan cek apakah semua ui nya itu sudah bagus ketika berjalan di 360px?"
+  - "wait ini kan di proposal itu warta termasuk keberjhasilan, jadi apakah anda bisa tambahkan warta crud?"
+  - Lalu saya memilih: PDF warta disimpan sebagai tautan (bukan unggahan), dan daftar warta di Beranda diganti
+    tautan ke halaman Warta ("Ganti jadi tautan saja").
+- **Dipakai:**
+  - Pengecekan 360 px di semua halaman publik dan admin; perbaikan `admin.css` untuk menu admin, kolom Ringkasan,
+    filter Riwayat, dan tabel yang melebar
+  - Tabel `warta` yang dibuat otomatis di `inc/db.php`, menu Warta di `admin.php` (tambah, ubah, hapus, validasi),
+    dan `warta.html` diganti `warta.php` yang membaca dari database
+- **Diubah:** gambar skema database (`database/db_schema.jpeg`) diambil ulang dari Supabase setelah tabel `warta` ada.
 
 ### Pemakaian AI oleh Matahari Gracio Sinaga
 

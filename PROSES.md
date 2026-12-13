@@ -18,7 +18,7 @@ Yang tidak boleh ditampilkan: nilai persembahan dan laporan keuangan gereja.
 
 | Anggota                         | Peran di proposal                  | Yang dikerjakan                                                                                                                                                                                                     |
 | ------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hilmi Taqiyuddin Haq            | Ketua; frontend, UI/UX, deployment | Wireframe; semua halaman (PHP, CSS, JS); dashboard presensi dan koneksi Supabase; deploy Vercel dan domain; merge pull request ke `main`                                                                            |
+| Hilmi Taqiyuddin Haq            | Ketua; frontend, UI/UX, deployment | Wireframe; semua halaman (PHP, CSS, JS); dashboard presensi, kelola warta (CRUD), dan koneksi Supabase; deploy Vercel dan domain; merge pull request ke `main`                                                                            |
 | Matahari Gracio Sinaga          | Presensi dan rekap laporan         | Pertemuan dengan mitra 10 dan 13 November; isi konten dari mitra (pendeta dan majelis, kontak, jadwal), foto kegiatan, dan perbaikan tampilan beberapa halaman (commit `86ebdc4`, `0ab4de9`, `8c35a05`); _lengkapi_ |
 | Muhammad Zaydan Anugrah Pratama | Backend dan database               | Pertemuan dengan mitra 10 dan 13 November; _lengkapi_                                                                                                                                                               |
 
@@ -33,14 +33,14 @@ dari rencana di proposal:
 | Halaman Bergabung dengan formulir yang disimpan ke tabel `pendaftaran`                         | Halaman Permohonan dengan tautan Google Form                                 | Revisi mitra poin 5                                                |
 | Formulir kontak                                                                                | Dihapus. Kontak berisi Instagram, email, YouTube, telepon/WhatsApp, dan peta | Revisi mitra poin 6 dan 7                                          |
 | Artikel menjadi bagian dari Warta                                                              | Menu Artikel terpisah                                                        | Revisi mitra poin 4                                                |
-| Admin: CRUD warta, kehadiran jemaat, kehadiran petugas                                         | Baru presensi jumlah jemaat                                                  | Revisi poin 8 hanya meminta presensi. CRUD warta dan data petugas. |
-| 7 tabel (`admin`, `warta`, `kegiatan`, `petugas`, `kehadiran`, `tugas_petugas`, `pendaftaran`) | 5 tabel (di bawah)                                                           | Menyesuaikan fitur yang dibuat                                     |
+| Admin: CRUD warta, kehadiran jemaat, kehadiran petugas | CRUD warta (judul, tanggal, tautan PDF) dan presensi jumlah jemaat | Revisi poin 8 hanya meminta presensi; CRUD warta tetap dibuat karena termasuk indikator keberhasilan di proposal. Data petugas belum dibuat |
+| 7 tabel (`admin`, `warta`, `kegiatan`, `petugas`, `kehadiran`, `tugas_petugas`, `pendaftaran`) | 6 tabel (di bawah) | Menyesuaikan fitur yang dibuat |
 
 ## Rancangan struktur data
 
-Konten halaman publik (jadwal, persekutuan, majelis, artikel, warta, media sosial) ditulis langsung di berkas
-HTML statisnya. Database hanya dipakai dashboard presensi. Tabelnya dibuat otomatis oleh `db_migrate()` saat
-`/admin` pertama kali dibuka.
+Konten halaman publik (jadwal, persekutuan, majelis, artikel, media sosial) ditulis langsung di berkas
+HTML statisnya. Database dipakai dashboard presensi dan daftar warta. Tabelnya dibuat otomatis oleh `db_migrate()`
+(dan `db_migrate_warta()` untuk tabel `warta`) saat `/admin` atau `/warta` pertama kali dibuka.
 
 ```sql
 users          (id, username, password_hash, created_at)
@@ -51,7 +51,11 @@ presensi       (id, tanggal, kegiatan_id → kegiatan, jumlah, catatan, dicatat_
                -- UNIQUE (tanggal, kegiatan_id); jumlah >= 0
 login_attempts (ip, waktu)          -- untuk membatasi percobaan login
 sesi           (id, data, diubah)   -- sesi login PHP
+warta          (id, tanggal, judul, file_pdf, dibuat_oleh, updated_at)
+               -- file_pdf: tautan PDF (mis. Google Drive); tanggal: hari Minggu terbitnya warta
 ```
+
+Gambar skemanya ada di `database/db_schema.jpeg`, dan definisinya di `database/database_schema.sql`.
 
 Contoh satu baris `presensi`:
 
@@ -86,6 +90,11 @@ Keputusan lain:
   lain bisa membuat akun admin lebih dulu. Di Vercel kodenya diambil dari `ADMIN_SETUP_CODE`, di komputer sendiri dari berkas
   `storage/kode-pemasangan.txt`.
 - **Kegiatan yang sudah punya data presensi tidak bisa dihapus** (`ON DELETE RESTRICT`), supaya riwayatnya tetap ada.
+- **Warta disimpan sebagai tautan PDF, bukan unggahan berkas.** Sistem berkas Vercel hanya bisa dibaca, jadi PDF
+  tidak bisa disimpan di server. Admin mengunggah PDF ke Google Drive lalu menempel tautannya; tautan harus diawali
+  `https://`. Saat tabel `warta` pertama kali dibuat, lima warta lama ikut dimasukkan (`WARTA_AWAL` di `inc/db.php`).
+- **Beranda hanya menautkan ke halaman Warta.** Beranda tetap HTML statis, jadi daftar warta tidak ditulis di sana
+  supaya tidak basi saat admin menambah warta baru.
 - **CSV memakai BOM dan pemisah `;`**, supaya langsung terbuka rapi di Excel berbahasa Indonesia.
 - **Tabel di Supabase memakai Row Level Security tanpa aturan.** Tabel tidak bisa dibaca lewat API publik Supabase,
   hanya lewat koneksi database milik situs ini.
@@ -152,9 +161,9 @@ Keputusan lain:
 
 **Saat alamat lain dibuka (misalnya `/admin` atau alamat yang tidak ada):**
 
-1. `vercel.json` meneruskannya ke `api/index.php`, yang menjalankan `admin.php` atau menampilkan `404.html`
+1. `vercel.json` meneruskannya ke `api/index.php`, yang menjalankan `admin.php` atau `warta.php`, atau menampilkan `404.html`
    dengan status 404 (di komputer sendiri, `router.php` yang melakukannya).
-2. `admin.php` hanya memuat `inc/helpers.php` (fungsi bantu) dan `inc/db.php` (database dan sesi login).
+2. `admin.php` dan `warta.php` memuat `inc/helpers.php` (fungsi bantu) dan `inc/db.php` (database dan sesi login).
 
 **Saat admin login:**
 
@@ -173,6 +182,15 @@ Keputusan lain:
 4. `flash()` menyimpan pesan berhasil atau error, lalu halaman dialihkan kembali (pola Post/Redirect/Get), jadi
    menekan refresh tidak mengirim ulang data.
 
+**Saat warta ditambah atau diubah (menu Warta di `/admin`):**
+
+1. Formulir mengirim `aksi=warta_simpan` beserta `id` (kosong berarti tambah), `tanggal`, `judul`, dan `file_pdf`.
+2. Judul wajib diisi, `valid_warta_date()` menolak tanggal tidak valid atau lebih dari 60 hari ke depan, dan
+   `valid_pdf_url()` menolak tautan yang bukan alamat `http(s)://` lengkap. Kalau ada yang salah, isian disimpan
+   di sesi supaya tidak hilang, lalu pesan error ditampilkan.
+3. Kalau valid, data disimpan dengan `INSERT` atau `UPDATE`; hapus memakai `aksi=warta_hapus` setelah konfirmasi.
+4. Halaman `/warta` (`warta.php`) memanggil `warta_terbaru()`, yang mengambil semua warta urut dari tanggal terbaru.
+
 ## Langkah pengerjaan
 
 1. 9 November: membuat prototipe redesign situs gereja (React), lalu deploy ke Vercel untuk dicoba
@@ -188,3 +206,7 @@ Keputusan lain:
 10. 25 dan 27 November: menambah foto kegiatan, foto pendeta dan majelis, serta merapikan tampilan beberapa halaman (PR #7 dan #8)
 11. 5 Desember: melengkapi README, AI-LOG, dan PROSES
 12. 7 Desember: mengurangi efek animasi atas saran dosen; intro diganti video layar penuh di Beranda
+13. 11–13 Desember: semua halaman publik dijadikan HTML statis, admin dikhususkan untuk presensi, dan berkas yang
+    tidak dipakai lagi dihapus (PR #10, #12–#16)
+14. 13 Desember: menambah kelola warta (CRUD) di dashboard, halaman Warta membaca dari database, dan merapikan
+    tampilan admin di layar 360 px (PR #17)
