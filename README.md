@@ -52,16 +52,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Kelola daftar kegiatan dan akun admin (bisa lebih dari satu admin)
 - [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat di XAMPP
 
-**Fitur tambahan**
-- [x] Hitung mundur ke ibadah berikutnya (waktu WIB)
-- [x] Video pembuka layar penuh di Beranda (salib bercahaya, nama gereja, dan Yohanes 8:12).
-  Video ini menggantikan intro salib dan efek jendela salib, supaya situs tidak terlalu banyak efek.
-- [x] Filter kategori artikel, tetap jalan walau JavaScript mati
-
-## Menjalankan
-
-**Opsi A, server bawaan PHP di Local**
-
+## Menjalankan di Local
 ```bash
 php -S localhost:8090 router.php
 ```
@@ -83,81 +74,6 @@ Lalu buka http://localhost:8090.
 | `/admin` | Dashboard presensi (perlu login) |
 
 Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` dan `/permohonan`.
-
-## Mengubah konten
-
-Cukup edit `inc/data.php`. Yang masih perlu diisi atau dicek:
-
-- [ ] Tautan Google Form permohonan: ganti tombol "Formulir segera tersedia" di `permohonan.html`
-- [ ] Warta terbaru beserta berkas PDF-nya: di `warta.html` (tiga teratas juga di `index.html`)
-- [ ] `$photos`: ganti foto contoh Unsplash dengan foto jemaat di `assets/foto/`
-- [ ] `$visi` dan `$misi`: cocokkan dengan rumusan resmi
-
-Selama tautan atau nama masih kosong, situs menampilkan "Tautan menyusul", "Nama menyusul",
-"Jadwal menyusul", atau "Formulir segera tersedia".
-
-## Dashboard presensi (`/admin`)
-
-Mencatat **jumlah jemaat yang hadir** di tiap kebaktian dan persekutuan.
-Tautan kecil "Admin" ada di bagian bawah footer.
-
-Tempat data disimpan:
-
-- **`DATABASE_URL` diisi** (Supabase / PostgreSQL): di database itu. Wajib di Vercel.
-- **`DATABASE_URL` kosong**: di berkas `storage/presensi.sqlite` (XAMPP / hosting PHP biasa;
-  dibuat otomatis, tidak bisa diakses dari browser, dan tidak ikut di-commit).
-
-Tabel dibuat otomatis saat `/admin` pertama dibuka. Sesi login juga disimpan di database.
-
-**Pemasangan pertama (XAMPP / hosting biasa):**
-
-1. Buka `/admin`. Situs membuat berkas `storage/kode-pemasangan.txt`.
-2. Buka berkas itu di server (XAMPP: di folder situs ini), salin kodenya.
-3. Isi kode, nama pengguna, dan kata sandi untuk membuat akun admin pertama.
-   Berkas kode terhapus otomatis setelah akun dibuat.
-
-### Dashboard presensi di Vercel (Supabase)
-
-1. Buat project gratis di [supabase.com](https://supabase.com). Pilih region
-   **Southeast Asia (Singapore)** agar dekat dengan server Vercel (`sin1`). Catat kata sandi database.
-2. Di project Supabase, klik **Connect**, lalu salin URI di bagian **Transaction pooler**
-   (port `6543`). Ganti `[YOUR-PASSWORD]` dengan kata sandi database.
-   Jangan pakai "Direct connection": Vercel tidak bisa memakainya.
-3. Di Vercel: **Project → Settings → Environment Variables**, tambahkan:
-
-   | Nama | Isi |
-   |---|---|
-   | `DATABASE_URL` | URI dari langkah 2 |
-   | `ADMIN_SETUP_CODE` | kode bebas, minimal 8 karakter, untuk membuat akun admin pertama |
-
-4. Deploy ulang (Deployments → ⋯ → Redeploy), buka `/admin`, isi kode dari `ADMIN_SETUP_CODE`,
-   lalu buat akun admin. Setelah akun pertama ada, kode itu tidak dipakai lagi.
-
-Untuk mencoba Supabase dari XAMPP: salin `inc/config.example.php` menjadi `inc/config.local.php`
-(tidak ikut di-commit) dan isi `DATABASE_URL` di sana.
-
-Tabel di Supabase memakai Row Level Security tanpa aturan, jadi tidak bisa dibaca lewat API publik
-Supabase; hanya situs ini yang bisa. Project Supabase gratis **dijeda bila sekitar seminggu tidak
-dipakai**; aktifkan lagi lewat tombol **Restore** di dashboard Supabase.
-
-**Fitur:**
-
-- **Ringkasan**: total kehadiran per bulan (dibanding bulan lalu), rata-rata per Minggu,
-  dan rekap per kegiatan.
-- **Input presensi**: pilih tanggal, isi jumlah hadir untuk semua kegiatan sekaligus.
-  Membuka tanggal yang sudah terisi berarti mengubahnya.
-- **Riwayat**: filter per bulan/kegiatan, hapus data, dan unduh CSV (bisa dibuka di Excel).
-- **Kegiatan**: tambah, ubah nama/kelompok, nonaktifkan, atau hapus kegiatan.
-  Kelompok `Kebaktian Minggu` dipakai untuk menghitung rata-rata.
-- **Akun**: ganti kata sandi, tambah atau hapus admin lain.
-
-Daftar kegiatan awal diambil sekali dari `inc/data.php` (kebaktian Minggu, ibadah kategorial,
-dan semua persekutuan). Setelah itu diatur dari menu Kegiatan.
-
-Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua formulir memakai token CSRF.
-
-**Cadangan data:** unduh CSV dari menu Riwayat secara berkala. Di XAMPP, salin juga berkas
-`storage/presensi.sqlite`.
 
 ## Struktur
 
