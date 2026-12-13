@@ -133,7 +133,6 @@ body::before {
 .pill--paper:hover { background: var(--red-2); color: var(--paper); }
 .pill--ghost { border: 1px solid rgba(242, 237, 228, 0.4); padding-inline: 1.5rem; }
 .pill--ghost:hover { border-color: var(--paper); background: rgba(242, 237, 228, 0.1); }
-.pill--off { border: 1px dashed var(--rule); color: var(--mute); cursor: not-allowed; }
 
 /* tautan lompat antarbagian (Visi · Misi · …) */
 .anchors { display: flex; flex-wrap: wrap; gap: 0.5rem; }
