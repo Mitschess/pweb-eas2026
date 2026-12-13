@@ -209,11 +209,6 @@ function kegiatan_all(bool $onlyActive = false): array
     return db()->query('SELECT * FROM kegiatan' . ($onlyActive ? ' WHERE aktif = 1' : '') . ' ORDER BY urutan, id')->fetchAll();
 }
 
-function kelompok_list(): array
-{
-    return db()->query('SELECT kelompok FROM kegiatan GROUP BY kelompok ORDER BY MIN(urutan)')->fetchAll(PDO::FETCH_COLUMN);
-}
-
 /** Filter halaman riwayat & ekspor: ?bulan=YYYY-MM (atau 'semua') & ?kegiatan=ID */
 function riwayat_filter(): array
 {
@@ -287,7 +282,6 @@ function admin_page(string $title, string $active, callable $body, string $actio
         'ringkasan' => ['Ringkasan', 'chart'],
         'input'     => ['Input presensi', 'plus'],
         'riwayat'   => ['Riwayat', 'list'],
-        'kegiatan'  => ['Kegiatan', 'tag'],
         'akun'      => ['Akun', 'key'],
     ];
     admin_head(html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8') . ' · Admin Presensi');
@@ -489,42 +483,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Data presensi dihapus.');
             redirect($back);
 
-        case 'kegiatan_tambah':
-            $nama = utf8_substr(post('nama'), 0, 80);
-            $kel = utf8_substr(post('kelompok'), 0, 60);
-            if ($nama === '' || $kel === '') {
-                flash('Isi nama kegiatan dan kelompoknya.', 'err');
-                redirect(admin_url('kegiatan'));
-            }
-            $max = (int) $pdo->query('SELECT COALESCE(MAX(urutan), 0) FROM kegiatan')->fetchColumn();
-            $pdo->prepare('INSERT INTO kegiatan (nama, kelompok, urutan) VALUES (?, ?, ?)')->execute([$nama, $kel, $max + 1]);
-            flash("Kegiatan \"$nama\" ditambahkan.");
-            redirect(admin_url('kegiatan'));
-
-        case 'kegiatan_ubah':
-            $nama = utf8_substr(post('nama'), 0, 80);
-            $kel = utf8_substr(post('kelompok'), 0, 60);
-            if ($nama === '' || $kel === '') {
-                flash('Nama dan kelompok tidak boleh kosong.', 'err');
-                redirect(admin_url('kegiatan'));
-            }
-            $pdo->prepare('UPDATE kegiatan SET nama = ?, kelompok = ?, aktif = ? WHERE id = ?')
-                ->execute([$nama, $kel, post('aktif') === '1' ? 1 : 0, (int) post('id')]);
-            flash('Kegiatan diperbarui.');
-            redirect(admin_url('kegiatan'));
-
-        case 'kegiatan_hapus':
-            $id = (int) post('id');
-            $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE kegiatan_id = ?');
-            $st->execute([$id]);
-            if ((int) $st->fetchColumn() > 0) {
-                flash('Kegiatan ini sudah punya data presensi. Nonaktifkan saja agar riwayatnya tetap ada.', 'err');
-            } else {
-                $pdo->prepare('DELETE FROM kegiatan WHERE id = ?')->execute([$id]);
-                flash('Kegiatan dihapus.');
-            }
-            redirect(admin_url('kegiatan'));
-
         case 'password':
             $st = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
             $st->execute([$user['id']]);
@@ -642,7 +600,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -859,56 +817,6 @@ if ($p === 'riwayat') {
         </section>
         <?php
     }, btn(admin_url('export', $q), 'Unduh CSV', 'outline', 'download') . btn(admin_url('input'), 'Input presensi', 'primary', 'plus'));
-    exit;
-}
-
-/* ================================================================== */
-/* Halaman: Kegiatan                                                   */
-/* ================================================================== */
-if ($p === 'kegiatan') {
-    $list = $pdo->query('SELECT k.*, (SELECT COUNT(*) FROM presensi p WHERE p.kegiatan_id = k.id) n FROM kegiatan k ORDER BY k.urutan, k.id')->fetchAll();
-    $kels = kelompok_list();
-
-    admin_page('Daftar <i>kegiatan</i>', 'kegiatan', function () use ($list, $kels) {
-        ?>
-        <datalist id="kelompok"><?php foreach ($kels as $k): ?><option value="<?= e($k) ?>"><?php endforeach; ?></datalist>
-        <form method="post" class="box addbar">
-          <?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_tambah">
-          <label class="fld"><span class="label">Nama kegiatan baru</span><input name="nama" required maxlength="80" placeholder="mis. Kebaktian Natal"></label>
-          <label class="fld"><span class="label">Kelompok</span><input name="kelompok" required maxlength="60" list="kelompok" placeholder="Pilih atau ketik baru"></label>
-          <button class="btn btn--primary" type="submit"><?= icon('plus') ?>Tambah</button>
-        </form>
-        <p class="mute mb">Kelompok <b><?= e(KELOMPOK_MINGGU) ?></b> dipakai untuk menghitung rata-rata di Ringkasan. Kegiatan nonaktif tidak muncul di form input, tetapi riwayatnya tetap tersimpan.</p>
-
-        <section class="box box--flush">
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th class="label">Nama</th><th class="label">Kelompok</th><th class="label">Aktif</th><th class="label num">Data</th><th><span class="sr">Aksi</span></th></tr></thead>
-              <tbody>
-                <?php foreach ($list as $k): $f = 'k' . $k['id']; ?>
-                  <tr>
-                    <td><input form="<?= $f ?>" name="nama" value="<?= e($k['nama']) ?>" maxlength="80" required class="cell-input" aria-label="Nama kegiatan"></td>
-                    <td><input form="<?= $f ?>" name="kelompok" value="<?= e($k['kelompok']) ?>" maxlength="60" list="kelompok" required class="cell-input" aria-label="Kelompok"></td>
-                    <td><label class="switch"><input form="<?= $f ?>" type="checkbox" name="aktif" value="1"<?= $k['aktif'] ? ' checked' : '' ?>><span class="label">Aktif</span></label></td>
-                    <td class="num tnum"><?= num((int) $k['n']) ?></td>
-                    <td class="acts">
-                      <form method="post" id="<?= $f ?>"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_ubah"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
-                        <button class="iconbtn" title="Simpan" aria-label="Simpan perubahan"><?= icon('check') ?></button>
-                      </form>
-                      <?php if (!(int) $k['n']): ?>
-                        <form method="post" data-confirm="Hapus kegiatan <?= e($k['nama']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_hapus"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
-                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus"><?= icon('trash') ?></button>
-                        </form>
-                      <?php endif; ?>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <?php
-    });
     exit;
 }
 
