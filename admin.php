@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
 
 header('X-Frame-Options: DENY');

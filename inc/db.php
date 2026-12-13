@@ -17,6 +17,27 @@ const DB_FILE = __DIR__ . '/../storage/presensi.sqlite';
 /** Kelompok kegiatan yang dipakai untuk grafik & rata-rata kebaktian Minggu */
 const KELOMPOK_MINGGU = 'Kebaktian Minggu';
 
+/**
+ * Daftar kegiatan tetap: [nama, kelompok]. Diisi ke tabel kegiatan hanya saat tabelnya
+ * masih kosong. Dashboard tidak mengubah daftar ini; untuk database yang sudah ada,
+ * ubah langsung di tabel kegiatan (Table Editor Supabase).
+ */
+const KEGIATAN_TETAP = [
+    ['Kebaktian Umum 1', KELOMPOK_MINGGU],
+    ['Kebaktian Umum 2', KELOMPOK_MINGGU],
+    ['Kebaktian Umum 3', KELOMPOK_MINGGU],
+    ['Sekolah Minggu', 'Komisi Anak'],
+    ['Ibadah Remaja', 'Komisi Remaja'],
+    ['Kebersamaan', 'Komisi Pemuda'],
+    ['Growth', 'Komisi Pemuda'],
+    ['Ibadah Pemuda', 'Komisi Pemuda'],
+    ['Persekutuan Wanita', 'Komisi Dewasa'],
+    ['Persekutuan Pria', 'Komisi Dewasa'],
+    ['Bincang Jemaat', 'Komisi Dewasa'],
+    ['Sabtu Berbagi', 'Komisi Dewasa'],
+    ['Persekutuan Jemaat Senior', 'Komisi Jemaat Senior'],
+];
+
 /** Pengaturan: Environment Variable dulu, lalu inc/config.local.php */
 function config(string $key): string
 {
@@ -179,17 +200,9 @@ function db_migrate(PDO $pdo): void
         }
 
         if ((int) $pdo->query('SELECT COUNT(*) FROM kegiatan')->fetchColumn() === 0) {
-            // Daftar kegiatan tetap (tidak diatur dari dashboard): kebaktian Minggu + semua persekutuan.
-            global $sundayServices, $persekutuan;
             $ins = $pdo->prepare('INSERT INTO kegiatan (nama, kelompok, urutan) VALUES (?, ?, ?)');
-            $n = 0;
-            foreach ($sundayServices ?? [] as $s) {
-                $ins->execute([$s['name'], KELOMPOK_MINGGU, ++$n]);
-            }
-            foreach ($persekutuan ?? [] as $k) {
-                foreach ($k['groups'] as $g) {
-                    $ins->execute([$g['name'], $k['komisi'], ++$n]);
-                }
+            foreach (KEGIATAN_TETAP as $i => [$nama, $kelompok]) {
+                $ins->execute([$nama, $kelompok, $i + 1]);
             }
         }
 

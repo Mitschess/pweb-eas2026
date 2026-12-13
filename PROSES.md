@@ -37,8 +37,8 @@ dari rencana di proposal:
 
 ## Rancangan struktur data
 
-Konten halaman publik (jadwal, persekutuan, majelis, artikel, warta, media sosial) ditulis sebagai array PHP di
-`inc/data.php`. Database hanya dipakai dashboard presensi. Tabelnya dibuat otomatis oleh `db_migrate()` saat
+Konten halaman publik (jadwal, persekutuan, majelis, artikel, warta, media sosial) ditulis langsung di berkas
+HTML statisnya. Database hanya dipakai dashboard presensi. Tabelnya dibuat otomatis oleh `db_migrate()` saat
 `/admin` pertama kali dibuka.
 
 ```sql
@@ -59,7 +59,8 @@ Contoh satu baris `presensi`:
   catatan: "", dicatat_oleh: "admin", updated_at: "2026-11-22 13:05:41" }
 ```
 
-Daftar kegiatan tetap, diisi sekali dari `inc/data.php` (tiga kebaktian Minggu dan semua persekutuan).
+Daftar kegiatan tetap, ditulis di `KEGIATAN_TETAP` dalam `inc/db.php` (tiga kebaktian Minggu dan semua persekutuan)
+dan diisi sekali saat tabel `kegiatan` masih kosong.
 Dashboard hanya dipakai untuk presensi; menu Kegiatan dihapus pada 13 Desember karena daftarnya tidak berubah.
 
 ## Keputusan desain
@@ -138,9 +139,9 @@ Keputusan lain:
 2. Semua halaman publik adalah HTML statis tanpa PHP dan JavaScript; isinya ditulis langsung di berkasnya.
 
 **Saat alamat lain dibuka (misalnya `/admin` atau alamat yang tidak ada):**
-1. `vercel.json` meneruskannya ke `api/index.php`, yang memanggil `admin.php` atau `404.php`
-   (di komputer sendiri, `router.php` yang melakukannya).
-2. `404.php` memakai `inc/layout.php` (`page_start()` dan `page_end()`) untuk header, menu, dan footer.
+1. `vercel.json` meneruskannya ke `api/index.php`, yang menjalankan `admin.php` atau menampilkan `404.html`
+   dengan status 404 (di komputer sendiri, `router.php` yang melakukannya).
+2. `admin.php` hanya memuat `inc/helpers.php` (fungsi bantu) dan `inc/db.php` (database dan sesi login).
 
 **Saat admin login:**
 1. Formulir mengirim `aksi=login`, lalu `token_ok()` mengecek token CSRF.
