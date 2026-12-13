@@ -60,7 +60,7 @@ mencatat dan merekap kehadiran jemaat.
 
 ## Fitur yang belum selesai
 
-- CRUD warta mingguan dari dashboard. Daftar warta masih ditulis di `inc/data.php`, dan berkas PDF-nya
+- CRUD warta mingguan dari dashboard. Daftar warta masih ditulis langsung di `warta.html`, dan berkas PDF-nya
   masih berkas dari situs lama.
 - Data petugas dan kehadiran petugas. Dashboard baru mencatat jumlah jemaat yang hadir.
 - PWA (manifest dan service worker).
@@ -116,8 +116,9 @@ Untuk memakai Supabase dari XAMPP, aktifkan juga `extension=pdo_pgsql` di `C:\xa
 cukup hubungkan repo ini ke project Vercel. `vercel.json` memakai runtime komunitas
 [`vercel-php`](https://github.com/vercel-community/php) (sudah diarsipkan pemiliknya pada
 29 Okt 2026, jadi tidak ada pembaruan lagi) dan menjalankan PHP di region Singapura (`sin1`).
-`/`, `/tentang`, `/ibadah`, `/persekutuan`, `/permohonan`, dan `/kontak` langsung membuka berkas HTML statisnya.
-URL halaman lain diarahkan ke `api/index.php`, yang meneruskannya ke halaman PHP di folder utama.
+Semua halaman publik (`/`, `/tentang`, `/ibadah`, `/persekutuan`, `/warta`, `/artikel`, `/permohonan`,
+dan `/kontak`) langsung membuka berkas HTML statisnya, dan alamat lama `/pelayanan` serta `/bergabung`
+dialihkan di `vercel.json`. URL lain diarahkan ke `api/index.php`, yang meneruskannya ke `/admin` atau halaman 404.
 **Catatan:** di Vercel sistem berkas hanya bisa dibaca, jadi dashboard presensi perlu database
 Supabase. Lihat [Dashboard presensi di Vercel](#dashboard-presensi-di-vercel-supabase).
 
@@ -145,7 +146,7 @@ Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` d
 Cukup edit `inc/data.php`. Yang masih perlu diisi atau dicek:
 
 - [ ] Tautan Google Form permohonan: ganti tombol "Formulir segera tersedia" di `permohonan.html`
-- [ ] `$bulletins`: warta terbaru beserta berkas PDF-nya
+- [ ] Warta terbaru beserta berkas PDF-nya: di `warta.html` (tiga teratas juga di `index.html`)
 - [ ] `$photos`: ganti foto contoh Unsplash dengan foto jemaat di `assets/foto/`
 - [ ] `$visi` dan `$misi`: cocokkan dengan rumusan resmi
 
@@ -219,9 +220,8 @@ Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua for
 
 | Lokasi | Isi |
 |---|---|
-| `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di keenamnya |
-| `warta.php`, `artikel.php`, `404.php` | Halaman PHP |
-| `pelayanan.php`, `bergabung.php` | Pengalihan dari alamat lama |
+| `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `warta.html`, `artikel.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di kedelapannya |
+| `404.php` | Halaman 404 (PHP) |
 | `admin.php` | Dashboard presensi |
 | `inc/data.php` | **Semua konten** |
 | `inc/layout.php` | Kepala halaman, navigasi, menu ponsel, footer |

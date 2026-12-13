@@ -8,11 +8,13 @@
   "routes": [
     { "src": "/assets/(.*)", "dest": "/assets/$1" },
     { "src": "/(robots\\.txt|sitemap\\.xml)", "dest": "/$1" },
-    { "src": "/(tentang|ibadah|persekutuan|permohonan|kontak)/", "status": 308, "headers": { "Location": "/$1" } },
+    { "src": "/pelayanan(\\.php)?/?", "status": 308, "headers": { "Location": "/persekutuan" } },
+    { "src": "/bergabung(\\.php)?/?", "status": 308, "headers": { "Location": "/permohonan" } },
+    { "src": "/(tentang|ibadah|persekutuan|warta|artikel|permohonan|kontak)/", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/index\\.(php|html)", "status": 308, "headers": { "Location": "/" } },
-    { "src": "/(tentang|ibadah|persekutuan|permohonan|kontak)\\.(php|html)", "status": 308, "headers": { "Location": "/$1" } },
+    { "src": "/(tentang|ibadah|persekutuan|warta|artikel|permohonan|kontak)\\.(php|html)", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/", "dest": "/index.html" },
-    { "src": "/(tentang|ibadah|persekutuan|permohonan|kontak)", "dest": "/$1.html" },
+    { "src": "/(tentang|ibadah|persekutuan|warta|artikel|permohonan|kontak)", "dest": "/$1.html" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ]
 }

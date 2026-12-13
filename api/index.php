@@ -13,18 +13,25 @@ $root = dirname(__DIR__);
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 $slug = preg_replace('/\.php$/', '', trim($path, '/'));
 
-// Beranda, Tentang, Ibadah, Persekutuan, Permohonan, dan Kontak adalah HTML statis (index.html, tentang.html, dst.).
+// Semua halaman publik adalah HTML statis (index.html, tentang.html, dst.).
 // vercel.json sudah mengarahkan alamatnya langsung ke berkas itu; ini hanya cadangan.
 $static = ['' => 'index', 'index' => 'index', 'tentang' => 'tentang', 'ibadah' => 'ibadah',
-           'persekutuan' => 'persekutuan', 'permohonan' => 'permohonan', 'kontak' => 'kontak'];
+           'persekutuan' => 'persekutuan', 'warta' => 'warta', 'artikel' => 'artikel',
+           'permohonan' => 'permohonan', 'kontak' => 'kontak'];
 if (isset($static[$slug])) {
     header('Content-Type: text/html; charset=utf-8');
     readfile("$root/{$static[$slug]}.html");
     exit;
 }
 
-$pages = ['warta', 'artikel', 'admin',
-          'pelayanan', 'bergabung']; // dua terakhir: alamat lama, dialihkan
+// Alamat lama, dialihkan permanen (vercel.json juga sudah menanganinya).
+$moved = ['pelayanan' => 'persekutuan', 'bergabung' => 'permohonan'];
+if (isset($moved[$slug])) {
+    header('Location: /' . $moved[$slug], true, 301);
+    exit;
+}
+
+$pages = ['admin'];
 if (!in_array($slug, $pages, true)) $slug = '404';
 
 $_SERVER['DOCUMENT_ROOT'] = $root;

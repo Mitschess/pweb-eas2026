@@ -10,13 +10,17 @@ AddDefaultCharset UTF-8
   RewriteRule ^(inc|storage)(/|$) - [F,L]
   RewriteRule ^router\.php$ - [F,L]
 
+  # Alamat lama, dialihkan permanen
+  RewriteRule ^pelayanan(\.php)?/?$ persekutuan [R=301,L]
+  RewriteRule ^bergabung(\.php)?/?$ permohonan [R=301,L]
+
   # URL rapi untuk halaman statis: /tentang  ->  tentang.html
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}.html -f
   RewriteRule ^([a-z0-9-]+)$ $1.html [L]
 
-  # URL rapi: /warta  ->  warta.php
+  # URL rapi: /admin  ->  admin.php
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}.php -f
