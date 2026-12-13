@@ -50,7 +50,7 @@ mencatat dan merekap kehadiran jemaat.
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
 - [x] Kelola akun admin (bisa lebih dari satu admin). Daftar kegiatan tetap, tidak diubah dari dashboard
-- [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat di XAMPP
+- [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat dijalankan di komputer sendiri
 
 ## Menjalankan di Local
 ```bash

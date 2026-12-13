@@ -1,6 +1,6 @@
 <?php
 /**
- * Contoh pengaturan lokal (XAMPP / komputer sendiri).
+ * Contoh pengaturan lokal (komputer sendiri, php -S).
  * Salin berkas ini menjadi inc/config.local.php, lalu isi. Berkas itu tidak ikut di-commit.
  *
  * Di Vercel JANGAN pakai berkas ini: isi nilai yang sama di
@@ -14,6 +14,6 @@ return [
     'DATABASE_URL' => '',
 
     // Kode untuk membuat akun admin pertama (minimal 8 karakter).
-    // Kosong = kode dibuat otomatis di storage/kode-pemasangan.txt (hanya bisa di XAMPP / hosting biasa).
+    // Kosong = kode dibuat otomatis di storage/kode-pemasangan.txt (hanya bisa di komputer sendiri, tidak di Vercel).
     'ADMIN_SETUP_CODE' => '',
 ];

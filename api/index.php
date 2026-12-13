@@ -3,7 +3,7 @@
  * Pintu masuk untuk Vercel (runtime vercel-php).
  * Vercel hanya menjalankan PHP di folder api/, jadi semua URL halaman
  * diarahkan ke sini (lihat vercel.json), lalu diteruskan ke halaman
- * yang sesuai di folder utama. Di XAMPP/Apache berkas ini tidak dipakai.
+ * yang sesuai di folder utama. Di komputer sendiri (php -S) perannya digantikan router.php.
  *
  * Catatan: di Vercel sistem berkas hanya-baca, jadi dashboard presensi (/admin)
  * menyimpan datanya di database dari Environment Variable DATABASE_URL (mis. Supabase).
