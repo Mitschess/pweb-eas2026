@@ -546,8 +546,9 @@ if ($user && $p === 'export') {
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
     $safe = fn($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v; // cegah formula CSV
-    fputcsv($out, ['Tanggal', 'Kegiatan', 'Kelompok', 'Jumlah hadir', 'Catatan', 'Dicatat oleh'], ';');
-    foreach ($st as $r) fputcsv($out, array_map($safe, array_values($r)), ';');
+    // $escape = '' (format CSV standar). Wajib ditulis sejak PHP 8.4, kalau tidak muncul peringatan "Deprecated".
+    fputcsv($out, ['Tanggal', 'Kegiatan', 'Kelompok', 'Jumlah hadir', 'Catatan', 'Dicatat oleh'], ';', '"', '');
+    foreach ($st as $r) fputcsv($out, array_map($safe, array_values($r)), ';', '"', '');
     exit;
 }
 
