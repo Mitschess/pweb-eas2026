@@ -34,7 +34,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Tampilan rapi di layar HP 360 px tanpa gulir mendatar (sudah dicek di 9 halaman situs live)
 - [x] Halaman Kontak dengan tautan WhatsApp dan peta lokasi
 - [x] Formulir dengan validasi dan pesan error di halaman (login admin, pemasangan admin pertama,
-  input presensi, kegiatan, dan akun)
+  input presensi dan akun)
 - [x] Konten dari mitra: pendeta dan majelis, jadwal ibadah, persekutuan, kontak, media sosial, foto kegiatan
 - [x] Sudah dideploy di Vercel dengan HTTPS dan domain sendiri
 - [x] SEO dasar: judul halaman, deskripsi meta, dan teks alternatif gambar (gambar pratinjau belum, lihat di bawah)
@@ -49,7 +49,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Ringkasan: total kehadiran per bulan dibanding bulan lalu, rata-rata per Minggu,
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
-- [x] Kelola daftar kegiatan dan akun admin (bisa lebih dari satu admin)
+- [x] Kelola akun admin (bisa lebih dari satu admin). Daftar kegiatan tetap, tidak diubah dari dashboard
 - [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat di XAMPP
 
 **Fitur tambahan**
@@ -204,12 +204,12 @@ dipakai**; aktifkan lagi lewat tombol **Restore** di dashboard Supabase.
 - **Input presensi**: pilih tanggal, isi jumlah hadir untuk semua kegiatan sekaligus.
   Membuka tanggal yang sudah terisi berarti mengubahnya.
 - **Riwayat**: filter per bulan/kegiatan, hapus data, dan unduh CSV (bisa dibuka di Excel).
-- **Kegiatan**: tambah, ubah nama/kelompok, nonaktifkan, atau hapus kegiatan.
   Kelompok `Kebaktian Minggu` dipakai untuk menghitung rata-rata.
 - **Akun**: ganti kata sandi, tambah atau hapus admin lain.
 
-Daftar kegiatan awal diambil sekali dari `inc/data.php` (kebaktian Minggu, ibadah kategorial,
-dan semua persekutuan). Setelah itu diatur dari menu Kegiatan.
+Daftar kegiatan tetap, diisi sekali dari `inc/data.php` (tiga kebaktian Minggu dan semua persekutuan)
+saat tabel `kegiatan` masih kosong. Dashboard hanya untuk presensi, jadi kalau daftarnya perlu diubah,
+ubah langsung di tabel `kegiatan` (Table Editor Supabase).
 
 Keamanan: kata sandi di-hash, login dibatasi 5 percobaan per 15 menit, semua formulir memakai token CSRF.
 
