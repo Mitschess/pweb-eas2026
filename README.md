@@ -49,6 +49,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Ringkasan: total kehadiran per bulan dibanding bulan lalu, rata-rata per Minggu,
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
+- [x] Kelola warta jemaat (tambah, ubah, hapus): judul, tanggal, dan tautan PDF. Halaman `/warta` langsung membaca dari database
 - [x] Kelola akun admin (bisa lebih dari satu admin). Daftar kegiatan tetap, tidak diubah dari dashboard
 - [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat dijalankan di komputer sendiri
 
@@ -67,11 +68,11 @@ Lalu buka http://localhost:8090.
 | `/tentang` | Visi, misi, sejarah, dan Majelis Jemaat (pendeta, ketua, sekretaris) |
 | `/ibadah` | Jadwal kebaktian Minggu, ibadah kategorial, katekisasi, peta |
 | `/persekutuan` | Komisi Pemuda (Kebersamaan, Growth), Komisi Dewasa (Persekutuan Wanita, Persekutuan Pria, Bincang Jemaat), Komisi Jemaat Senior, menurut rentang usia |
-| `/warta` | Warta jemaat (PDF) |
+| `/warta` | Warta jemaat (PDF), dibaca dari database dan diatur dari dashboard |
 | `/artikel` | Artikel & renungan dengan filter kategori |
 | `/permohonan` | Jenis permohonan dan tautan Google Form untuk mengirim surat permohonan |
 | `/kontak` | Instagram gereja, pemuda, remaja, email gereja, YouTube, telepon/WhatsApp, alamat & peta |
-| `/admin` | Dashboard presensi (perlu login) |
+| `/admin` | Dashboard presensi dan warta (perlu login) |
 
 Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` dan `/permohonan`.
 
@@ -79,11 +80,12 @@ Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` d
 
 | Lokasi | Isi |
 |---|---|
-| `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `warta.html`, `artikel.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di kedelapannya |
+| `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `artikel.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di semuanya (termasuk `warta.php`) |
+| `warta.php` | Halaman Warta: tampilannya sama dengan halaman statis, tetapi daftar wartanya dibaca dari tabel `warta` |
 | `404.html` | Halaman 404 (statis, alamatnya absolut karena bisa tampil di alamat mana saja) |
-| `admin.php` | Dashboard presensi (satu-satunya halaman PHP) |
+| `admin.php` | Dashboard presensi dan warta |
 | `inc/helpers.php` | Fungsi bantu dashboard: URL, escape HTML, potong teks UTF-8, tautan berpanah |
-| `inc/db.php` | Database presensi (Supabase/PostgreSQL atau SQLite), daftar kegiatan tetap, dan sesi login |
+| `inc/db.php` | Database presensi dan warta (Supabase/PostgreSQL atau SQLite), daftar kegiatan tetap, dan sesi login. Tabel dibuat otomatis saat pertama kali dibuka |
 | `inc/config.example.php` | Contoh pengaturan lokal (`DATABASE_URL`, `ADMIN_SETUP_CODE`) |
 | `api/index.php`, `vercel.json` | Menjalankan PHP di Vercel |
 | `assets/css/style.css` | Gaya halaman publik |

@@ -2,8 +2,8 @@
 /**
  * Pintu masuk untuk Vercel (runtime vercel-php).
  * Vercel hanya menjalankan PHP di folder api/, jadi semua URL halaman
- * yang bukan halaman statis diarahkan ke sini (lihat vercel.json): /admin
- * menjalankan admin.php, alamat lain menampilkan 404.html. Di komputer sendiri (php -S) perannya digantikan router.php.
+ * yang bukan halaman statis diarahkan ke sini (lihat vercel.json): /admin dan /warta
+ * menjalankan admin.php dan warta.php, alamat lain menampilkan 404.html. Di komputer sendiri (php -S) perannya digantikan router.php.
  *
  * Catatan: di Vercel sistem berkas hanya-baca, jadi dashboard presensi (/admin)
  * menyimpan datanya di database dari Environment Variable DATABASE_URL (mis. Supabase).
@@ -21,7 +21,7 @@ $slug = preg_replace('/\.php$/', '', trim($path, '/'));
 // Semua halaman publik adalah HTML statis (index.html, tentang.html, dst.).
 // vercel.json sudah mengarahkan alamatnya langsung ke berkas itu; ini hanya cadangan.
 $static = ['' => 'index', 'index' => 'index', 'tentang' => 'tentang', 'ibadah' => 'ibadah',
-           'persekutuan' => 'persekutuan', 'warta' => 'warta', 'artikel' => 'artikel',
+           'persekutuan' => 'persekutuan', 'artikel' => 'artikel',
            'permohonan' => 'permohonan', 'kontak' => 'kontak'];
 if (isset($static[$slug])) {
     header('Content-Type: text/html; charset=utf-8');
@@ -36,12 +36,12 @@ if (isset($moved[$slug])) {
     exit;
 }
 
-// Satu-satunya halaman PHP: dashboard presensi
-if ($slug === 'admin') {
+// Halaman PHP: dashboard (admin) dan Warta (dibaca dari database)
+if (in_array($slug, ['admin', 'warta'], true)) {
     $_SERVER['DOCUMENT_ROOT'] = $root;
-    $_SERVER['SCRIPT_NAME'] = '/admin.php';
+    $_SERVER['SCRIPT_NAME'] = "/$slug.php";
     chdir($root);
-    require "$root/admin.php";
+    require "$root/$slug.php";
     exit;
 }
 

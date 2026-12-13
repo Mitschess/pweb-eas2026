@@ -74,6 +74,11 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 .fld--inline { display: flex; align-items: center; gap: 0.75rem; }
 .fld--inline > .label { white-space: nowrap; }
 .fld--inline input, .fld--inline select { width: auto; min-width: 11rem; }
+@media (max-width: 480px) {
+  /* di HP isian menyusut mengikuti kotak, tidak keluar ke kanan */
+  .fld--inline { min-width: 0; max-width: 100%; }
+  .fld--inline input, .fld--inline select { flex: 1 1 auto; min-width: 0; }
+}
 .inline-form input { width: auto; font-family: var(--mono); font-size: 0.85rem; }
 
 /* ---------- Halaman masuk ---------- */
@@ -124,6 +129,10 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
   .side__foot a { display: none; }
   .side__user { display: none; }
 }
+@media (max-width: 400px) {
+  .side__nav { gap: 1rem; } /* kelima menu muat di layar 360px */
+  .side__more { display: none; } /* "Input presensi" disingkat jadi "Input" */
+}
 
 /* ---------- Pesan ---------- */
 .alert { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; padding: 0.9rem 1.1rem; border-left: 2px solid var(--ink); background: var(--paper-2); }
@@ -137,7 +146,7 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 .box__title { font-size: 1.6rem; line-height: 1.1; font-weight: 400; letter-spacing: -0.015em; }
 .empty { padding: 1.5rem; text-align: center; color: var(--mute); font-style: italic; }
 .empty a { color: var(--red); font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
-.cols { display: grid; gap: 1.5rem; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } /* minmax(0,…): kotak tidak melebar melewati layar HP */
 .cols > .box { margin-bottom: 0; }
 @media (min-width: 1100px) { .cols { grid-template-columns: 1.3fr 1fr; align-items: start; } }
 
@@ -175,8 +184,8 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 .recent a:hover .recent__date { color: var(--red); font-style: italic; }
 .recent__date { display: flex; align-items: center; gap: 0.6rem; }
 .recent__date .ic { color: var(--red); }
-.recent__v { font-size: 1.35rem; font-weight: 300; white-space: nowrap; }
-.recent__v small { color: var(--mute); font-size: 0.6rem; }
+.recent__v { font-size: 1.35rem; font-weight: 300; text-align: right; }
+.recent__v small { color: var(--mute); font-size: 0.6rem; white-space: nowrap; }
 
 /* ---------- Input presensi ---------- */
 .datebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
@@ -203,7 +212,7 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 /* ---------- Tabel ---------- */
 .filterbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; }
 .filterbar { align-items: center; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { position: relative; overflow-x: auto; } /* relative: teks .sr di dalam tabel tidak ikut melebarkan halaman */
 .table { width: 100%; border-collapse: collapse; }
 .table th { padding: 0.85rem 1rem; text-align: left; color: var(--mute); background: var(--paper-2); border-bottom: 1px solid var(--ink); white-space: nowrap; }
 .table td { padding: 0.75rem 1rem; border-top: 1px solid var(--rule); vertical-align: middle; }
@@ -227,3 +236,14 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 .users li > span:nth-child(2) { flex: 1; font-size: 1.15rem; }
 .users small { display: block; margin-top: 0.15rem; font-size: 0.58rem; }
 .users__avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--ink); color: var(--paper); font-style: italic; }
+
+/* ---------- Warta ---------- */
+.wform { display: grid; gap: 1rem; }
+@media (min-width: 760px) {
+  .wform { grid-template-columns: 11rem minmax(0, 1fr); align-items: end; }
+  .wform__pdf { grid-column: 1 / -1; }
+  .wform .btn { justify-self: start; }
+}
+.link-pdf { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.link-pdf:hover { color: var(--red); text-decoration-color: currentColor; }
+.table tr.is-editing td { background: var(--paper-2); }

@@ -1,3 +1,20 @@
+<?php
+/**
+ * Halaman Warta: daftar warta jemaat dibaca dari database (tabel warta).
+ * Warta ditambah, diubah, dan dihapus dari dashboard admin (menu Warta).
+ */
+declare(strict_types=1);
+require __DIR__ . '/inc/helpers.php';
+require __DIR__ . '/inc/db.php';
+
+try {
+    $warta = warta_terbaru();
+} catch (Throwable $e) {
+    error_log('Warta gagal dibaca: ' . $e->getMessage());
+    $warta = [];
+}
+header('Content-Type: text/html; charset=utf-8');
+?>
 <!doctype html>
 <html lang="id">
 <head>
@@ -79,35 +96,21 @@
         <p class="warta__note">Klik judul untuk membuka berkas PDF di tab baru.</p>
         <a href="artikel" class="arrow-link label red mt-8">Cari renungan? Buka Artikel <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
       </div>
-      <!-- Daftar warta, diperbarui manual. Tiga teratas juga tertulis di beranda (index.html). -->
+        <!-- Daftar warta dibaca dari tabel warta; diatur dari dashboard (/admin → Warta) -->
       <div class="warta__b">
+        <?php if ($warta): ?>
         <ul class="btable">
-          <li><a href="https://gkikemangpratama.org/warta/warta_220403_1648957972.pdf" target="_blank" rel="noreferrer" class="btable__row">
-            <span class="label mute tnum">15.11.26</span>
-            <span class="btable__title">Warta Jemaat No. 790/XXII/15 Nov 2026</span>
+          <?php foreach ($warta as $w): ?>
+          <li><a href="<?= e($w['file_pdf']) ?>" target="_blank" rel="noreferrer" class="btable__row">
+            <span class="label mute tnum"><?= e(date('d.m.y', strtotime($w['tanggal']))) ?></span>
+            <span class="btable__title"><?= e($w['judul']) ?></span>
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
           </a></li>
-          <li><a href="https://gkikemangpratama.org/warta/warta_210820_1629466183.pdf" target="_blank" rel="noreferrer" class="btable__row">
-            <span class="label mute tnum">08.11.26</span>
-            <span class="btable__title">Warta Jemaat No. 789/XXII/08 Nov 2026</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-          </a></li>
-          <li><a href="https://gkikemangpratama.org/warta/warta_210516_1621121788.pdf" target="_blank" rel="noreferrer" class="btable__row">
-            <span class="label mute tnum">01.11.26</span>
-            <span class="btable__title">Warta Jemaat No. 788/XXII/01 Nov 2026</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-          </a></li>
-          <li><a href="https://gkikemangpratama.org/warta/warta_210509_1620522287.pdf" target="_blank" rel="noreferrer" class="btable__row">
-            <span class="label mute tnum">25.10.26</span>
-            <span class="btable__title">Warta Jemaat No. 787/XXII/25 Okt 2026</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-          </a></li>
-          <li><a href="https://gkikemangpratama.org/warta/warta_210509_1620522287.pdf" target="_blank" rel="noreferrer" class="btable__row">
-            <span class="label mute tnum">18.10.26</span>
-            <span class="btable__title">Warta Jemaat No. 786/XXII/18 Okt 2026</span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-          </a></li>
+          <?php endforeach; ?>
         </ul>
+        <?php else: ?>
+        <p class="warta__note">Warta belum tersedia. Silakan cek kembali nanti.</p>
+        <?php endif; ?>
       </div>
     </section>
 

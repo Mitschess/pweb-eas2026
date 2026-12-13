@@ -14,7 +14,7 @@
     { "src": "/index\\.(php|html)", "status": 308, "headers": { "Location": "/" } },
     { "src": "/(tentang|ibadah|persekutuan|warta|artikel|permohonan|kontak)\\.(php|html)", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/", "dest": "/index.html" },
-    { "src": "/(tentang|ibadah|persekutuan|warta|artikel|permohonan|kontak)", "dest": "/$1.html" },
+    { "src": "/(tentang|ibadah|persekutuan|artikel|permohonan|kontak)", "dest": "/$1.html" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ]
 }

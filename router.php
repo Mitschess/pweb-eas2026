@@ -38,6 +38,10 @@ if ($slug !== '404' && preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . 
     return true;
 }
 if (preg_match('/^[a-z0-9-]+$/', $slug) && is_file(__DIR__ . "/$slug.php")) {
+    if (str_ends_with($path, '/')) { // /warta/ -> /warta, agar tautan relatif tetap benar
+        header("Location: /$slug", true, 301);
+        return true;
+    }
     $_SERVER['SCRIPT_NAME'] = "/$slug.php";
     require __DIR__ . "/$slug.php";
     return true;
