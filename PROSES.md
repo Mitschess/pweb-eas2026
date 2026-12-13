@@ -59,8 +59,8 @@ Contoh satu baris `presensi`:
   catatan: "", dicatat_oleh: "admin", updated_at: "2026-11-22 13:05:41" }
 ```
 
-Daftar kegiatan awal diisi sekali dari `inc/data.php` (kebaktian Minggu, ibadah kategorial, dan semua persekutuan).
-Setelah itu kegiatan diatur dari menu Kegiatan di dashboard.
+Daftar kegiatan tetap, diisi sekali dari `inc/data.php` (tiga kebaktian Minggu dan semua persekutuan).
+Dashboard hanya dipakai untuk presensi; menu Kegiatan dihapus pada 13 Desember karena daftarnya tidak berubah.
 
 ## Keputusan desain
 
@@ -80,8 +80,7 @@ Keputusan lain:
 - **Akun admin pertama butuh kode pemasangan.** Halaman `/admin` bisa dibuka siapa saja, jadi tanpa kode itu orang
   lain bisa membuat akun admin lebih dulu. Di Vercel kodenya diambil dari `ADMIN_SETUP_CODE`, di XAMPP dari berkas
   `storage/kode-pemasangan.txt`.
-- **Kegiatan yang sudah punya data presensi tidak bisa dihapus** (`ON DELETE RESTRICT`), hanya dinonaktifkan,
-  supaya riwayatnya tetap ada.
+- **Kegiatan yang sudah punya data presensi tidak bisa dihapus** (`ON DELETE RESTRICT`), supaya riwayatnya tetap ada.
 - **CSV memakai BOM dan pemisah `;`**, supaya langsung terbuka rapi di Excel berbahasa Indonesia.
 - **Tabel di Supabase memakai Row Level Security tanpa aturan.** Tabel tidak bisa dibaca lewat API publik Supabase,
   hanya lewat koneksi database milik situs ini.

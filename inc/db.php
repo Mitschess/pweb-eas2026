@@ -179,14 +179,12 @@ function db_migrate(PDO $pdo): void
         }
 
         if ((int) $pdo->query('SELECT COUNT(*) FROM kegiatan')->fetchColumn() === 0) {
-            global $sundayServices, $categoricalServices, $persekutuan;
+            // Daftar kegiatan tetap (tidak diatur dari dashboard): kebaktian Minggu + semua persekutuan.
+            global $sundayServices, $persekutuan;
             $ins = $pdo->prepare('INSERT INTO kegiatan (nama, kelompok, urutan) VALUES (?, ?, ?)');
             $n = 0;
             foreach ($sundayServices ?? [] as $s) {
-                $ins->execute(['Kebaktian ' . $s['name'], KELOMPOK_MINGGU, ++$n]);
-            }
-            foreach ($categoricalServices ?? [] as $c) {
-                $ins->execute([$c['name'], 'Ibadah Kategorial', ++$n]);
+                $ins->execute([$s['name'], KELOMPOK_MINGGU, ++$n]);
             }
             foreach ($persekutuan ?? [] as $k) {
                 foreach ($k['groups'] as $g) {

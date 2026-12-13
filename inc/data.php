@@ -100,18 +100,12 @@ $socials = [
 /* ------------------------------------------------------------------ */
 // TODO: jadwal diambil dari halaman tahun 2013 — mohon dicek ulang
 // Beranda (index.html) dan Ibadah (ibadah.html) adalah HTML statis: jika jadwal berubah,
-// ubah juga di kedua berkas itu. Data di bawah masih dipakai menu & footer halaman PHP
-// lain, serta dashboard presensi.
+// ubah juga di kedua berkas itu. Data di bawah masih dipakai halaman 404 dan
+// daftar kegiatan tetap dashboard presensi (inc/db.php).
 $sundayServices = [
     ['name' => 'Kebaktian Umum 1',  'time' => '07.00', 'hour' => 7,  'minute' => 0],
     ['name' => 'Kebaktian Umum 2', 'time' => '10.00', 'hour' => 10, 'minute' => 0],
     ['name' => 'Kebaktian Umum 3', 'time' => '19.00', 'hour' => 19, 'minute' => 0],
-];
-
-$categoricalServices = [
-    ['name' => 'Sekolah Minggu', 'when' => 'Setiap Minggu',   'time' => '10.00'],
-    ['name' => 'Remaja',         'when' => 'Minggu ke-2 & 4', 'time' => '10.00'],
-    ['name' => 'Pemuda',         'when' => 'Minggu ke-1 & 3', 'time' => '16.00'],
 ];
 
 /* ------------------------------------------------------------------ */
