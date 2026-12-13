@@ -28,7 +28,7 @@ mencatat dan merekap kehadiran jemaat.
 - Dashboard admin: https://www.gkikemangpratama.web.id/admin (perlu login)
 - Repo GitHub: https://github.com/Mitschess/pweb-eas2026
 
-## Fitur yang selesai
+## Fitur 
 
 **Paket wajib**
 - [x] Tampilan rapi di layar HP 360 px tanpa gulir mendatar (sudah dicek di 9 halaman situs live)
@@ -58,72 +58,15 @@ mencatat dan merekap kehadiran jemaat.
   Video ini menggantikan intro salib dan efek jendela salib, supaya situs tidak terlalu banyak efek.
 - [x] Filter kategori artikel, tetap jalan walau JavaScript mati
 
-## Fitur yang belum selesai
-
-- CRUD warta mingguan dari dashboard. Daftar warta masih ditulis langsung di `warta.html`, dan berkas PDF-nya
-  masih berkas dari situs lama.
-- Data petugas dan kehadiran petugas. Dashboard baru mencatat jumlah jemaat yang hadir.
-- PWA (manifest dan service worker).
-- Gambar pratinjau (`og:image`) untuk SEO.
-- Tautan Google Form permohonan. Tombolnya di `permohonan.html` masih bertuliskan
-  "Formulir segera tersedia".
-- Sebagian foto masih foto contoh dari Unsplash.
-
-Perbedaan isi situs dengan proposal (misalnya Pelayanan menjadi Persekutuan) dijelaskan di
-[PROSES.md](PROSES.md#perubahan-dari-proposal). Pemakaian AI dicatat di [AI-LOG.md](AI-LOG.md).
-
----
-
-# Dokumentasi teknis
-
-Situs ini tidak memakai framework, library, maupun proses build. Situs hampir tanpa animasi: yang
-tersisa hanya video pembuka, menu ponsel, filter artikel, dan hitung mundur ibadah, ditulis dengan CSS dan
-JavaScript murni.
-
-**Efek dikurangi atas saran dosen (7 Desember).** Intro salib layar penuh, hero jendela salib, partikel
-cahaya, tirai antarhalaman, parallax, animasi muncul saat digulir (judul, teks, foto, ayat), angka menghitung naik, garis
-kemajuan baca, menu yang bersembunyi saat digulir, dan foto galeri yang membesar juga dihapus. Animasi intro dan jendela salib direkam menjadi video
-`assets/video/intro.mp4` (13 detik, 1920 × 1080, tanpa suara, 1,4 MB) yang diputar berulang memenuhi
-layar di bagian atas Beranda. Bila pengunjung mengaktifkan "kurangi gerakan" di perangkatnya, video tidak diputar
-otomatis.
-
-Sumber video ada di `tools/video-intro/`: `intro.html` berisi animasinya, dan `record.mjs` merekamnya
-frame demi frame lewat Chrome tanpa jendela, lalu menggabungkannya dengan ffmpeg. Untuk merekam ulang
-(butuh Node.js, Google Chrome, dan ffmpeg):
-
-```bash
-node tools/video-intro/record.mjs assets/video
-```
-
 ## Menjalankan
 
-**Opsi A, server bawaan PHP (paling cepat):**
+**Opsi A, server bawaan PHP di Local**
 
 ```bash
 php -S localhost:8090 router.php
 ```
 
-Lalu buka http://localhost:8090. File `router.php` menangani URL rapi (`/tentang`, `/ibadah`, …).
-
-**Opsi B, XAMPP / Apache / hosting biasa:**
-salin folder ini ke `htdocs` (boleh di subfolder, misalnya `htdocs/gki`), lalu buka
-http://localhost/gki. Pastikan `mod_rewrite` aktif agar `.htaccess` bekerja.
-
-Butuh PHP 8.0 atau lebih baru dengan ekstensi `pdo_sqlite` (sudah aktif di XAMPP).
-Untuk memakai Supabase dari XAMPP, aktifkan juga `extension=pdo_pgsql` di `C:\xampp\php\php.ini`.
-
-**Opsi C, Vercel:**
-cukup hubungkan repo ini ke project Vercel. `vercel.json` memakai runtime komunitas
-[`vercel-php`](https://github.com/vercel-community/php) (sudah diarsipkan pemiliknya pada
-29 Okt 2026, jadi tidak ada pembaruan lagi) dan menjalankan PHP di region Singapura (`sin1`).
-Semua halaman publik (`/`, `/tentang`, `/ibadah`, `/persekutuan`, `/warta`, `/artikel`, `/permohonan`,
-dan `/kontak`) langsung membuka berkas HTML statisnya, dan alamat lama `/pelayanan` serta `/bergabung`
-dialihkan di `vercel.json`. URL lain diarahkan ke `api/index.php`, yang meneruskannya ke `/admin` atau halaman 404.
-**Catatan:** di Vercel sistem berkas hanya bisa dibaca, jadi dashboard presensi perlu database
-Supabase. Lihat [Dashboard presensi di Vercel](#dashboard-presensi-di-vercel-supabase).
-
-Di paket Vercel Hobby, hanya commit dari pemilik project (akun Mitschess) yang di-deploy. Anggota lain
-cukup membuka pull request, lalu pemilik project yang menekan tombol merge.
+Lalu buka http://localhost:8090.
 
 ## Halaman
 
