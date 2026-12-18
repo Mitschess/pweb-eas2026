@@ -280,7 +280,7 @@ function auth_page(string $title, callable $body): void
 <body class="auth">
   <main class="auth__card">
     <?= brand() ?>
-    <p class="label mute">Dashboard presensi</p>
+    <p class="label mute">GKI Kemang Pratama</p>
     <?= flash_html() ?>
     <?php $body(); ?>
   </main>

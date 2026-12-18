@@ -35,6 +35,8 @@ function e(?string $s): string
     return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+
+
 function utf8_substr(string $text, int $start, int $length): string
 {
     if (function_exists('mb_substr')) {
