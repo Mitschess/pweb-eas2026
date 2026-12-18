@@ -762,6 +762,7 @@ if ($p === 'input') {
         if ($k['aktif'] || isset($existing[$k['id']])) $groups[$k['kelompok']][] = $k;
     }
 
+
     admin_page('Input <i>presensi</i>', 'input', function () use ($tgl, $existing, $groups) {
         ?>
         <form method="get" class="box datebar">
@@ -812,6 +813,10 @@ if ($p === 'riwayat') {
     if (!in_array(date('Y-m'), $months, true)) array_unshift($months, date('Y-m'));
     $q = ['bulan' => $bulan ?: 'semua'] + ($kid ? ['kegiatan' => $kid] : []);
 
+      foreach ($groups as $kel) {
+        if ($kel['aktif'] || isset($existing[$kel['id']])) $groups[$kel['kategori']][] = $kel;
+    }
+
     admin_page('Riwayat <i>presensi</i>', 'riwayat', function () use ($rows, $months, $bulan, $kid, $q) {
         ?>
         <form method="get" class="box filterbar">
@@ -826,6 +831,10 @@ if ($p === 'riwayat') {
             <select name="kegiatan" data-autosubmit>
               <option value="0">Semua kegiatan</option>
               <?php foreach (kegiatan_all() as $k): ?><option value="<?= (int) $k['id'] ?>"<?= (int) $k['id'] === $kid ? ' selected' : '' ?>><?= e($k['nama']) ?></option><?php endforeach; ?>
+            </select>
+              <select name="kategori" data-autosubmit>
+              <option value="0">Semua kategori</option>
+              <?php foreach (k() as $kel): ?><option value="<?= (int) $kel['id'] ?>"<?= (int) $kel['id'] === $kid ? ' selected' : '' ?>><?= e($kel['nama']) ?></option><?php endforeach; ?>
             </select>
           </label>
           <noscript><button class="btn btn--outline">Terapkan</button></noscript>
