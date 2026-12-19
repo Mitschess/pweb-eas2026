@@ -497,3 +497,72 @@
 
 /* Aplikasi (PWA): daftarkan service worker untuk cache & mode luring */
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
+/* Ajakan memasang aplikasi: banner kecil di bawah layar, muncul sekali.
+   - Chrome/Edge/Samsung Internet (Android & desktop): tombol "Pasang" membuka dialog pasang bawaan browser.
+   - iPhone/iPad (Safari): browser tidak punya dialog pasang, jadi banner berisi petunjuk Bagikan → Tambahkan ke Layar Utama.
+   Tidak muncul bila situs sudah dibuka sebagai aplikasi, atau bila ditolak dalam 14 hari terakhir. */
+(() => {
+  const KEY = 'gki-ajakan-pasang';
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let ditolak = 0;
+  try { ditolak = Number(localStorage.getItem(KEY)) || 0; } catch (e) { /* mode privat */ }
+  if (standalone || Date.now() - ditolak < 14 * 864e5) return;
+
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  let deferred = null;
+  let shown = false;
+
+  const tutup = (simpan) => {
+    const el = document.querySelector('.pasang');
+    if (el) { el.classList.remove('is-on'); setTimeout(() => el.remove(), 500); }
+    if (simpan) try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { /* abaikan */ }
+  };
+
+  const tampil = () => {
+    if (shown || document.documentElement.classList.contains('intro-on')) return;
+    shown = true;
+    const el = document.createElement('aside');
+    el.className = 'pasang';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Pasang aplikasi GKI Kemang Pratama');
+    const share = '<svg viewBox="0 0 24 24" aria-hidden="true" class="pasang__share"><path d="M12 15V3m0 0L8 7m4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+    el.innerHTML =
+      '<img src="/assets/img/icons/icon-192.png" alt="" width="48" height="48" class="pasang__icon">' +
+      '<div class="pasang__text"><p class="pasang__title">Pasang <i>GKI Kemang Pratama</i> di HP?</p>' +
+      (deferred
+        ? '<p class="pasang__sub">Jadwal ibadah & warta jadi sekali ketuk, tetap terbuka tanpa internet.</p></div>' +
+          '<div class="pasang__btns"><button type="button" class="pasang__yes label">Pasang</button><button type="button" class="pasang__no label">Nanti</button></div>'
+        : '<p class="pasang__sub">Ketuk ' + share + ' <b>Bagikan</b>, lalu pilih <b>Tambahkan ke Layar Utama</b>.</p></div>' +
+          '<div class="pasang__btns"><button type="button" class="pasang__no label">Mengerti</button></div>');
+    document.body.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-on')));
+    el.querySelector('.pasang__no').addEventListener('click', () => tutup(true));
+    const yes = el.querySelector('.pasang__yes');
+    if (yes) yes.addEventListener('click', async () => {
+      const d = deferred;
+      deferred = null;
+      tutup(false);
+      if (!d) return;
+      d.prompt();
+      const pilihan = await d.userChoice.catch(() => null);
+      if (!pilihan || pilihan.outcome !== 'accepted') try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { /* abaikan */ }
+    });
+  };
+
+  // muncul beberapa detik setelah halaman (dan intro) selesai, agar tidak menutupi pembuka
+  const nanti = () => setTimeout(function cek() {
+    if (document.documentElement.classList.contains('intro-on')) return setTimeout(cek, 1000);
+    tampil();
+  }, 6000);
+
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // tahan dialog bawaan; dibuka dari tombol "Pasang"
+    deferred = e;
+    if (!shown) nanti();
+  });
+  addEventListener('appinstalled', () => { tutup(false); try { localStorage.setItem(KEY, String(Date.now() + 3650 * 864e5)); } catch (e) { /* abaikan */ } });
+  if (iosSafari) addEventListener('load', nanti);
+})();
