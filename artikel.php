@@ -190,23 +190,36 @@ header('Content-Type: text/html; charset=utf-8');
       <div class="page-head__grid">
         <h1 class="lines t-display">
           <span class="line"><span style="--i:0">Renungan</span></span>
-          <span class="line"><span style="--i:1"><i>&amp; Mercusuar.</i></span></span>
+          <span class="line"><span style="--i:1"><i>&amp; artikel.</i></span></span>
         </h1>
       </div>
     </header>
 
     <section class="wrap artikel">
-      <!-- Filter kategori tanpa JavaScript: tombol radio ini dipilih lewat label di bawah -->
+      <?php
+      // Filter kategori tanpa JavaScript: tombol radio dipilih lewat label; hanya kategori yang punya artikel
+      $adaKat = array_values(array_intersect(ARTIKEL_KATEGORI, array_column($artikel, 'kategori')));
+      $katId = fn (string $k): string => 'kat-' . slug($k);
+      ?>
+      <style>
+        <?php foreach ($adaKat as $k): $i = $katId($k); ?>
+        #<?= $i ?>:checked ~ .row-between [for="<?= $i ?>"] { color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
+        #<?= $i ?>:focus-visible ~ .row-between [for="<?= $i ?>"] { outline: 2px solid var(--red); outline-offset: 2px; }
+        #<?= $i ?>:checked ~ .alist .arow:not([data-group="<?= e($k) ?>"]) { display: none; }
+        <?php endforeach; ?>
+      </style>
       <input type="radio" name="kategori" id="kat-semua" class="kat sr-only" checked>
-      <input type="radio" name="kategori" id="kat-renungan" class="kat sr-only">
-      <input type="radio" name="kategori" id="kat-mercusuar" class="kat sr-only">
+      <?php foreach ($adaKat as $k): ?>
+      <input type="radio" name="kategori" id="<?= $katId($k) ?>" class="kat sr-only">
+      <?php endforeach; ?>
 
       <div class="row-between">
         <p class="kicker"><span></span><?= count($artikel) ?> tulisan</p>
         <div class="filters filters--wrap" role="group" aria-label="Kategori artikel">
           <label for="kat-semua" class="label">Semua</label>
-          <label for="kat-renungan" class="label">Renungan</label>
-          <label for="kat-mercusuar" class="label">Mercusuar</label>
+          <?php foreach ($adaKat as $k): ?>
+          <label for="<?= $katId($k) ?>" class="label"><?= e($k) ?></label>
+          <?php endforeach; ?>
         </div>
       </div>
 

@@ -477,14 +477,9 @@ html:not(.js) .progress { display: none; }
 /* artikel.html: filter kategori dengan tombol radio (tanpa JavaScript) */
 .filters label { color: var(--mute); cursor: pointer; }
 .filters label:hover { color: var(--ink); }
-#kat-semua:checked ~ .row-between [for="kat-semua"],
-#kat-renungan:checked ~ .row-between [for="kat-renungan"],
-#kat-mercusuar:checked ~ .row-between [for="kat-mercusuar"] { color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
-#kat-semua:focus-visible ~ .row-between [for="kat-semua"],
-#kat-renungan:focus-visible ~ .row-between [for="kat-renungan"],
-#kat-mercusuar:focus-visible ~ .row-between [for="kat-mercusuar"] { outline: 2px solid var(--red); outline-offset: 2px; }
-#kat-renungan:checked ~ .alist .arow:not([data-group="Renungan"]),
-#kat-mercusuar:checked ~ .alist .arow:not([data-group="Mercusuar"]) { display: none; }
+/* Kategori lain: aturannya dibuat di artikel.php sesuai kategori yang ada */
+#kat-semua:checked ~ .row-between [for="kat-semua"] { color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
+#kat-semua:focus-visible ~ .row-between [for="kat-semua"] { outline: 2px solid var(--red); outline-offset: 2px; }
 
 /* peta */
 .map { position: relative; overflow: hidden; background: var(--paper-2); }

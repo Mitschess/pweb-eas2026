@@ -72,7 +72,7 @@ Lalu buka http://localhost:8090.
 | `/ibadah` | Jadwal kebaktian Minggu, ibadah kategorial, katekisasi, peta |
 | `/persekutuan` | Komisi Pemuda (Kebersamaan, Growth), Komisi Dewasa (Persekutuan Wanita, Persekutuan Pria, Bincang Jemaat), Komisi Jemaat Senior, menurut rentang usia |
 | `/warta`, `/warta/{id}-{judul}` | Daftar warta jemaat dan halaman bacanya (isi + lampiran PDF), dibaca dari database dan ditulis dari dashboard |
-| `/artikel`, `/artikel/{id}-{judul}` | Artikel & renungan dengan filter kategori dan halaman bacanya, dibaca dari database dan ditulis dari dashboard |
+| `/artikel`, `/artikel/{id}-{judul}` | Artikel & renungan dengan filter kategori (Renungan, Kerohanian, Keluarga, Kesehatan, Umum seperti situs lama) dan halaman bacanya, dibaca dari database dan ditulis dari dashboard |
 | `/media/{id}.jpg` | Gambar/PDF yang diunggah lewat editor (disimpan di tabel `media`) |
 | `/permohonan` | Jenis permohonan dan tautan Google Form untuk mengirim surat permohonan |
 | `/kontak` | Instagram gereja, pemuda, remaja, email gereja, YouTube, telepon/WhatsApp, alamat & peta |

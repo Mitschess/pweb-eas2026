@@ -84,6 +84,7 @@ function db(): PDO
     if (!db_has_table($conn, 'artikel')) {
         db_migrate_artikel($conn); // tabel artikel ditambahkan belakangan (20 Desember 2026)
     }
+    db_migrasi_sekali($conn, 'kategori-artikel-lama', 'db_migrate_kategori_artikel'); // kategori seperti situs lama (20 Desember 2026)
     if (!db_has_table($conn, 'media')) { // dibuat dalam satu transaksi bersama kolom isi, jadi satu pengecekan cukup
         db_migrate_konten($conn); // warta & artikel ditulis langsung di situs, dengan gambar/PDF unggahan (20 Desember 2026)
     }
@@ -302,7 +303,10 @@ function db_migrate_warta(PDO $pdo): void
 }
 
 /** Kategori artikel. Filter di halaman Artikel memakai daftar ini. */
-const ARTIKEL_KATEGORI = ['Renungan', 'Mercusuar'];
+/** Kategori artikel, sama seperti di situs lama (menu Renungan + Artikel: Kerohanian, Keluarga, Kesehatan, Umum) */
+const ARTIKEL_KATEGORI = ['Renungan', 'Kerohanian', 'Keluarga', 'Kesehatan', 'Umum'];
+/** cat_id di alamat situs lama → kategori */
+const ARTIKEL_KATEGORI_LAMA = [21 => 'Renungan', 11 => 'Kerohanian', 12 => 'Keluarga', 13 => 'Kesehatan', 14 => 'Umum'];
 
 /**
  * Artikel awal: [kategori, judul, tautan], urut seperti di halaman (paling atas dulu).
@@ -312,13 +316,13 @@ const ARTIKEL_AWAL = [
     ['Renungan', 'Pemberita yang Rendah Hati', 'https://gkikemangpratama.org/artikel/detail/cat_id/21/id/107.html'],
     ['Renungan', 'Peka dan Hidup dalam Pembaruan', 'https://gkikemangpratama.org/artikel/detail/cat_id/21/id/106.html'],
     ['Renungan', 'Ruang untuk Bersekutu', 'https://gkikemangpratama.org/artikel/detail/cat_id/21/id/105.html'],
-    ['Mercusuar', 'Membangun Gereja yang Beriman kepada Kristus', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/35.html'],
-    ['Mercusuar', 'Rabu Abu: Mengembalikan Tanda Pertobatan', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/28.html'],
-    ['Mercusuar', 'Tobat atau Kumat?', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/32.html'],
-    ['Renungan', 'Masihkah Keluarga Menjadi Tempat Menabur Asa?', 'https://gkikemangpratama.org/artikel/detail/cat_id/12/id/27.html'],
-    ['Mercusuar', '“Tolong, Dengarkan Aku…”', 'https://gkikemangpratama.org/artikel/detail/cat_id/12/id/31.html'],
-    ['Renungan', 'Apakah Penyakit Jantung Itu?', 'https://gkikemangpratama.org/artikel/detail/cat_id/13/id/67.html'],
-    ['Mercusuar', 'Eco Festival', 'https://gkikemangpratama.org/artikel/detail/cat_id/14/id/83.html'],
+    ['Kerohanian', 'Membangun Gereja yang Beriman kepada Kristus', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/35.html'],
+    ['Kerohanian', 'Rabu Abu: Mengembalikan Tanda Pertobatan', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/28.html'],
+    ['Kerohanian', 'Tobat atau Kumat?', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/32.html'],
+    ['Keluarga', 'Masihkah Keluarga Menjadi Tempat Menabur Asa?', 'https://gkikemangpratama.org/artikel/detail/cat_id/12/id/27.html'],
+    ['Keluarga', '“Tolong, Dengarkan Aku…”', 'https://gkikemangpratama.org/artikel/detail/cat_id/12/id/31.html'],
+    ['Kesehatan', 'Apakah Penyakit Jantung Itu?', 'https://gkikemangpratama.org/artikel/detail/cat_id/13/id/67.html'],
+    ['Umum', 'Eco Festival', 'https://gkikemangpratama.org/artikel/detail/cat_id/14/id/83.html'],
 ];
 
 /** Membuat tabel artikel (kategori, judul, tautan) dan mengisi artikel awal. */
@@ -427,6 +431,35 @@ function db_column_exists(PDO $pdo, string $table, string $column): bool
         if (($c['name'] ?? '') === $column) return true;
     }
     return false;
+}
+
+/**
+ * Menjalankan perubahan data satu kali saja, dicatat di tabel migrasi.
+ * Perubahan itu harus aman bila (jarang) berjalan dua kali bersamaan.
+ */
+function db_migrasi_sekali(PDO $pdo, string $nama, callable $fn): void
+{
+    try {
+        $st = $pdo->prepare('SELECT 1 FROM migrasi WHERE nama = ?');
+        $st->execute([$nama]);
+        if ($st->fetchColumn()) return;
+    } catch (Throwable $e) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS migrasi (nama TEXT PRIMARY KEY, waktu TEXT NOT NULL DEFAULT '')");
+        if (db_is_pg($pdo)) $pdo->exec('ALTER TABLE migrasi ENABLE ROW LEVEL SECURITY');
+    }
+    $fn($pdo);
+    $pdo->prepare('INSERT INTO migrasi (nama, waktu) VALUES (?, ?) ON CONFLICT (nama) DO NOTHING')->execute([$nama, date('Y-m-d H:i:s')]);
+}
+
+/** Artikel dari situs lama mendapat kategorinya semula (dari cat_id di tautannya); kategori lain yang tidak dikenal menjadi Umum */
+function db_migrate_kategori_artikel(PDO $pdo): void
+{
+    $upd = $pdo->prepare('UPDATE artikel SET kategori = ? WHERE tautan LIKE ?');
+    foreach (ARTIKEL_KATEGORI_LAMA as $cat => $kat) {
+        $upd->execute([$kat, '%/cat_id/' . $cat . '/%']);
+    }
+    $in = implode(', ', array_fill(0, count(ARTIKEL_KATEGORI), '?'));
+    $pdo->prepare("UPDATE artikel SET kategori = 'Umum' WHERE kategori NOT IN ($in)")->execute(ARTIKEL_KATEGORI);
 }
 
 /** Semua artikel untuk halaman publik dan dashboard, urut seperti di halaman */
