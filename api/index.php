@@ -21,7 +21,7 @@ $slug = preg_replace('/\.php$/', '', trim($path, '/'));
 // Semua halaman publik adalah HTML statis (index.html, tentang.html, dst.).
 // vercel.json sudah mengarahkan alamatnya langsung ke berkas itu; ini hanya cadangan.
 $static = ['' => 'index', 'index' => 'index', 'tentang' => 'tentang', 'ibadah' => 'ibadah',
-           'persekutuan' => 'persekutuan', 'artikel' => 'artikel',
+           'persekutuan' => 'persekutuan',
            'permohonan' => 'permohonan', 'kontak' => 'kontak'];
 if (isset($static[$slug])) {
     header('Content-Type: text/html; charset=utf-8');
@@ -51,8 +51,8 @@ if (isset($moved[$slug])) {
     exit;
 }
 
-// Halaman PHP: dashboard (admin) dan Warta (dibaca dari database)
-if (in_array($slug, ['admin', 'warta'], true)) {
+// Halaman PHP: dashboard (admin), Warta, dan Artikel (dibaca dari database)
+if (in_array($slug, ['admin', 'warta', 'artikel'], true)) {
     $_SERVER['DOCUMENT_ROOT'] = $root;
     $_SERVER['SCRIPT_NAME'] = "/$slug.php";
     chdir($root);

@@ -124,6 +124,7 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
   .side { position: sticky; top: 0; height: 100vh; padding: 2rem 1.5rem; }
   .panel { padding: 2.75rem 3rem 5rem; }
 }
+.col-narrow { display: none; }
 @media (max-width: 1023px) {
   .side { position: relative; gap: 1rem; padding: 1rem 1.25rem 0; }
   .side__brand .label { display: none; }
@@ -135,9 +136,15 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
   .side__foot a { display: none; }
   .side__user { display: none; }
 }
+@media (max-width: 559px) {
+  /* tujuh menu admin dibagi dua baris agar semuanya terlihat (akun PIC hanya dua menu) */
+  .side__nav { flex-wrap: wrap; column-gap: 1rem; row-gap: 0; overflow: visible; }
+  .side__nav a { padding: 0.55rem 0; }
+  .col-wide { display: none; } /* kolom tambahan disembunyikan di HP agar tombol aksi tetap terlihat */
+  .col-narrow { display: block; margin-bottom: 0.2rem; }
+}
 @media (max-width: 400px) {
-  /* keenam menu muat di layar 360px */
-  .side__nav { gap: 0.8rem; }
+  .side__nav { column-gap: 0.8rem; }
   .side__nav a { font-size: 0.62rem; letter-spacing: 0.06em; }
   .side__more { display: none; } /* "Input presensi" disingkat jadi "Input" */
 }
