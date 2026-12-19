@@ -589,11 +589,12 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-yt]');
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const fig = document.querySelector('.yt__utama');
-  if (!fig) return;
+  const daftar = a.classList.contains('yt__item'); // video dari daftar Warta: diputar di pemutar besar
+  const fig = daftar ? document.querySelector('.yt__utama') : null;
+  const box = daftar ? fig && fig.querySelector('.yt__play, .yt__frame') : a;
+  if (!box) return;
   e.preventDefault();
   const id = a.dataset.yt;
-  const box = fig.querySelector('.yt__play, .yt__frame');
   const frame = document.createElement('div');
   frame.className = 'yt__frame';
   const f = document.createElement('iframe');
@@ -603,7 +604,7 @@ document.addEventListener('click', (e) => {
   f.allowFullscreen = true;
   frame.append(f);
   box.replaceWith(frame);
-  if (a.classList.contains('yt__item')) { // video dari daftar: tampilkan judul & tanggalnya di bawah pemutar
+  if (daftar) { // tampilkan judul & tanggalnya di bawah pemutar
     fig.querySelector('.yt__vjudul').textContent = a.dataset.ytJudul || '';
     fig.querySelector('figcaption .label').textContent = a.dataset.ytTgl || '';
     document.querySelectorAll('.yt__item').forEach((x) => x.classList.toggle('is-on', x === a));
