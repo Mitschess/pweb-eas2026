@@ -1,0 +1,22 @@
+{
+  "id": "/admin",
+  "name": "Presensi GKI Kemang Pratama",
+  "short_name": "Presensi GKI",
+  "description": "Input presensi kebaktian dan kegiatan GKI Kemang Pratama untuk PIC dan admin.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/admin?p=input",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2ede4",
+  "theme_color": "#15120f",
+  "icons": [
+    { "src": "/assets/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Input presensi", "short_name": "Input", "url": "/admin?p=input", "icons": [{ "src": "/assets/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

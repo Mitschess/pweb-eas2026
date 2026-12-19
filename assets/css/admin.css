@@ -362,3 +362,8 @@ a.month-nav__btn:hover { border-color: var(--ink); background: var(--ink); color
 .link-pdf { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 .link-pdf:hover { color: var(--red); text-decoration-color: currentColor; }
 .table tr.is-editing td { background: var(--paper-2); }
+
+/* Login: "Ingat saya" */
+.ingat { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.95rem; cursor: pointer; }
+.ingat input { width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; accent-color: var(--red); flex-shrink: 0; }
+.ingat small { display: block; font-size: 0.8rem; }
