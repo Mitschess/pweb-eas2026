@@ -6,6 +6,7 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
+require __DIR__ . '/inc/konten.php';
 
 try {
     $warta = warta_terbaru();
@@ -13,6 +14,34 @@ try {
     error_log('Warta gagal dibaca: ' . $e->getMessage());
     $warta = [];
 }
+
+/* Halaman baca satu warta: /warta/5-warta-jemaat-minggu-27-desember-2026 */
+$baca = null;
+$id = konten_id('warta');
+if ($id > 0) {
+    foreach ($warta as $w) {
+        if ((int) $w['id'] === $id) { $baca = $w; break; }
+    }
+    if (!$baca) {
+        http_response_code(404);
+        header('Content-Type: text/html; charset=utf-8');
+        readfile(__DIR__ . '/404.html');
+        exit;
+    }
+    if (trim((string) $baca['isi']) === '' && $baca['file_pdf'] !== '') { // hanya PDF
+        header('Location: ' . $baca['file_pdf'], true, 302);
+        exit;
+    }
+    $kanonik = konten_url('warta', $baca);
+    if (rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)) !== $kanonik) {
+        header('Location: ' . $kanonik, true, 301);
+        exit;
+    }
+}
+
+$judulHalaman = $baca ? $baca['judul'] . ' · GKI Kemang Pratama' : 'Warta Jemaat · GKI Kemang Pratama';
+$deskripsi = $baca ? ringkas((string) $baca['isi']) : 'Warta mingguan GKI Kemang Pratama: pengumuman, jadwal pelayanan, dan kabar jemaat.';
+$alamat = url_penuh($baca ? konten_url('warta', $baca) : '/warta');
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
@@ -20,17 +49,18 @@ header('Content-Type: text/html; charset=utf-8');
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Warta Jemaat · GKI Kemang Pratama</title>
-  <meta name="description" content="Warta jemaat GKI Kemang Pratama dalam bentuk PDF.">
+  <?php if ($baca): ?><base href="<?= e(url('')) ?>"><?php endif; ?>
+  <title><?= e($judulHalaman) ?></title>
+  <meta name="description" content="<?= e($deskripsi) ?>">
   <meta name="theme-color" content="#b8361f">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
-  <link rel="canonical" href="https://www.gkikemangpratama.web.id/warta">
-  <meta property="og:type" content="website">
+  <link rel="canonical" href="<?= e($alamat) ?>">
+  <meta property="og:type" content="<?= $baca ? 'article' : 'website' ?>">
   <meta property="og:site_name" content="GKI Kemang Pratama">
-  <meta property="og:title" content="Warta Jemaat · GKI Kemang Pratama">
-  <meta property="og:description" content="Warta jemaat GKI Kemang Pratama dalam bentuk PDF.">
-  <meta property="og:url" content="https://www.gkikemangpratama.web.id/warta">
+  <meta property="og:title" content="<?= e($baca ? $baca['judul'] : 'Warta Jemaat · GKI Kemang Pratama') ?>">
+  <meta property="og:description" content="<?= e($deskripsi) ?>">
+  <meta property="og:url" content="<?= e($alamat) ?>">
   <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
   <meta property="og:locale" content="id_ID">
   <meta name="twitter:card" content="summary_large_image">
@@ -56,7 +86,7 @@ header('Content-Type: text/html; charset=utf-8');
   <script src="assets/js/main.js" defer></script>
 </head>
 <body data-page="warta">
-  <a href="#main" class="skip label">Langsung ke konten</a>
+  <a href="<?= $baca ? e(konten_url('warta', $baca)) : '' ?>#main" class="skip label">Langsung ke konten</a>
 
   <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
   <div class="intro" aria-hidden="true">
@@ -114,6 +144,24 @@ header('Content-Type: text/html; charset=utf-8');
 
   <main id="main">
 
+<?php if ($baca): ?>
+    <article class="baca wrap">
+      <header class="baca__head">
+        <a href="warta" class="arrow-link label mute baca__back"><svg class="ico ico--back" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> Semua warta</a>
+        <p class="kicker"><span></span>Warta Jemaat · <?= e(tanggal_panjang((string) $baca['tanggal'])) ?></p>
+        <h1 class="baca__title"><?= e($baca['judul']) ?></h1>
+      </header>
+      <div class="prosa baca__isi">
+        <?= $baca['isi'] /* sudah disaring saat disimpan (konten_bersih) */ ?>
+      </div>
+      <footer class="baca__foot">
+        <?php if ($baca['file_pdf'] !== ''): ?>
+        <a href="<?= e($baca['file_pdf']) ?>" target="_blank" rel="noreferrer" class="pill pill--ink label">Buka warta (PDF) <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+        <?php endif; ?>
+        <?= tombol_bagikan($baca['judul'], $alamat) ?>
+      </footer>
+    </article>
+<?php else: ?>
     <header class="page-head wrap">
       <p class="kicker"><span></span>Warta Jemaat</p>
       <div class="page-head__grid">
@@ -127,8 +175,8 @@ header('Content-Type: text/html; charset=utf-8');
 
     <section class="wrap warta">
       <div class="warta__a">
-        <p class="kicker"><span></span>Warta Jemaat · PDF</p>
-        <p class="warta__note">Klik judul untuk membuka berkas PDF di tab baru.</p>
+        <p class="kicker"><span></span>Warta Jemaat</p>
+        <p class="warta__note">Klik judul untuk membaca warta. Warta yang ditandai PDF juga bisa diunduh.</p>
         <a href="artikel" class="arrow-link label red mt-8">Cari renungan? Buka Artikel <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
       </div>
         <!-- Daftar warta dibaca dari tabel warta; diatur dari dashboard (/admin → Warta) -->
@@ -136,10 +184,11 @@ header('Content-Type: text/html; charset=utf-8');
         <?php if ($warta): ?>
         <ul class="btable">
           <?php foreach ($warta as $w): ?>
-          <li><a href="<?= e($w['file_pdf']) ?>" target="_blank" rel="noreferrer" class="btable__row">
+          <?php $lokal = trim((string) $w['isi']) !== ''; ?>
+          <li><a href="<?= e($lokal ? konten_url('warta', $w) : $w['file_pdf']) ?>"<?= $lokal ? '' : ' target="_blank" rel="noreferrer"' ?> class="btable__row">
             <span class="label mute tnum"><?= e(date('d.m.y', strtotime($w['tanggal']))) ?></span>
-            <span class="btable__title"><?= e($w['judul']) ?></span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span class="btable__title"><?= e($w['judul']) ?><?php if ($w['file_pdf'] !== ''): ?> <small class="label red">PDF</small><?php endif; ?></span>
+            <?php if ($lokal): ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php else: ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php endif; ?>
           </a></li>
           <?php endforeach; ?>
         </ul>
@@ -148,6 +197,7 @@ header('Content-Type: text/html; charset=utf-8');
         <?php endif; ?>
       </div>
     </section>
+<?php endif; ?>
 
   </main>
 

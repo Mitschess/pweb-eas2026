@@ -26,6 +26,13 @@ if ($path === '/manifest.webmanifest') {
     return true;
 }
 
+// Halaman baca warta/artikel (/artikel/12-judul) dan berkas unggahan (/media/12.jpg)
+if (preg_match('#^/(artikel|warta|media)/\d+[a-z0-9.-]*$#i', $path, $m)) {
+    $_SERVER['SCRIPT_NAME'] = '/' . strtolower($m[1]) . '.php';
+    require __DIR__ . '/' . strtolower($m[1]) . '.php';
+    return true;
+}
+
 $file = realpath(__DIR__ . $path);
 $inside = $file !== false && str_starts_with($file, __DIR__);
 

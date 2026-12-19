@@ -7,6 +7,7 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
+require __DIR__ . '/inc/konten.php';
 
 try {
     $artikel = artikel_semua();
@@ -14,6 +15,41 @@ try {
     error_log('Artikel gagal dibaca: ' . $e->getMessage());
     $artikel = [];
 }
+
+/* Halaman baca satu artikel: /artikel/12-judul-artikel */
+$baca = null;
+$id = konten_id('artikel');
+if ($id > 0) {
+    foreach ($artikel as $i => $a) {
+        if ((int) $a['id'] === $id) { $baca = $a; $posisi = $i; break; }
+    }
+    if (!$baca) {
+        http_response_code(404);
+        header('Content-Type: text/html; charset=utf-8');
+        readfile(__DIR__ . '/404.html');
+        exit;
+    }
+    if (trim((string) $baca['isi']) === '' && $baca['tautan'] !== '') { // hanya tautan luar
+        header('Location: ' . $baca['tautan'], true, 302);
+        exit;
+    }
+    $kanonik = konten_url('artikel', $baca);
+    if (rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)) !== $kanonik) { // judul berubah → alamat baru
+        header('Location: ' . $kanonik, true, 301);
+        exit;
+    }
+    // tulisan lain untuk "Baca juga": sesudahnya dalam urutan, berputar
+    $lain = [];
+    for ($k = 1; $k < count($artikel) && count($lain) < 3; $k++) {
+        $b = $artikel[($posisi + $k) % count($artikel)];
+        if (trim((string) $b['isi']) !== '') $lain[] = $b;
+    }
+}
+
+$judulHalaman = $baca ? $baca['judul'] . ' · GKI Kemang Pratama' : 'Artikel · GKI Kemang Pratama';
+$deskripsi = $baca ? ringkas((string) $baca['isi']) : 'Renungan dan tulisan jemaat GKI Kemang Pratama tentang iman, keluarga, dan kehidupan sehari-hari.';
+$alamat = url_penuh($baca ? konten_url('artikel', $baca) : '/artikel');
+$gambarOg = url_penuh($baca && $baca['gambar'] !== '' ? $baca['gambar'] : '/assets/img/og.jpg');
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
@@ -21,18 +57,19 @@ header('Content-Type: text/html; charset=utf-8');
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Artikel · GKI Kemang Pratama</title>
-  <meta name="description" content="Renungan dan tulisan jemaat GKI Kemang Pratama tentang iman, keluarga, dan kehidupan sehari-hari.">
+  <?php if ($baca): ?><base href="<?= e(url('')) ?>"><?php endif; ?>
+  <title><?= e($judulHalaman) ?></title>
+  <meta name="description" content="<?= e($deskripsi) ?>">
   <meta name="theme-color" content="#b8361f">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
-  <link rel="canonical" href="https://www.gkikemangpratama.web.id/artikel">
-  <meta property="og:type" content="website">
+  <link rel="canonical" href="<?= e($alamat) ?>">
+  <meta property="og:type" content="<?= $baca ? 'article' : 'website' ?>">
   <meta property="og:site_name" content="GKI Kemang Pratama">
-  <meta property="og:title" content="Artikel · GKI Kemang Pratama">
-  <meta property="og:description" content="Renungan dan tulisan jemaat GKI Kemang Pratama tentang iman, keluarga, dan kehidupan sehari-hari.">
-  <meta property="og:url" content="https://www.gkikemangpratama.web.id/artikel">
-  <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
+  <meta property="og:title" content="<?= e($baca ? $baca['judul'] : 'Artikel · GKI Kemang Pratama') ?>">
+  <meta property="og:description" content="<?= e($deskripsi) ?>">
+  <meta property="og:url" content="<?= e($alamat) ?>">
+  <meta property="og:image" content="<?= e($gambarOg) ?>">
   <meta property="og:locale" content="id_ID">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
@@ -57,7 +94,7 @@ header('Content-Type: text/html; charset=utf-8');
   <script src="assets/js/main.js" defer></script>
 </head>
 <body data-page="artikel">
-  <a href="#main" class="skip label">Langsung ke konten</a>
+  <a href="<?= $baca ? e(konten_url('artikel', $baca)) : '' ?>#main" class="skip label">Langsung ke konten</a>
 
   <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
   <div class="intro" aria-hidden="true">
@@ -115,6 +152,39 @@ header('Content-Type: text/html; charset=utf-8');
 
   <main id="main">
 
+<?php if ($baca): ?>
+    <article class="baca wrap">
+      <header class="baca__head">
+        <a href="artikel" class="arrow-link label mute baca__back"><svg class="ico ico--back" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> Semua artikel</a>
+        <p class="kicker"><span></span><?= e($baca['kategori']) ?></p>
+        <h1 class="baca__title"><?= e($baca['judul']) ?></h1>
+        <p class="baca__meta label mute"><?= e(implode(' · ', array_filter([$baca['penulis'] !== '' ? 'Oleh ' . $baca['penulis'] : '', tanggal_panjang((string) $baca['tanggal']), lama_baca((string) $baca['isi']) . ' menit baca']))) ?></p>
+      </header>
+      <?php if ($baca['gambar'] !== ''): ?>
+      <figure class="baca__cover"><img src="<?= e($baca['gambar']) ?>" alt="" decoding="async" fetchpriority="high"></figure>
+      <?php endif; ?>
+      <div class="prosa baca__isi">
+        <?= $baca['isi'] /* sudah disaring saat disimpan (konten_bersih) */ ?>
+      </div>
+      <footer class="baca__foot">
+        <?= tombol_bagikan($baca['judul'], $alamat) ?>
+      </footer>
+    </article>
+    <?php if ($lain): ?>
+    <section class="wrap baca__lain">
+      <p class="kicker"><span></span>Baca juga</p>
+      <div class="mt-8 alist">
+        <?php foreach ($lain as $b): ?>
+        <a href="<?= e(konten_url('artikel', $b)) ?>" class="arow">
+          <span class="label red arow__cat"><?= e($b['kategori']) ?></span>
+          <span class="arow__title"><?= e($b['judul']) ?></span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
+<?php else: ?>
     <header class="page-head wrap">
       <p class="kicker"><span></span>Artikel</p>
       <div class="page-head__grid">
@@ -140,20 +210,22 @@ header('Content-Type: text/html; charset=utf-8');
         </div>
       </div>
 
-      <!-- Daftar artikel dari database: tautan ke tulisan lengkapnya -->
+      <!-- Daftar artikel dari database: tautan ke halaman bacanya (atau ke situs lain bila hanya tautan) -->
       <div class="mt-8 alist reveal">
         <?php if (!$artikel): ?>
           <p class="mute">Belum ada artikel.</p>
         <?php endif; ?>
         <?php foreach ($artikel as $a): ?>
-        <a href="<?= e($a['tautan']) ?>" target="_blank" rel="noreferrer" class="arow" data-group="<?= e($a['kategori']) ?>">
+        <?php $lokal = trim((string) $a['isi']) !== ''; ?>
+        <a href="<?= e($lokal ? konten_url('artikel', $a) : $a['tautan']) ?>"<?= $lokal ? '' : ' target="_blank" rel="noreferrer"' ?> class="arow" data-group="<?= e($a['kategori']) ?>">
           <span class="label red arow__cat"><?= e($a['kategori']) ?></span>
-          <span class="arow__title"><?= e($a['judul']) ?></span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="arow__title"><?= e($a['judul']) ?><?php if ($a['penulis'] !== '' || $a['tanggal'] !== ''): ?><small class="arow__meta label mute"><?= e(implode(' · ', array_filter([$a['penulis'], tanggal_panjang((string) $a['tanggal'])]))) ?></small><?php endif; ?></span>
+          <?php if ($lokal): ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php else: ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php endif; ?>
         </a>
         <?php endforeach; ?>
       </div>
     </section>
+<?php endif; ?>
 
   </main>
 

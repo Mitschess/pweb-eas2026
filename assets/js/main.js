@@ -566,3 +566,21 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
   addEventListener('appinstalled', () => { tutup(false); try { localStorage.setItem(KEY, String(Date.now() + 3650 * 864e5)); } catch (e) { /* abaikan */ } });
   if (iosSafari) addEventListener('load', nanti);
 })();
+
+/* Tombol "Salin tautan" di halaman baca warta/artikel */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-salin]');
+  if (!b) return;
+  const asli = b.textContent;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: document.title, url: b.dataset.salin });
+      return;
+    }
+    await navigator.clipboard.writeText(b.dataset.salin);
+    b.textContent = 'Tersalin ✓';
+  } catch {
+    if (!navigator.share) { prompt('Salin tautan ini:', b.dataset.salin); }
+  }
+  setTimeout(() => { b.textContent = asli; }, 2000);
+});
