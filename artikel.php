@@ -1,3 +1,21 @@
+<?php
+/**
+ * Halaman Artikel: daftar artikel dibaca dari database (tabel artikel).
+ * Artikel ditambah, diubah, diurutkan, dan dihapus dari dashboard admin (menu Artikel).
+ * Filter kategori tetap tanpa JavaScript (tombol radio + CSS).
+ */
+declare(strict_types=1);
+require __DIR__ . '/inc/helpers.php';
+require __DIR__ . '/inc/db.php';
+
+try {
+    $artikel = artikel_semua();
+} catch (Throwable $e) {
+    error_log('Artikel gagal dibaca: ' . $e->getMessage());
+    $artikel = [];
+}
+header('Content-Type: text/html; charset=utf-8');
+?>
 <!doctype html>
 <html lang="id">
 <head>
@@ -114,7 +132,7 @@
       <input type="radio" name="kategori" id="kat-mercusuar" class="kat sr-only">
 
       <div class="row-between">
-        <p class="kicker"><span></span>10 tulisan</p>
+        <p class="kicker"><span></span><?= count($artikel) ?> tulisan</p>
         <div class="filters filters--wrap" role="group" aria-label="Kategori artikel">
           <label for="kat-semua" class="label">Semua</label>
           <label for="kat-renungan" class="label">Renungan</label>
@@ -122,58 +140,18 @@
         </div>
       </div>
 
-      <!-- Daftar artikel: tautan ke artikel asli di situs lama -->
+      <!-- Daftar artikel dari database: tautan ke tulisan lengkapnya -->
       <div class="mt-8 alist reveal">
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/21/id/107.html" target="_blank" rel="noreferrer" class="arow" data-group="Renungan">
-          <span class="label red arow__cat">Renungan</span>
-          <span class="arow__title">Pemberita yang Rendah Hati</span>
+        <?php if (!$artikel): ?>
+          <p class="mute">Belum ada artikel.</p>
+        <?php endif; ?>
+        <?php foreach ($artikel as $a): ?>
+        <a href="<?= e($a['tautan']) ?>" target="_blank" rel="noreferrer" class="arow" data-group="<?= e($a['kategori']) ?>">
+          <span class="label red arow__cat"><?= e($a['kategori']) ?></span>
+          <span class="arow__title"><?= e($a['judul']) ?></span>
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
         </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/21/id/106.html" target="_blank" rel="noreferrer" class="arow" data-group="Renungan">
-          <span class="label red arow__cat">Renungan</span>
-          <span class="arow__title">Peka dan Hidup dalam Pembaruan</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/21/id/105.html" target="_blank" rel="noreferrer" class="arow" data-group="Renungan">
-          <span class="label red arow__cat">Renungan</span>
-          <span class="arow__title">Ruang untuk Bersekutu</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/11/id/35.html" target="_blank" rel="noreferrer" class="arow" data-group="Mercusuar">
-          <span class="label red arow__cat">Mercusuar</span>
-          <span class="arow__title">Membangun Gereja yang Beriman kepada Kristus</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/11/id/28.html" target="_blank" rel="noreferrer" class="arow" data-group="Mercusuar">
-          <span class="label red arow__cat">Mercusuar</span>
-          <span class="arow__title">Rabu Abu: Mengembalikan Tanda Pertobatan</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/11/id/32.html" target="_blank" rel="noreferrer" class="arow" data-group="Mercusuar">
-          <span class="label red arow__cat">Mercusuar</span>
-          <span class="arow__title">Tobat atau Kumat?</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/12/id/27.html" target="_blank" rel="noreferrer" class="arow" data-group="Renungan">
-          <span class="label red arow__cat">Renungan</span>
-          <span class="arow__title">Masihkah Keluarga Menjadi Tempat Menabur Asa?</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/12/id/31.html" target="_blank" rel="noreferrer" class="arow" data-group="Mercusuar">
-          <span class="label red arow__cat">Mercusuar</span>
-          <span class="arow__title">“Tolong, Dengarkan Aku…”</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/13/id/67.html" target="_blank" rel="noreferrer" class="arow" data-group="Renungan">
-          <span class="label red arow__cat">Renungan</span>
-          <span class="arow__title">Apakah Penyakit Jantung Itu?</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
-        <a href="https://gkikemangpratama.org/artikel/detail/cat_id/14/id/83.html" target="_blank" rel="noreferrer" class="arow" data-group="Mercusuar">
-          <span class="label red arow__cat">Mercusuar</span>
-          <span class="arow__title">Eco Festival</span>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        </a>
+        <?php endforeach; ?>
       </div>
     </section>
 

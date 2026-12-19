@@ -69,10 +69,10 @@ Lalu buka http://localhost:8090.
 | `/ibadah` | Jadwal kebaktian Minggu, ibadah kategorial, katekisasi, peta |
 | `/persekutuan` | Komisi Pemuda (Kebersamaan, Growth), Komisi Dewasa (Persekutuan Wanita, Persekutuan Pria, Bincang Jemaat), Komisi Jemaat Senior, menurut rentang usia |
 | `/warta` | Warta jemaat (PDF), dibaca dari database dan diatur dari dashboard |
-| `/artikel` | Artikel & renungan dengan filter kategori |
+| `/artikel` | Artikel & renungan dengan filter kategori, dibaca dari database dan diatur dari dashboard |
 | `/permohonan` | Jenis permohonan dan tautan Google Form untuk mengirim surat permohonan |
 | `/kontak` | Instagram gereja, pemuda, remaja, email gereja, YouTube, telepon/WhatsApp, alamat & peta |
-| `/admin` | Dashboard presensi dan warta (perlu login) |
+| `/admin` | Dashboard presensi, kegiatan, warta, dan artikel (perlu login). Akun PIC hanya bisa input presensi dan mengganti kata sandinya; akun PIC dibuat admin dari menu Akun |
 
 Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` dan `/permohonan`.
 
@@ -80,8 +80,9 @@ Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` d
 
 | Lokasi | Isi |
 |---|---|
-| `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `artikel.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di semuanya (termasuk `warta.php`) |
+| `index.html`, `tentang.html`, `ibadah.html`, `persekutuan.html`, `permohonan.html`, `kontak.html` | Halaman statis (HTML + CSS, tanpa PHP dan JavaScript). Isinya ditulis langsung di berkas, jadi header, footer, dan jadwal perlu diubah di semuanya (termasuk `warta.php`) |
 | `warta.php` | Halaman Warta: tampilannya sama dengan halaman statis, tetapi daftar wartanya dibaca dari tabel `warta` |
+| `artikel.php` | Halaman Artikel: daftar artikel dibaca dari tabel `artikel` (kategori, judul, tautan, urutan) |
 | `404.html` | Halaman 404 (statis, alamatnya absolut karena bisa tampil di alamat mana saja) |
 | `admin.php` | Dashboard presensi dan warta |
 | `inc/helpers.php` | Fungsi bantu dashboard: URL, escape HTML, potong teks UTF-8, tautan berpanah |

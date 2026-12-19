@@ -56,7 +56,7 @@ function token_ok(): bool
 function me(): ?array
 {
     if (empty($_SESSION['uid'])) return null;
-    $st = db()->prepare('SELECT id, username FROM users WHERE id = ?');
+    $st = db()->prepare('SELECT id, username, role FROM users WHERE id = ?');
     $st->execute([$_SESSION['uid']]);
     return $st->fetch() ?: null;
 }
@@ -334,15 +334,17 @@ function auth_page(string $title, callable $body): void
 
 function admin_page(string $title, string $active, callable $body, string $actions = ''): void
 {
-    global $user;
+    global $user, $isPic;
     $nav = [
         'ringkasan' => ['Ringkasan', 'chart'],
         'input'     => ['Input<span class="side__more"> presensi</span>', 'plus'],
         'riwayat'   => ['Riwayat', 'list'],
         'kegiatan'  => ['Kegiatan', 'tag'],
         'warta'     => ['Warta', 'file'],
+        'artikel'   => ['Artikel', 'list'],
         'akun'      => ['Akun', 'key'],
     ];
+    if ($isPic) $nav = array_intersect_key($nav, array_flip(PIC_PAGES));
     admin_head(html_entity_decode(strip_tags($title), ENT_QUOTES, 'UTF-8') . ' · Admin Presensi');
     ?>
 <body class="admin">
@@ -364,7 +366,7 @@ function admin_page(string $title, string $active, callable $body, string $actio
   <main class="panel">
     <header class="panel__head">
       <div>
-        <p class="kicker"><span></span>Admin presensi</p>
+        <p class="kicker"><span></span><?= $isPic ? 'PIC presensi' : 'Admin presensi' ?></p>
         <h1 class="panel__title"><?= $title ?></h1>
       </div>
       <?php if ($actions): ?><div class="panel__actions"><?= $actions ?></div><?php endif; ?>
@@ -420,6 +422,12 @@ session_start();
 /* ================================================================== */
 $hasUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
 $user = me();
+// Akun PIC (petugas) hanya boleh menginput presensi dan mengganti kata sandinya sendiri.
+// Batasan ini dicek di server untuk setiap halaman dan aksi, bukan hanya menyembunyikan menu.
+$isPic = $user && ($user['role'] ?? 'admin') === 'pic';
+const PIC_PAGES = ['input', 'akun'];
+const PIC_ACTIONS = ['logout', 'simpan', 'password'];
+const ROLES = ['admin' => 'Admin', 'pic' => 'PIC presensi'];
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'ringkasan';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -492,6 +500,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     /* ---------- Sudah login ---------- */
+    if ($isPic && !in_array($aksi, PIC_ACTIONS, true)) {
+        flash('Akun PIC hanya bisa menginput presensi.', 'err');
+        redirect(admin_url('input'));
+    }
     switch ($aksi) {
         case 'logout':
             $_SESSION = [];
@@ -622,6 +634,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Warta dihapus.');
             redirect(admin_url('warta'));
 
+        case 'artikel_simpan': // tambah (id kosong) atau ubah artikel
+            $aid = (int) post('id');
+            $judul = utf8_substr(post('judul'), 0, 150);
+            $kat = post('kategori');
+            $url = post('tautan');
+            $err = [];
+            if ($judul === '') $err[] = 'Judul artikel wajib diisi.';
+            if (!in_array($kat, ARTIKEL_KATEGORI, true)) $err[] = 'Pilih kategori artikel.';
+            if (!valid_pdf_url($url)) $err[] = 'Tautan harus alamat lengkap yang diawali https://';
+            if ($err) {
+                $_SESSION['artikel_form'] = ['id' => $aid, 'judul' => $judul, 'kategori' => $kat, 'tautan' => $url];
+                flash(implode(' ', $err), 'err');
+                redirect(admin_url('artikel', $aid ? ['ubah' => $aid] : []));
+            }
+            if ($aid) {
+                $pdo->prepare('UPDATE artikel SET kategori = ?, judul = ?, tautan = ?, dibuat_oleh = ?, updated_at = ? WHERE id = ?')
+                    ->execute([$kat, $judul, $url, $user['username'], db_now(), $aid]);
+                flash('Artikel "' . $judul . '" diperbarui.');
+            } else { // artikel baru tampil paling atas
+                $min = (int) $pdo->query('SELECT COALESCE(MIN(urutan), 0) FROM artikel')->fetchColumn();
+                $pdo->prepare('INSERT INTO artikel (kategori, judul, tautan, urutan, dibuat_oleh, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+                    ->execute([$kat, $judul, $url, $min - 1, $user['username'], db_now()]);
+                flash('Artikel "' . $judul . '" ditambahkan di urutan teratas.');
+            }
+            redirect(admin_url('artikel'));
+
+        case 'artikel_geser': // pindah satu posisi ke atas/bawah; urutan ditulis ulang 1..n
+            $id = (int) post('id');
+            $ids = array_map('intval', array_column(artikel_semua(), 'id'));
+            $i = array_search($id, $ids, true);
+            $j = $i === false ? false : $i + (post('arah') === 'naik' ? -1 : 1);
+            if ($i !== false && isset($ids[$j])) {
+                [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]];
+                $upd = $pdo->prepare('UPDATE artikel SET urutan = ? WHERE id = ?');
+                $pdo->beginTransaction();
+                foreach ($ids as $n => $aid) $upd->execute([$n + 1, $aid]);
+                $pdo->commit();
+            }
+            redirect(admin_url('artikel') . '#a' . $id);
+
+        case 'artikel_hapus':
+            $pdo->prepare('DELETE FROM artikel WHERE id = ?')->execute([(int) post('id')]);
+            flash('Artikel dihapus.');
+            redirect(admin_url('artikel'));
+
         case 'password':
             $st = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
             $st->execute([$user['id']]);
@@ -644,8 +701,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'user_tambah':
             $u = post('username');
             $pw = $_POST['password'] ?? '';
+            $role = post('role');
             $err = match (true) {
                 !preg_match('/^[a-zA-Z0-9._-]{3,40}$/', $u) => 'Nama pengguna 3–40 karakter (huruf, angka, titik, garis).',
+                !isset(ROLES[$role]) => 'Pilih peran akun.',
                 user_id_by_name($pdo, $u) !== null => 'Nama pengguna sudah dipakai.',
                 !is_string($pw) || strlen($pw) < 8 => 'Kata sandi minimal 8 karakter.',
                 default => '',
@@ -653,9 +712,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($err) {
                 flash($err, 'err');
             } else {
-                $pdo->prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
-                    ->execute([$u, password_hash($pw, PASSWORD_DEFAULT), db_now()]);
-                flash("Admin \"$u\" ditambahkan.");
+                $pdo->prepare('INSERT INTO users (username, password_hash, created_at, role) VALUES (?, ?, ?, ?)')
+                    ->execute([$u, password_hash($pw, PASSWORD_DEFAULT), db_now(), $role]);
+                flash(ROLES[$role] . " \"$u\" ditambahkan.");
             }
             redirect(admin_url('akun'));
 
@@ -665,11 +724,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Tidak bisa menghapus akun yang sedang dipakai.', 'err');
             } else {
                 $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
-                flash('Admin dihapus.');
+                flash('Akun dihapus.');
             }
             redirect(admin_url('akun'));
     }
     redirect($back);
+}
+
+/* Akun PIC: halaman selain input presensi dan akun dialihkan ke input presensi */
+if ($isPic && !in_array($p, PIC_PAGES, true)) {
+    redirect(admin_url('input'));
 }
 
 /* ================================================================== */
@@ -740,7 +804,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'artikel', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -1149,6 +1213,80 @@ if ($p === 'kegiatan') {
 }
 
 /* ================================================================== */
+/* Halaman: Artikel                                                    */
+/* ================================================================== */
+if ($p === 'artikel') {
+    $list = artikel_semua();
+    $ubah = (int) ($_GET['ubah'] ?? 0);
+    $form = ['id' => 0, 'judul' => '', 'kategori' => ARTIKEL_KATEGORI[0], 'tautan' => ''];
+    if ($ubah) {
+        $st = $pdo->prepare('SELECT id, kategori, judul, tautan FROM artikel WHERE id = ?');
+        $st->execute([$ubah]);
+        $row = $st->fetch();
+        if ($row) $form = $row; else $ubah = 0;
+    }
+    if (isset($_SESSION['artikel_form']) && is_array($_SESSION['artikel_form'])) { // isian terakhir yang gagal divalidasi
+        $form = $_SESSION['artikel_form'] + $form;
+        unset($_SESSION['artikel_form']);
+    }
+
+    admin_page('Artikel <i>&amp; renungan</i>', 'artikel', function () use ($list, $form, $ubah) {
+        ?>
+        <section class="box">
+          <div class="box__head"><div>
+            <h2 class="box__title"><?= $ubah ? 'Ubah artikel' : 'Tambah artikel' ?></h2>
+            <p class="label mute">Tempel tautan ke tulisan lengkapnya (situs gereja, Google Docs, atau blog). Artikel baru tampil paling atas</p>
+          </div><?= $ubah ? arrow_link(admin_url('artikel'), 'Batal', 'mute') : '' ?></div>
+          <form method="post" class="wform">
+            <?= token_field() ?><input type="hidden" name="aksi" value="artikel_simpan"><input type="hidden" name="id" value="<?= (int) $form['id'] ?>">
+            <label class="fld"><span class="label">Kategori</span>
+              <select name="kategori" required>
+                <?php foreach (ARTIKEL_KATEGORI as $k): ?><option<?= $form['kategori'] === $k ? ' selected' : '' ?>><?= e($k) ?></option><?php endforeach; ?>
+              </select></label>
+            <label class="fld wform__judul"><span class="label">Judul</span><input name="judul" required maxlength="150" value="<?= e($form['judul']) ?>" placeholder="Judul renungan"></label>
+            <label class="fld wform__pdf"><span class="label">Tautan</span><input name="tautan" type="url" required maxlength="500" value="<?= e($form['tautan']) ?>" placeholder="https://…"></label>
+            <button class="btn btn--primary" type="submit"><?= icon($ubah ? 'check' : 'plus') ?><?= $ubah ? 'Simpan perubahan' : 'Tambah artikel' ?></button>
+          </form>
+        </section>
+
+        <section class="box box--flush">
+          <?php if (!$list): ?>
+            <p class="empty mute">Belum ada artikel.</p>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th class="label col-wide">Kategori</th><th class="label">Judul</th><th class="label col-wide">Diubah</th><th><span class="sr">Aksi</span></th></tr></thead>
+                <tbody>
+                  <?php foreach ($list as $i => $a): ?>
+                    <tr id="a<?= (int) $a['id'] ?>"<?= (int) $a['id'] === $ubah ? ' class="is-editing"' : '' ?>>
+                      <td class="nowrap col-wide"><span class="label"><?= e($a['kategori']) ?></span></td>
+                      <td><small class="label mute col-narrow"><?= e($a['kategori']) ?></small><a href="<?= e($a['tautan']) ?>" target="_blank" rel="noreferrer" class="link-pdf"><?= e($a['judul']) ?></a></td>
+                      <td class="mute nowrap col-wide"><small class="label"><?= e($a['dibuat_oleh'] ?: '—') ?></small><?= e($a['updated_at'] ? tanggal(substr($a['updated_at'], 0, 10), true) : '') ?></td>
+                      <td class="acts">
+                        <form method="post"><?= token_field() ?><input type="hidden" name="aksi" value="artikel_geser"><input type="hidden" name="arah" value="naik"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+                          <button class="iconbtn" title="Naikkan" aria-label="Naikkan <?= e($a['judul']) ?>"<?= $i === 0 ? ' disabled' : '' ?>><?= icon('up') ?></button>
+                        </form>
+                        <form method="post"><?= token_field() ?><input type="hidden" name="aksi" value="artikel_geser"><input type="hidden" name="arah" value="turun"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+                          <button class="iconbtn" title="Turunkan" aria-label="Turunkan <?= e($a['judul']) ?>"<?= $i === count($list) - 1 ? ' disabled' : '' ?>><?= icon('down') ?></button>
+                        </form>
+                        <a href="<?= e(admin_url('artikel', ['ubah' => $a['id']])) ?>" class="iconbtn" title="Ubah" aria-label="Ubah artikel"><?= icon('edit') ?></a>
+                        <form method="post" data-confirm="Hapus <?= e($a['judul']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="artikel_hapus"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus artikel"><?= icon('trash') ?></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php endif; ?>
+        </section>
+        <?php
+    }, btn(url('artikel'), 'Lihat halaman Artikel', 'outline', 'home'));
+    exit;
+}
+
+/* ================================================================== */
 /* Halaman: Warta                                                      */
 /* ================================================================== */
 if ($p === 'warta') {
@@ -1188,13 +1326,13 @@ if ($p === 'warta') {
           <?php else: ?>
             <div class="table-wrap">
               <table class="table">
-                <thead><tr><th class="label">Tanggal</th><th class="label">Judul</th><th class="label">Diubah</th><th><span class="sr">Aksi</span></th></tr></thead>
+                <thead><tr><th class="label">Tanggal</th><th class="label">Judul</th><th class="label col-wide">Diubah</th><th><span class="sr">Aksi</span></th></tr></thead>
                 <tbody>
                   <?php foreach ($list as $w): ?>
                     <tr<?= (int) $w['id'] === $ubah ? ' class="is-editing"' : '' ?>>
                       <td class="nowrap"><?= e(tanggal($w['tanggal'], true)) ?></td>
                       <td><a href="<?= e($w['file_pdf']) ?>" target="_blank" rel="noreferrer" class="link-pdf"><?= e($w['judul']) ?></a></td>
-                      <td class="mute nowrap"><small class="label"><?= e($w['dibuat_oleh'] ?: '—') ?></small><?= e($w['updated_at'] ? tanggal(substr($w['updated_at'], 0, 10), true) : '') ?></td>
+                      <td class="mute nowrap col-wide"><small class="label"><?= e($w['dibuat_oleh'] ?: '—') ?></small><?= e($w['updated_at'] ? tanggal(substr($w['updated_at'], 0, 10), true) : '') ?></td>
                       <td class="acts">
                         <a href="<?= e(admin_url('warta', ['ubah' => $w['id']])) ?>" class="iconbtn" title="Ubah" aria-label="Ubah warta"><?= icon('edit') ?></a>
                         <form method="post" data-confirm="Hapus <?= e($w['judul']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="warta_hapus"><input type="hidden" name="id" value="<?= (int) $w['id'] ?>">
@@ -1217,9 +1355,9 @@ if ($p === 'warta') {
 /* Halaman: Akun                                                       */
 /* ================================================================== */
 if ($p === 'akun') {
-    $users = $pdo->query('SELECT id, username, created_at FROM users ORDER BY id')->fetchAll();
+    $users = $isPic ? [] : $pdo->query('SELECT id, username, created_at, role FROM users ORDER BY id')->fetchAll();
 
-    admin_page('Akun <i>admin</i>', 'akun', function () use ($users, $user) {
+    admin_page($isPic ? 'Akun <i>PIC</i>' : 'Akun <i>admin</i>', 'akun', function () use ($users, $user, $isPic) {
         ?>
         <div class="cols">
           <section class="box">
@@ -1234,16 +1372,18 @@ if ($p === 'akun') {
             </form>
           </section>
 
+          <?php if (!$isPic): ?>
           <section class="box">
-            <h2 class="box__title">Admin</h2>
+            <h2 class="box__title">Admin &amp; PIC</h2>
+            <p class="label mute">PIC hanya bisa membuka menu Input presensi dan mengganti kata sandinya</p>
             <ul class="users">
               <?php foreach ($users as $u): ?>
                 <li>
                   <span class="users__avatar"><?= e(strtoupper(utf8_substr($u['username'], 0, 1))) ?></span>
-                  <span><?= e($u['username']) ?><?= (int) $u['id'] === (int) $user['id'] ? ' <i class="mute">(Anda)</i>' : '' ?><small class="label mute">Sejak <?= e(tanggal(substr($u['created_at'], 0, 10), true)) ?></small></span>
+                  <span><?= e($u['username']) ?><?= (int) $u['id'] === (int) $user['id'] ? ' <i class="mute">(Anda)</i>' : '' ?><small class="label mute"><?= e(ROLES[$u['role']] ?? 'Admin') ?> · Sejak <?= e(tanggal(substr($u['created_at'], 0, 10), true)) ?></small></span>
                   <?php if ((int) $u['id'] !== (int) $user['id']): ?>
-                    <form method="post" data-confirm="Hapus admin <?= e($u['username']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="user_hapus"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                      <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus admin"><?= icon('trash') ?></button>
+                    <form method="post" data-confirm="Hapus akun <?= e($u['username']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="user_hapus"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                      <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus akun <?= e($u['username']) ?>"><?= icon('trash') ?></button>
                     </form>
                   <?php endif; ?>
                 </li>
@@ -1253,9 +1393,14 @@ if ($p === 'akun') {
               <?= token_field() ?><input type="hidden" name="aksi" value="user_tambah">
               <label class="fld"><span class="label">Nama pengguna baru</span><input name="username" required pattern="[a-zA-Z0-9._\-]{3,40}" autocomplete="off"></label>
               <label class="fld"><span class="label">Kata sandi awal (min. 8 karakter)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
-              <button class="btn btn--outline" type="submit"><?= icon('plus') ?>Tambah admin</button>
+              <label class="fld"><span class="label">Peran</span>
+                <select name="role" required>
+                  <?php foreach (ROLES as $k => $v): ?><option value="<?= e($k) ?>"<?= $k === 'pic' ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
+                </select></label>
+              <button class="btn btn--outline" type="submit"><?= icon('plus') ?>Tambah akun</button>
             </form>
           </section>
+          <?php endif; ?>
         </div>
         <?php
     });
