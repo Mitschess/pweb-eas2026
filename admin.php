@@ -9,7 +9,6 @@ declare(strict_types=1);
 require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
 require __DIR__ . '/inc/konten.php';
-require __DIR__ . '/inc/instagram.php';
 
 header('X-Frame-Options: DENY');
 header('Cache-Control: no-store');
@@ -219,7 +218,6 @@ const ICONS = [
     'chart'    => '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
     'plus'     => '<path d="M12 5v14M5 12h14"/>',
     'list'     => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-    'camera'   => '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5"/>',
     'tag'      => '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r=".5"/>',
     'key'      => '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
     'home'     => '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
@@ -473,7 +471,6 @@ function admin_page(string $title, string $active, callable $body, string $actio
         'kegiatan'  => ['Kegiatan', 'tag'],
         'warta'     => ['Warta', 'file'],
         'artikel'   => ['Artikel', 'list'],
-        'instagram' => ['Instagram', 'camera'],
         'akun'      => ['Akun', 'key'],
     ];
     if ($isPic) $nav = array_intersect_key($nav, array_flip(PIC_PAGES));
@@ -826,18 +823,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect(admin_url('artikel'));
 
-        case 'ig_simpan': // token Instagram dari Meta for Developers
-            $hasil = ig_simpan_token(post('token'));
-            if (str_starts_with($hasil, '!')) flash(substr($hasil, 1), 'err');
-            else flash('Instagram @' . $hasil . ' tersambung. Postingan terbarunya tampil di Beranda.');
-            redirect(admin_url('instagram'));
-
-        case 'ig_hapus':
-            pengaturan_simpan('instagram', null);
-            cache_luar_tulis('instagram', [], 0);
-            flash('Instagram diputus. Bagian Instagram di Beranda disembunyikan.');
-            redirect(admin_url('instagram'));
-
         case 'media_unggah': // dari editor (fetch): data = isi berkas base64; jawaban JSON
             $raw = is_string($_POST['data'] ?? null) ? $_POST['data'] : '';
             $raw = preg_replace('#^data:[^,]*,#', '', $raw);
@@ -994,7 +979,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'artikel', 'instagram', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'artikel', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -1486,60 +1471,6 @@ if ($p === 'warta') {
         </section>
         <?php
     }, btn(url('warta'), 'Lihat halaman Warta', 'outline', 'home'));
-    exit;
-}
-
-/* ================================================================== */
-/* Halaman: Instagram (postingan terbaru di Beranda)                   */
-/* ================================================================== */
-if ($p === 'instagram') {
-    $t = ig_token();
-    $posts = $t ? ig_terbaru(6) : [];
-    admin_page('Instagram <i>di Beranda</i>', 'instagram', function () use ($t, $posts) {
-        ?>
-        <section class="box">
-          <div class="box__head"><div>
-            <h2 class="box__title"><?= $t ? 'Tersambung' . ($t['username'] !== '' ? ' ke @' . e($t['username']) : '') : 'Belum tersambung' ?></h2>
-            <p class="label mute"><?php if ($t && !empty($t['kedaluwarsa'])): ?>Token diperpanjang otomatis; berlaku sampai <?= e(tanggal(date('Y-m-d', (int) $t['kedaluwarsa']), true)) ?><?php elseif ($t): ?>Token dari Environment Variable INSTAGRAM_TOKEN<?php else: ?>Bagian Instagram di Beranda disembunyikan sampai akun disambungkan<?php endif; ?></p>
-          </div></div>
-          <?php if ($posts): ?>
-            <ul class="ig-mini">
-              <?php foreach ($posts as $m): ?>
-              <li><a href="<?= e($m['url']) ?>" target="_blank" rel="noreferrer"><img src="<?= e($m['gambar']) ?>" alt="" loading="lazy" referrerpolicy="no-referrer"></a></li>
-              <?php endforeach; ?>
-            </ul>
-          <?php elseif ($t): ?>
-            <p class="mute">Belum ada postingan yang bisa diambil. Bila baru saja menyambungkan, muat ulang halaman ini; bila tetap kosong, buat token baru.</p>
-          <?php endif; ?>
-          <form method="post" class="wform wform--tulis mt-form">
-            <?= token_field() ?><input type="hidden" name="aksi" value="ig_simpan">
-            <label class="fld"><span class="label"><?= $t ? 'Ganti token' : 'Token akses Instagram' ?></span><input name="token" required autocomplete="off" spellcheck="false" placeholder="IGAA…"></label>
-            <button class="btn btn--primary" type="submit"><?= icon('check') ?>Simpan &amp; sambungkan</button>
-          </form>
-          <?php if ($t && $t['username'] !== ''): ?>
-          <form method="post" data-confirm="Putuskan Instagram? Bagian Instagram di Beranda akan disembunyikan." class="mt-form"><?= token_field() ?><input type="hidden" name="aksi" value="ig_hapus">
-            <button class="btn btn--ghost" type="submit"><?= icon('close') ?>Putuskan</button>
-          </form>
-          <?php endif; ?>
-        </section>
-
-        <section class="box">
-          <div class="box__head"><div>
-            <h2 class="box__title">Cara mendapatkan token</h2>
-            <p class="label mute">Dilakukan sekali oleh pengurus akun Instagram gereja, ±10 menit</p>
-          </div></div>
-          <ol class="langkah">
-            <li><b>Ubah akun ke akun profesional.</b> Di aplikasi Instagram: Pengaturan → <i>Jenis akun dan alat</i> → <i>Beralih ke akun profesional</i> (Bisnis atau Kreator). Gratis, dan tidak perlu Halaman Facebook.</li>
-            <li><b>Buat aplikasi di Meta.</b> Buka <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer">developers.facebook.com/apps</a>, masuk dengan akun Facebook, lalu <i>Buat aplikasi</i> → pilih kegunaan <i>Lainnya</i> → jenis <i>Bisnis</i>. Nama bebas, mis. "Situs GKI KP".</li>
-            <li><b>Tambahkan produk Instagram.</b> Di dasbor aplikasi, pada kartu <i>Instagram</i> klik <i>Siapkan</i>, lalu buka <i>API setup with Instagram login</i>.</li>
-            <li><b>Daftarkan akun gereja sebagai penguji.</b> Di <i>Peran aplikasi → Peran → Penguji Instagram</i>, tambahkan username Instagram gereja. Lalu di aplikasi Instagram (Pengaturan → <i>Aplikasi dan situs web</i> → <i>Undangan penguji</i>) terima undangannya.</li>
-            <li><b>Buat token.</b> Kembali ke <i>API setup with Instagram login</i> → bagian <i>Generate access tokens</i> → <i>Add account</i>, masuk dengan akun Instagram gereja, lalu klik <i>Generate token</i> dan salin tokennya (diawali <code>IG</code>).</li>
-            <li><b>Tempel di kolom di atas</b> lalu klik <i>Simpan &amp; sambungkan</i>. Token berlaku 60 hari dan diperpanjang otomatis oleh situs selama situs dikunjungi, jadi tidak perlu diulang.</li>
-          </ol>
-          <p class="mute fld__hint">Token disimpan di database dan tidak pernah ditampilkan di situs. Aplikasi Meta boleh tetap dalam mode pengembangan.</p>
-        </section>
-        <?php
-    }, btn(url(''), 'Lihat Beranda', 'outline', 'home'));
     exit;
 }
 

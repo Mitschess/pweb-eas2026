@@ -802,21 +802,6 @@ a.slist__row:hover .ico { color: var(--red); }
 .yt__ijudul { font-size: 1.05rem; line-height: 1.25; transition: color 0.3s; }
 .yt__item:hover .yt__ijudul, .yt__item.is-on .yt__ijudul { color: var(--red); }
 
-/* ---------- Beranda: kabar terbaru dari Instagram ---------- */
-.ig__grid { margin-top: 3rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
-@media (min-width: 900px) { .ig__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.5rem; } }
-.ig__item { display: grid; gap: 0.85rem; animation: ig-masuk 0.8s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms); }
-@keyframes ig-masuk { from { opacity: 0; transform: translateY(16px); } }
-.ig__img { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
-.ig__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s var(--ease); }
-.ig__item:hover .ig__img img { transform: scale(1.04); }
-.ig__video { position: absolute; top: 0.75rem; right: 0.75rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(27, 24, 20, 0.6); color: var(--paper); font-size: 0.7rem; }
-.ig__cap { display: grid; gap: 0.35rem; }
-.ig__teks { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 1rem; line-height: 1.35; color: var(--ink-2); transition: color 0.3s; }
-.ig__item:hover .ig__teks { color: var(--red); }
-@media (max-width: 559px) { .ig__teks { -webkit-line-clamp: 2; font-size: 0.92rem; } }
-@media (prefers-reduced-motion: reduce) { .ig__item { animation: none; } }
-
 /* ---------- Video YouTube pilihan (Tentang, Beranda, Warta) ---------- */
 .vid-sec { padding-bottom: 6rem; }
 .vid-sec--beranda { padding-bottom: 0; margin-top: 6rem; }

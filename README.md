@@ -50,7 +50,6 @@ mencatat dan merekap kehadiran jemaat.
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
 - [x] Tulis warta & artikel langsung di dashboard dengan editor ala blog (tebal, miring, judul, kutipan, daftar, tautan, gambar). Gambar diperkecil otomatis sebelum diunggah; PDF warta bisa dilampirkan. Setiap tulisan punya halaman baca sendiri (`/warta/5-judul`, `/artikel/12-judul`)
-- [x] Beranda menampilkan postingan terbaru Instagram gereja lewat API resmi Instagram (`inc/instagram.php`, JSON di `/instagram-terbaru`). Token ditempel admin di /admin → Instagram (ada petunjuk langkahnya), disimpan di tabel `pengaturan`, dan diperpanjang otomatis; bagian ini tersembunyi selama belum tersambung
 - [x] Halaman Warta menampilkan video terbaru channel YouTube gereja (umpan RSS resmi, tanpa API key, disimpan sementara 1 jam di tabel `cache_luar`; `inc/youtube.php`). Pemutar baru dimuat saat video diklik
 - [x] Aplikasi **Presensi GKI** untuk PIC: dari halaman /admin di HP, pilih "Tambahkan ke layar utama" / "Instal aplikasi". Terpasang terpisah dari aplikasi situs (`presensi.webmanifest`) dan langsung membuka Input presensi. Centang "Ingat saya" agar tetap masuk 30 hari; tanpa itu sesi berakhir setelah 2 jam tidak aktif
 - [x] 10 artikel dari situs lama (gkikemangpratama.org, sudah mati) dipindahkan ke situs ini dari arsipnya (`database/arsip-artikel.json`, gambar di `assets/artikel/`)
