@@ -12,7 +12,7 @@
  * Ubah VERSION setiap kali daftar PRECACHE atau logika di bawah berubah,
  * agar cache lama dibersihkan saat service worker baru aktif.
  */
-const VERSION = 'gki-2026-12-20-5';
+const VERSION = 'gki-2026-12-20-6';
 const PRECACHE = `${VERSION}-precache`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
@@ -82,6 +82,7 @@ self.addEventListener('fetch', (event) => {
     if (/\/admin\.(css|js)$/i.test(url.pathname)) return;
     if (req.mode !== 'navigate' && req.referrer && isPrivatePath(new URL(req.referrer).pathname)) return; // berkas yang diminta halaman admin
     if (url.pathname === '/sw.js') return;
+    if (url.pathname.startsWith('/_vercel/')) return; // skrip analitik Vercel: selalu dari jaringan
     if (/\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) return;
 
     if (req.mode === 'navigate' || /^\/warta(\.php)?\/?$/.test(url.pathname)) {

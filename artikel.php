@@ -92,6 +92,13 @@ header('Content-Type: text/html; charset=utf-8');
     })();
   </script>
   <script src="assets/js/main.js" defer></script>
+  <!-- Vercel Web Analytics & Speed Insights (aktif setelah dinyalakan di dasbor Vercel) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body data-page="artikel">
   <a href="<?= $baca ? e(konten_url('artikel', $baca)) : '' ?>#main" class="skip label">Langsung ke konten</a>
