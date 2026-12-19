@@ -442,7 +442,7 @@ function flash_html(): string
 
 function brand(): string
 {
-    return '<a href="' . e(url()) . '" class="brand">GKI <i>Kemang Pratama</i></a>';
+    return '<a href="' . e(url()) . '" class="brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>';
 }
 
 function auth_page(string $title, callable $body): void
