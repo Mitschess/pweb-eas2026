@@ -50,6 +50,7 @@ mencatat dan merekap kehadiran jemaat.
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
 - [x] Tulis warta & artikel langsung di dashboard dengan editor ala blog (tebal, miring, judul, kutipan, daftar, tautan, gambar). Gambar diperkecil otomatis sebelum diunggah; PDF warta bisa dilampirkan. Setiap tulisan punya halaman baca sendiri (`/warta/5-judul`, `/artikel/12-judul`)
+- [x] Halaman Warta menampilkan video terbaru channel YouTube gereja (umpan RSS resmi, tanpa API key, disimpan sementara 1 jam di tabel `cache_luar`; `inc/youtube.php`). Pemutar baru dimuat saat video diklik
 - [x] Aplikasi **Presensi GKI** untuk PIC: dari halaman /admin di HP, pilih "Tambahkan ke layar utama" / "Instal aplikasi". Terpasang terpisah dari aplikasi situs (`presensi.webmanifest`) dan langsung membuka Input presensi. Centang "Ingat saya" agar tetap masuk 30 hari; tanpa itu sesi berakhir setelah 2 jam tidak aktif
 - [x] 10 artikel dari situs lama (gkikemangpratama.org, sudah mati) dipindahkan ke situs ini dari arsipnya (`database/arsip-artikel.json`, gambar di `assets/artikel/`)
 - [x] Kelola akun admin (bisa lebih dari satu admin). Daftar kegiatan tetap, tidak diubah dari dashboard
@@ -71,7 +72,7 @@ Lalu buka http://localhost:8090.
 | `/ibadah` | Jadwal kebaktian Minggu, ibadah kategorial, katekisasi, peta |
 | `/persekutuan` | Komisi Pemuda (Kebersamaan, Growth), Komisi Dewasa (Persekutuan Wanita, Persekutuan Pria, Bincang Jemaat), Komisi Jemaat Senior, menurut rentang usia |
 | `/warta`, `/warta/{id}-{judul}` | Daftar warta jemaat dan halaman bacanya (isi + lampiran PDF), dibaca dari database dan ditulis dari dashboard |
-| `/artikel`, `/artikel/{id}-{judul}` | Artikel & renungan dengan filter kategori dan halaman bacanya, dibaca dari database dan ditulis dari dashboard |
+| `/artikel`, `/artikel/{id}-{judul}` | Artikel & renungan dengan filter kategori (Renungan, Kerohanian, Keluarga, Kesehatan, Umum seperti situs lama) dan halaman bacanya, dibaca dari database dan ditulis dari dashboard |
 | `/media/{id}.jpg` | Gambar/PDF yang diunggah lewat editor (disimpan di tabel `media`) |
 | `/permohonan` | Jenis permohonan dan tautan Google Form untuk mengirim surat permohonan |
 | `/kontak` | Instagram gereja, pemuda, remaja, email gereja, YouTube, telepon/WhatsApp, alamat & peta |

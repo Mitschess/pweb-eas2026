@@ -7,6 +7,7 @@ declare(strict_types=1);
 require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
 require __DIR__ . '/inc/konten.php';
+require __DIR__ . '/inc/youtube.php';
 
 try {
     $warta = warta_terbaru();
@@ -36,6 +37,15 @@ if ($id > 0) {
     if (rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)) !== $kanonik) {
         header('Location: ' . $kanonik, true, 301);
         exit;
+    }
+}
+
+$video = [];
+if (!$baca) {
+    try {
+        $video = youtube_terbaru(4);
+    } catch (Throwable $e) {
+        error_log('YouTube gagal dibaca: ' . $e->getMessage());
     }
 }
 
@@ -196,6 +206,42 @@ header('Content-Type: text/html; charset=utf-8');
         <p class="warta__note">Warta belum tersedia. Silakan cek kembali nanti.</p>
         <?php endif; ?>
       </div>
+    </section>
+
+    <!-- Video terbaru dari channel YouTube gereja (umpan RSS, diperbarui otomatis tiap jam) -->
+    <section class="wrap yt" aria-labelledby="yt-judul">
+      <div class="row-between">
+        <div>
+          <p class="kicker"><span></span>YouTube</p>
+          <h2 id="yt-judul" class="yt__judul">Ibadah <i>&amp; liputan kegiatan</i></h2>
+        </div>
+        <a href="<?= e(YT_CHANNEL_URL) ?>" target="_blank" rel="noreferrer" class="arrow-link label red">Buka channel <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      </div>
+      <?php if ($video): $utama = $video[0]; ?>
+      <div class="yt__grid reveal">
+        <figure class="yt__utama">
+          <!-- Pemutar YouTube baru dimuat saat diklik, agar halaman tetap ringan -->
+          <a class="yt__play" href="https://www.youtube.com/watch?v=<?= e($utama['id']) ?>" target="_blank" rel="noreferrer" data-yt="<?= e($utama['id']) ?>" data-yt-judul="<?= e($utama['judul']) ?>">
+            <img src="https://i.ytimg.com/vi/<?= e($utama['id']) ?>/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: <?= e($utama['judul']) ?></span>
+          </a>
+          <figcaption><span class="label mute"><?= e(tanggal_panjang($utama['tanggal'])) ?></span><span class="yt__vjudul"><?= e($utama['judul']) ?></span></figcaption>
+        </figure>
+        <?php if (count($video) > 1): ?>
+        <ul class="yt__daftar">
+          <?php foreach (array_slice($video, 1) as $v): ?>
+          <li><a href="https://www.youtube.com/watch?v=<?= e($v['id']) ?>" target="_blank" rel="noreferrer" class="yt__item" data-yt="<?= e($v['id']) ?>" data-yt-judul="<?= e($v['judul']) ?>" data-yt-tgl="<?= e(tanggal_panjang($v['tanggal'])) ?>">
+            <img src="https://i.ytimg.com/vi/<?= e($v['id']) ?>/mqdefault.jpg" alt="" loading="lazy" decoding="async" width="320" height="180">
+            <span><span class="label mute"><?= e(tanggal_panjang($v['tanggal'])) ?></span><span class="yt__ijudul"><?= e($v['judul']) ?></span></span>
+          </a></li>
+          <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+      </div>
+      <?php else: ?>
+      <p class="warta__note">Rekaman ibadah dan liputan kegiatan ada di channel YouTube gereja.</p>
+      <?php endif; ?>
     </section>
 <?php endif; ?>
 
