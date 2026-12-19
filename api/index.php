@@ -51,8 +51,13 @@ if (isset($moved[$slug])) {
     exit;
 }
 
+// Halaman baca warta/artikel (/artikel/12-judul) dan berkas unggahan (/media/12.jpg)
+if (preg_match('#^(artikel|warta|media)/\d+[a-z0-9.-]*$#i', $slug, $m)) {
+    $slug = strtolower($m[1]);
+}
+
 // Halaman PHP: dashboard (admin), Warta, dan Artikel (dibaca dari database)
-if (in_array($slug, ['admin', 'warta', 'artikel'], true)) {
+if (in_array($slug, ['admin', 'warta', 'artikel', 'media'], true)) {
     $_SERVER['DOCUMENT_ROOT'] = $root;
     $_SERVER['SCRIPT_NAME'] = "/$slug.php";
     chdir($root);

@@ -313,6 +313,8 @@ html:not(.js) .progress { display: none; }
 .page-head__grid { margin-top: 2rem; display: grid; gap: 2rem; }
 .page-head__lede { font-size: 1.25rem; line-height: 1.375; color: var(--ink-2); text-wrap: pretty; }
 .page-head__photo { margin-top: 3.5rem; height: 56vh; min-height: 320px; }
+/* foto ditampilkan utuh sesuai rasio aslinya (mis. tampak depan gedung di Tentang) */
+.page-head__photo--utuh, .page-head__photo.page-head__photo--utuh { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
 .page-head__extra { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 @media (min-width: 640px) {
   .page-head { padding-top: 10rem; }
@@ -738,3 +740,46 @@ a.slist__row:hover .ico { color: var(--red); }
 @media (prefers-reduced-motion: reduce) {
   .pasang { transition: none; }
 }
+
+/* ---------- Halaman baca warta & artikel (/artikel/12-judul, /warta/5-judul) ---------- */
+.baca { padding-top: 8rem; padding-bottom: 4rem; }
+.baca__head { max-width: 46rem; margin-inline: auto; }
+.baca__back { margin-bottom: 2.5rem; }
+.baca__back .ico--back { transition: transform 0.3s var(--ease); }
+.baca__back:hover .ico--back { transform: translateX(-4px); }
+.baca__title { margin-top: 1.25rem; font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 0.98; font-weight: 300; letter-spacing: -0.03em; text-wrap: balance; }
+.baca__meta { margin-top: 1.5rem; }
+.baca__cover { max-width: 60rem; margin: 3rem auto 0; }
+.baca__cover img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; background: var(--paper-2); }
+.baca__isi { max-width: 40rem; margin: 3rem auto 0; }
+.baca__foot { max-width: 40rem; margin: 3.5rem auto 0; padding-top: 1.5rem; border-top: 1px solid var(--ink); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; }
+.baca__lain { padding-bottom: 6rem; }
+@media (min-width: 640px) { .baca { padding-top: 10rem; } }
+
+/* Teks panjang hasil editor */
+.prosa { font-size: 1.2rem; line-height: 1.7; color: var(--ink-2); overflow-wrap: break-word; }
+.prosa > * + * { margin-top: 1.1em; }
+.prosa p { text-wrap: pretty; }
+.prosa h2 { margin-top: 2em; font-size: 1.85rem; line-height: 1.15; font-weight: 400; letter-spacing: -0.015em; color: var(--ink); }
+.prosa h3 { margin-top: 1.7em; font-size: 1.35rem; line-height: 1.25; font-weight: 500; color: var(--ink); }
+.prosa h2 + *, .prosa h3 + * { margin-top: 0.6em; }
+.prosa strong, .prosa b { font-weight: 600; color: var(--ink); }
+.prosa a { color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.prosa a:hover { text-decoration-thickness: 2px; }
+.prosa ul, .prosa ol { padding-left: 1.4em; }
+.prosa ul { list-style: disc; } .prosa ol { list-style: decimal; }
+.prosa li + li { margin-top: 0.4em; }
+.prosa li::marker { color: var(--red); }
+.prosa blockquote { margin-inline: 0; padding: 0.25em 0 0.25em 1.25em; border-left: 2px solid var(--red); font-style: italic; font-size: 1.3rem; color: var(--ink); }
+.prosa blockquote > * + * { margin-top: 0.6em; }
+.prosa hr { margin-block: 2.5em; border: 0; text-align: center; }
+.prosa hr::after { content: "✝"; color: var(--red); font-size: 1rem; }
+.prosa figure { margin-block: 2em; }
+.prosa img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.prosa figcaption { margin-top: 0.6rem; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); text-align: center; }
+.prosa figcaption:empty, .prosa figcaption:has(> br:only-child) { display: none; }
+
+.bagikan { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+.bagikan button { padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
+.arow__meta { display: block; margin-top: 0.6rem; font-style: normal; letter-spacing: 0.1em; }
+.arow:hover .arow__meta { font-style: normal; }
