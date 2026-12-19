@@ -58,7 +58,7 @@ if (preg_match('#^(artikel|warta|media)/\d+[a-z0-9.-]*$#i', $slug, $m)) {
 }
 
 // Halaman PHP: dashboard (admin), Warta, dan Artikel (dibaca dari database)
-if (in_array($slug, ['admin', 'warta', 'artikel', 'media'], true)) {
+if (in_array($slug, ['admin', 'warta', 'artikel', 'media', 'instagram-terbaru'], true)) {
     $_SERVER['DOCUMENT_ROOT'] = $root;
     $_SERVER['SCRIPT_NAME'] = "/$slug.php";
     chdir($root);
