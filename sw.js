@@ -4,14 +4,15 @@
  *
  * Strategi:
  *  - Halaman (navigasi) & /warta : jaringan dulu, kalau gagal pakai salinan tersimpan, lalu offline.html
- *  - Berkas statis situs ini (css/js/gambar/font) : stale-while-revalidate
+ *  - CSS, JS & manifest situs ini : jaringan dulu (selalu versi terbaru setelah deploy), salinan hanya saat luring
+ *  - Gambar & font situs ini : stale-while-revalidate
  *  - Google Fonts : cache-first
  *  - /admin, /api, permintaan selain GET, video & Range : TIDAK pernah disentuh/disimpan
  *
  * Ubah VERSION setiap kali daftar PRECACHE atau logika di bawah berubah,
  * agar cache lama dibersihkan saat service worker baru aktif.
  */
-const VERSION = 'gki-2026-12-19-1';
+const VERSION = 'gki-2026-12-20-8';
 const PRECACHE = `${VERSION}-precache`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
@@ -81,13 +82,19 @@ self.addEventListener('fetch', (event) => {
     if (/\/admin\.(css|js)$/i.test(url.pathname)) return;
     if (req.mode !== 'navigate' && req.referrer && isPrivatePath(new URL(req.referrer).pathname)) return; // berkas yang diminta halaman admin
     if (url.pathname === '/sw.js') return;
+    if (url.pathname.startsWith('/_vercel/')) return; // skrip analitik Vercel: selalu dari jaringan
     if (/\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) return;
 
     if (req.mode === 'navigate' || /^\/warta(\.php)?\/?$/.test(url.pathname)) {
       event.respondWith(networkFirst(event, req));
       return;
     }
-    if (/\.(css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|webmanifest|json)$/i.test(url.pathname)) {
+    if (/\.(css|js|mjs|webmanifest|json)$/i.test(url.pathname)) {
+      // tampilan & skrip harus selalu yang terbaru; cache hanya cadangan saat luring
+      event.respondWith(networkFirst(event, req, ASSETS, true));
+      return;
+    }
+    if (/\.(png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf)$/i.test(url.pathname)) {
       event.respondWith(staleWhileRevalidate(event, req, ASSETS));
     }
     return;
@@ -99,14 +106,15 @@ self.addEventListener('fetch', (event) => {
   // asal lain (gambar luar, peta, dll.): langsung ke jaringan
 });
 
-async function networkFirst(event, req) {
-  const cache = await caches.open(PAGES);
+async function networkFirst(event, req, cacheName = PAGES, revalidate = false) {
+  const cache = await caches.open(cacheName);
   try {
-    const res = await fetch(req);
+    // revalidate: lewati cache HTTP browser (tetap murah karena server menjawab 304 bila tidak berubah)
+    const res = await fetch(revalidate ? new Request(req, { cache: 'no-cache' }) : req);
     if (res && res.ok && !res.redirected && res.type === 'basic') {
       const noStore = /no-store|private/i.test(res.headers.get('Cache-Control') || '');
       if (!noStore) {
-        event.waitUntil(cache.put(req, res.clone()).then(() => trim(PAGES)));
+        event.waitUntil(cache.put(req, res.clone()).then(() => trim(cacheName)));
       }
     }
     return res;

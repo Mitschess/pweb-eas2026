@@ -37,6 +37,13 @@
     })();
   </script>
   <script src="assets/js/main.js" defer></script>
+  <!-- Vercel Web Analytics & Speed Insights (aktif setelah dinyalakan di dasbor Vercel) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body data-page="tentang">
   <a href="#main" class="skip label">Langsung ke konten</a>
@@ -59,7 +66,7 @@
   <header class="nav nav--static">
     <div class="nav__bar">
       <nav class="nav__inner wrap" aria-label="Utama">
-        <a href="./" class="nav__brand">GKI <i>Kemang Pratama</i></a>
+        <a href="./" class="nav__brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>
         <ul class="nav__links">
           <li><a href="tentang" class="label nav__link is-active" aria-current="page">Tentang</a></li>
           <li><a href="ibadah" class="label nav__link">Ibadah</a></li>
@@ -114,9 +121,9 @@
           <a href="#majelis">Majelis Jemaat</a>
         </nav>
       </div>
-      <figure class="photo page-head__photo photo--eager">
+      <figure class="photo page-head__photo page-head__photo--utuh photo--eager" data-parallax="0">
         <div class="photo__frame">
-          <img src="assets/foto/tampak_depan.jpeg" alt="" decoding="async" class="photo__img is-warm">
+          <img src="assets/foto/tampak_depan.webp" width="2000" height="1126" alt="" decoding="async" class="photo__img is-warm">
         </div>
       </figure>
     </header>
@@ -163,6 +170,28 @@
           <p>Persekutuan kecil itu berpindah dari rumah ke hotel, lalu ke sebuah ruko di Kemang Pratama. Pada 26 September 2005, ia menjadi GKI Kemang Pratama.</p>
         </div>
       </div>
+      <!-- Video dari situs lama; pemutar YouTube baru dimuat saat diklik (assets/js/main.js) -->
+      <div class="wrap vid-sec">
+        <p class="kicker"><span></span>Tonton kisahnya</p>
+        <div class="vid-grid reveal">
+        <figure class="vid">
+          <a class="yt__play" href="https://www.youtube.com/watch?v=xag45wXt3vA" target="_blank" rel="noreferrer" data-yt="xag45wXt3vA" data-yt-judul="Sejarah GKI Kemang Pratama">
+            <img src="https://i.ytimg.com/vi/xag45wXt3vA/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: Sejarah GKI Kemang Pratama</span>
+          </a>
+          <figcaption><span class="label mute">Praise N Worship</span><span class="vid__judul">Sejarah GKI Kemang Pratama</span></figcaption>
+        </figure>
+        <figure class="vid">
+          <a class="yt__play" href="https://www.youtube.com/watch?v=2aMMCuUeIxM" target="_blank" rel="noreferrer" data-yt="2aMMCuUeIxM" data-yt-judul="Harapan untuk GKI Kemang Pratama">
+            <img src="https://i.ytimg.com/vi/2aMMCuUeIxM/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: Harapan untuk GKI Kemang Pratama</span>
+          </a>
+          <figcaption><span class="label mute">Praise N Worship</span><span class="vid__judul">Harapan untuk GKI Kemang Pratama</span></figcaption>
+        </figure>
+        </div>
+      </div>
     </section>
 
     <!-- Perjalanan -->
@@ -184,12 +213,12 @@
           <li class="history__row reveal">
             <p class="history__year tnum">2001</p>
             <h3 class="history__text">Pindah ke ruko di Kemang Pratama</h3>
-            <div class="history__thumb"><img src="https://web.archive.org/web/2025im_/http://gkikemangpratama.org/assets/images/userdata/public/ACARA%20KEBERSAMAAN%20BULAN%20KELUARGA%20%20ANAK%20SEKOLAH%20MINGGU%20-%20ORANG%20TUA%20-%20GURU%20SEKOLAH%20MINGGU_2013-10-28/picture4.jpg" alt="Pindah ke ruko di Kemang Pratama" loading="lazy" class="is-archive"></div>
+            <div class="history__thumb"><img src="assets/foto/arsip-sekolah-minggu-2013.webp" alt="Pindah ke ruko di Kemang Pratama" loading="lazy" class="is-archive"></div>
           </li>
           <li class="history__row reveal">
             <p class="history__year tnum outline-text outline-light">2005</p>
             <h3 class="history__text">Menjadi jemaat dewasa</h3>
-            <div class="history__thumb"><img src="https://web.archive.org/web/2025im_/http://gkikemangpratama.org/assets/images/userdata/public/LIPUTAN%20PMJD%2017%20NOVEMBER%202013/picture5.jpg" alt="Menjadi jemaat dewasa" loading="lazy" class="is-archive"></div>
+            <div class="history__thumb"><img src="assets/foto/arsip-pmjd-2013.webp" alt="Menjadi jemaat dewasa" loading="lazy" class="is-archive"></div>
           </li>
           <li class="history__row reveal">
             <p class="history__year tnum">2006</p>
@@ -198,7 +227,7 @@
           <li class="history__row reveal">
             <p class="history__year tnum outline-text outline-light">2010</p>
             <h3 class="history__text">Komisi Remaja berdiri</h3>
-            <div class="history__thumb"><img src="https://web.archive.org/web/2025im_/http://gkikemangpratama.org/assets/images/userdata/public/BINA%20PENGURUS%20INTERNAL%20KOMISI%20PEMUDA%20&amp;%20REMAJA%20GKI%20KEMANG%20PRATAMA_2014-04-22/BinaRP5.jpg" alt="Komisi Remaja berdiri" loading="lazy" class="is-archive"></div>
+            <div class="history__thumb"><img src="assets/foto/arsip-bina-pengurus-2014.webp" alt="Komisi Remaja berdiri" loading="lazy" class="is-archive"></div>
           </li>
           <li class="history__row history__row--now reveal">
             <p class="history__year red2"><i>Kini</i></p>
@@ -218,21 +247,21 @@
       <div class="majelis">
         <div class="majelis__item reveal">
           <figure class="photo majelis__photo" data-parallax="0">
-            <div class="photo__frame"><img src="assets/foto/pendeta.png" alt="Pdt. Ricardo T. Sitorus" loading="lazy" decoding="async" class="photo__img is-warm"></div>
+            <div class="photo__frame"><img src="assets/foto/pendeta.webp" alt="Pdt. Ricardo T. Sitorus" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
           <p class="label red">Pendeta Jemaat</p>
           <p class="majelis__name">Pdt. Ricardo T. Sitorus</p>
         </div>
         <div class="majelis__item reveal">
           <figure class="photo majelis__photo" data-parallax="0">
-            <div class="photo__frame"><img src="assets/foto/ketua_mj.png" alt="Pnt. Rully H. Sinaga" loading="lazy" decoding="async" class="photo__img is-warm"></div>
+            <div class="photo__frame"><img src="assets/foto/ketua_mj.webp" alt="Pnt. Rully H. Sinaga" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
           <p class="label red">Ketua Majelis Jemaat</p>
           <p class="majelis__name">Pnt. Rully H. Sinaga</p>
         </div>
         <div class="majelis__item reveal">
           <figure class="photo majelis__photo" data-parallax="0">
-            <div class="photo__frame"><img src="assets/foto/sekretaris_mj.png" alt="Pnt. Thio Nyuk Fong" loading="lazy" decoding="async" class="photo__img is-warm"></div>
+            <div class="photo__frame"><img src="assets/foto/sekretaris_mj.webp" alt="Pnt. Thio Nyuk Fong" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
           <p class="label red">Sekretaris Majelis Jemaat</p>
           <p class="majelis__name">Pnt. Thio Nyuk Fong</p>
@@ -241,8 +270,8 @@
     </section>
 
     <!-- Ayat -->
-    <section class="verse">
-      <img src="https://images.unsplash.com/photo-1542223533-bfa1cbd335b4?auto=format&amp;fit=crop&amp;w=1800&amp;q=80" alt="" loading="lazy" class="verse__img">
+    <section class="verse verse--salib">
+      <img src="https://images.unsplash.com/photo-1542223533-bfa1cbd335b4?auto=format&amp;fit=crop&amp;w=1600&amp;q=70" alt="" loading="lazy" class="verse__img">
       <div class="verse__vignette"></div>
       <figure class="verse__fig">
         <blockquote>Tidak ada seorang pun yang dapat meletakkan dasar lain, yaitu Yesus Kristus.</blockquote>
@@ -254,7 +283,7 @@
     <section class="closing">
       <figure class="photo closing__photo">
         <div class="photo__frame">
-          <img src="assets/foto/ps_nafiri2.jpeg" alt="" loading="lazy" decoding="async" class="photo__img is-warm">
+          <img src="assets/foto/ps_nafiri2.webp" alt="" loading="lazy" decoding="async" class="photo__img is-warm">
         </div>
       </figure>
       <div class="closing__shade"></div>
@@ -280,6 +309,7 @@
     <div class="wrap">
       <div class="footer__grid">
         <div class="footer__verse">
+          <a href="./" class="footer__brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>
           <p class="label dim">Ayat jemaat</p>
           <p class="footer__quote">“Tidak ada seorang pun yang dapat meletakkan dasar lain daripada dasar yang telah diletakkan, yaitu Yesus Kristus.”</p>
           <p class="label red2 mt-3">1 Korintus 3:11</p>

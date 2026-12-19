@@ -10,6 +10,7 @@
     { "src": "/(robots\\.txt|sitemap\\.xml)", "dest": "/$1" },
     { "src": "/sw\\.js", "dest": "/sw.js", "headers": { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache", "Service-Worker-Allowed": "/" } },
     { "src": "/manifest\\.webmanifest", "dest": "/manifest.webmanifest", "headers": { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } },
+    { "src": "/presensi\\.webmanifest", "dest": "/presensi.webmanifest", "headers": { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } },
     { "src": "/offline\\.html", "dest": "/offline.html" },
     { "src": "/pelayanan(\\.php)?/?", "status": 308, "headers": { "Location": "/persekutuan" } },
     { "src": "/bergabung(\\.php)?/?", "status": 308, "headers": { "Location": "/permohonan" } },
@@ -17,7 +18,7 @@
     { "src": "/index\\.(php|html)", "status": 308, "headers": { "Location": "/" } },
     { "src": "/(tentang|ibadah|persekutuan|warta|artikel|permohonan|kontak)\\.(php|html)", "status": 308, "headers": { "Location": "/$1" } },
     { "src": "/", "dest": "/index.html" },
-    { "src": "/(tentang|ibadah|persekutuan|artikel|permohonan|kontak)", "dest": "/$1.html" },
+    { "src": "/(tentang|ibadah|persekutuan|permohonan|kontak)", "dest": "/$1.html" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ]
 }

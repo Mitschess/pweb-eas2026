@@ -19,10 +19,17 @@ if ($path === '/sw.js') {
     readfile(__DIR__ . '/sw.js');
     return true;
 }
-if ($path === '/manifest.webmanifest') {
+if ($path === '/manifest.webmanifest' || $path === '/presensi.webmanifest') {
     header('Content-Type: application/manifest+json; charset=utf-8');
     header('Cache-Control: public, max-age=0, must-revalidate');
-    readfile(__DIR__ . '/manifest.webmanifest');
+    readfile(__DIR__ . $path);
+    return true;
+}
+
+// Halaman baca warta/artikel (/artikel/12-judul) dan berkas unggahan (/media/12.jpg)
+if (preg_match('#^/(artikel|warta|media)/\d+[a-z0-9.-]*$#i', $path, $m)) {
+    $_SERVER['SCRIPT_NAME'] = '/' . strtolower($m[1]) . '.php';
+    require __DIR__ . '/' . strtolower($m[1]) . '.php';
     return true;
 }
 

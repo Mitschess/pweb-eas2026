@@ -6,6 +6,8 @@
 declare(strict_types=1);
 require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
+require __DIR__ . '/inc/konten.php';
+require __DIR__ . '/inc/youtube.php';
 
 try {
     $warta = warta_terbaru();
@@ -13,6 +15,43 @@ try {
     error_log('Warta gagal dibaca: ' . $e->getMessage());
     $warta = [];
 }
+
+/* Halaman baca satu warta: /warta/5-warta-jemaat-minggu-27-desember-2026 */
+$baca = null;
+$id = konten_id('warta');
+if ($id > 0) {
+    foreach ($warta as $w) {
+        if ((int) $w['id'] === $id) { $baca = $w; break; }
+    }
+    if (!$baca) {
+        http_response_code(404);
+        header('Content-Type: text/html; charset=utf-8');
+        readfile(__DIR__ . '/404.html');
+        exit;
+    }
+    if (trim((string) $baca['isi']) === '' && $baca['file_pdf'] !== '') { // hanya PDF
+        header('Location: ' . $baca['file_pdf'], true, 302);
+        exit;
+    }
+    $kanonik = konten_url('warta', $baca);
+    if (rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)) !== $kanonik) {
+        header('Location: ' . $kanonik, true, 301);
+        exit;
+    }
+}
+
+$video = [];
+if (!$baca) {
+    try {
+        $video = youtube_terbaru(4);
+    } catch (Throwable $e) {
+        error_log('YouTube gagal dibaca: ' . $e->getMessage());
+    }
+}
+
+$judulHalaman = $baca ? $baca['judul'] . ' · GKI Kemang Pratama' : 'Warta Jemaat · GKI Kemang Pratama';
+$deskripsi = $baca ? ringkas((string) $baca['isi']) : 'Warta mingguan GKI Kemang Pratama: pengumuman, jadwal pelayanan, dan kabar jemaat.';
+$alamat = url_penuh($baca ? konten_url('warta', $baca) : '/warta');
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
@@ -20,17 +59,18 @@ header('Content-Type: text/html; charset=utf-8');
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Warta Jemaat · GKI Kemang Pratama</title>
-  <meta name="description" content="Warta jemaat GKI Kemang Pratama dalam bentuk PDF.">
+  <?php if ($baca): ?><base href="<?= e(url('')) ?>"><?php endif; ?>
+  <title><?= e($judulHalaman) ?></title>
+  <meta name="description" content="<?= e($deskripsi) ?>">
   <meta name="theme-color" content="#b8361f">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
-  <link rel="canonical" href="https://www.gkikemangpratama.web.id/warta">
-  <meta property="og:type" content="website">
+  <link rel="canonical" href="<?= e($alamat) ?>">
+  <meta property="og:type" content="<?= $baca ? 'article' : 'website' ?>">
   <meta property="og:site_name" content="GKI Kemang Pratama">
-  <meta property="og:title" content="Warta Jemaat · GKI Kemang Pratama">
-  <meta property="og:description" content="Warta jemaat GKI Kemang Pratama dalam bentuk PDF.">
-  <meta property="og:url" content="https://www.gkikemangpratama.web.id/warta">
+  <meta property="og:title" content="<?= e($baca ? $baca['judul'] : 'Warta Jemaat · GKI Kemang Pratama') ?>">
+  <meta property="og:description" content="<?= e($deskripsi) ?>">
+  <meta property="og:url" content="<?= e($alamat) ?>">
   <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
   <meta property="og:locale" content="id_ID">
   <meta name="twitter:card" content="summary_large_image">
@@ -54,9 +94,16 @@ header('Content-Type: text/html; charset=utf-8');
     })();
   </script>
   <script src="assets/js/main.js" defer></script>
+  <!-- Vercel Web Analytics & Speed Insights (aktif setelah dinyalakan di dasbor Vercel) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body data-page="warta">
-  <a href="#main" class="skip label">Langsung ke konten</a>
+  <a href="<?= $baca ? e(konten_url('warta', $baca)) : '' ?>#main" class="skip label">Langsung ke konten</a>
 
   <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
   <div class="intro" aria-hidden="true">
@@ -76,7 +123,7 @@ header('Content-Type: text/html; charset=utf-8');
   <header class="nav nav--static">
     <div class="nav__bar">
       <nav class="nav__inner wrap" aria-label="Utama">
-        <a href="./" class="nav__brand">GKI <i>Kemang Pratama</i></a>
+        <a href="./" class="nav__brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>
         <ul class="nav__links">
           <li><a href="tentang" class="label nav__link">Tentang</a></li>
           <li><a href="ibadah" class="label nav__link">Ibadah</a></li>
@@ -114,6 +161,24 @@ header('Content-Type: text/html; charset=utf-8');
 
   <main id="main">
 
+<?php if ($baca): ?>
+    <article class="baca wrap">
+      <header class="baca__head">
+        <a href="warta" class="arrow-link label mute baca__back"><svg class="ico ico--back" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> Semua warta</a>
+        <p class="kicker"><span></span>Warta Jemaat · <?= e(tanggal_panjang((string) $baca['tanggal'])) ?></p>
+        <h1 class="baca__title"><?= e($baca['judul']) ?></h1>
+      </header>
+      <div class="prosa baca__isi">
+        <?= $baca['isi'] /* sudah disaring saat disimpan (konten_bersih) */ ?>
+      </div>
+      <footer class="baca__foot">
+        <?php if ($baca['file_pdf'] !== ''): ?>
+        <a href="<?= e($baca['file_pdf']) ?>" target="_blank" rel="noreferrer" class="pill pill--ink label">Buka warta (PDF) <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+        <?php endif; ?>
+        <?= tombol_bagikan($baca['judul'], $alamat) ?>
+      </footer>
+    </article>
+<?php else: ?>
     <header class="page-head wrap">
       <p class="kicker"><span></span>Warta Jemaat</p>
       <div class="page-head__grid">
@@ -127,8 +192,8 @@ header('Content-Type: text/html; charset=utf-8');
 
     <section class="wrap warta">
       <div class="warta__a">
-        <p class="kicker"><span></span>Warta Jemaat · PDF</p>
-        <p class="warta__note">Klik judul untuk membuka berkas PDF di tab baru.</p>
+        <p class="kicker"><span></span>Warta Jemaat</p>
+        <p class="warta__note">Klik judul untuk membaca warta. Warta yang ditandai PDF juga bisa diunduh.</p>
         <a href="artikel" class="arrow-link label red mt-8">Cari renungan? Buka Artikel <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
       </div>
         <!-- Daftar warta dibaca dari tabel warta; diatur dari dashboard (/admin → Warta) -->
@@ -136,10 +201,11 @@ header('Content-Type: text/html; charset=utf-8');
         <?php if ($warta): ?>
         <ul class="btable">
           <?php foreach ($warta as $w): ?>
-          <li><a href="<?= e($w['file_pdf']) ?>" target="_blank" rel="noreferrer" class="btable__row">
+          <?php $lokal = trim((string) $w['isi']) !== ''; ?>
+          <li><a href="<?= e($lokal ? konten_url('warta', $w) : $w['file_pdf']) ?>"<?= $lokal ? '' : ' target="_blank" rel="noreferrer"' ?> class="btable__row">
             <span class="label mute tnum"><?= e(date('d.m.y', strtotime($w['tanggal']))) ?></span>
-            <span class="btable__title"><?= e($w['judul']) ?></span>
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span class="btable__title"><?= e($w['judul']) ?><?php if ($w['file_pdf'] !== ''): ?> <small class="label red">PDF</small><?php endif; ?></span>
+            <?php if ($lokal): ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php else: ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php endif; ?>
           </a></li>
           <?php endforeach; ?>
         </ul>
@@ -149,12 +215,73 @@ header('Content-Type: text/html; charset=utf-8');
       </div>
     </section>
 
+    <!-- Video terbaru dari channel YouTube gereja (umpan RSS, diperbarui otomatis tiap jam) -->
+    <section class="wrap yt" aria-labelledby="yt-judul">
+      <div class="row-between">
+        <div>
+          <p class="kicker"><span></span>YouTube</p>
+          <h2 id="yt-judul" class="yt__judul">Ibadah <i>&amp; liputan kegiatan</i></h2>
+        </div>
+        <a href="<?= e(YT_CHANNEL_URL) ?>" target="_blank" rel="noreferrer" class="arrow-link label red">Buka channel <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      </div>
+      <?php if ($video): $utama = $video[0]; ?>
+      <div class="yt__grid reveal">
+        <figure class="yt__utama">
+          <!-- Pemutar YouTube baru dimuat saat diklik, agar halaman tetap ringan -->
+          <a class="yt__play" href="https://www.youtube.com/watch?v=<?= e($utama['id']) ?>" target="_blank" rel="noreferrer" data-yt="<?= e($utama['id']) ?>" data-yt-judul="<?= e($utama['judul']) ?>">
+            <img src="https://i.ytimg.com/vi/<?= e($utama['id']) ?>/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: <?= e($utama['judul']) ?></span>
+          </a>
+          <figcaption><span class="label mute"><?= e(tanggal_panjang($utama['tanggal'])) ?></span><span class="yt__vjudul"><?= e($utama['judul']) ?></span></figcaption>
+        </figure>
+        <?php if (count($video) > 1): ?>
+        <ul class="yt__daftar">
+          <?php foreach (array_slice($video, 1) as $v): ?>
+          <li><a href="https://www.youtube.com/watch?v=<?= e($v['id']) ?>" target="_blank" rel="noreferrer" class="yt__item" data-yt="<?= e($v['id']) ?>" data-yt-judul="<?= e($v['judul']) ?>" data-yt-tgl="<?= e(tanggal_panjang($v['tanggal'])) ?>">
+            <img src="https://i.ytimg.com/vi/<?= e($v['id']) ?>/mqdefault.jpg" alt="" loading="lazy" decoding="async" width="320" height="180">
+            <span><span class="label mute"><?= e(tanggal_panjang($v['tanggal'])) ?></span><span class="yt__ijudul"><?= e($v['judul']) ?></span></span>
+          </a></li>
+          <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+      </div>
+      <?php else: ?>
+      <p class="warta__note">Rekaman ibadah dan liputan kegiatan ada di channel YouTube gereja.</p>
+      <?php endif; ?>
+
+      <!-- Video pilihan dari situs lama -->
+      <div class="vid-sec">
+        <p class="kicker"><span></span>Video pilihan</p>
+        <div class="vid-grid reveal">
+        <figure class="vid">
+          <a class="yt__play" href="https://www.youtube.com/watch?v=8BySiE0XUh0" target="_blank" rel="noreferrer" data-yt="8BySiE0XUh0" data-yt-judul="Coming Home · Praise and Worship 2018">
+            <img src="https://i.ytimg.com/vi/8BySiE0XUh0/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: Coming Home · Praise and Worship 2018</span>
+          </a>
+          <figcaption><span class="label mute">Praise N Worship</span><span class="vid__judul">Coming Home · Praise and Worship 2018</span></figcaption>
+        </figure>
+        <figure class="vid">
+          <a class="yt__play" href="https://www.youtube.com/watch?v=0kxbxLwoOM8" target="_blank" rel="noreferrer" data-yt="0kxbxLwoOM8" data-yt-judul="Trailer “Coming Home”">
+            <img src="https://i.ytimg.com/vi/0kxbxLwoOM8/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: Trailer “Coming Home”</span>
+          </a>
+          <figcaption><span class="label mute">Praise N Worship</span><span class="vid__judul">Trailer “Coming Home”</span></figcaption>
+        </figure>
+        </div>
+      </div>
+    </section>
+<?php endif; ?>
+
   </main>
 
   <footer class="footer">
     <div class="wrap">
       <div class="footer__grid">
         <div class="footer__verse">
+          <a href="./" class="footer__brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>
           <p class="label dim">Ayat jemaat</p>
           <p class="footer__quote">“Tidak ada seorang pun yang dapat meletakkan dasar lain daripada dasar yang telah diletakkan, yaitu Yesus Kristus.”</p>
           <p class="label red2 mt-3">1 Korintus 3:11</p>

@@ -36,6 +36,13 @@
     })();
   </script>
   <script src="/assets/js/main.js" defer></script>
+  <!-- Vercel Web Analytics & Speed Insights (aktif setelah dinyalakan di dasbor Vercel) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body data-page="404">
   <a href="#main" class="skip label">Langsung ke konten</a>
@@ -58,7 +65,7 @@
   <header class="nav nav--static">
     <div class="nav__bar">
       <nav class="nav__inner wrap" aria-label="Utama">
-        <a href="/" class="nav__brand">GKI <i>Kemang Pratama</i></a>
+        <a href="/" class="nav__brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>
         <ul class="nav__links">
           <li><a href="/tentang" class="label nav__link">Tentang</a></li>
           <li><a href="/ibadah" class="label nav__link">Ibadah</a></li>
@@ -117,6 +124,7 @@
     <div class="wrap">
       <div class="footer__grid">
         <div class="footer__verse">
+          <a href="/" class="footer__brand"><span class="logo" aria-hidden="true"></span><span>GKI <i>Kemang Pratama</i></span></a>
           <p class="label dim">Ayat jemaat</p>
           <p class="footer__quote">“Tidak ada seorang pun yang dapat meletakkan dasar lain daripada dasar yang telah diletakkan, yaitu Yesus Kristus.”</p>
           <p class="label red2 mt-3">1 Korintus 3:11</p>
