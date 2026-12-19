@@ -88,6 +88,7 @@ function db(): PDO
     if (!db_has_table($conn, 'media')) { // dibuat dalam satu transaksi bersama kolom isi, jadi satu pengecekan cukup
         db_migrate_konten($conn); // warta & artikel ditulis langsung di situs, dengan gambar/PDF unggahan (20 Desember 2026)
     }
+    db_migrasi_sekali($conn, 'gambar-artikel-webp', 'db_migrate_gambar_webp'); // foto artikel lama kini .webp (20 Desember 2026)
 
     return $pdo = $conn;
 }
@@ -460,6 +461,16 @@ function db_migrate_kategori_artikel(PDO $pdo): void
     }
     $in = implode(', ', array_fill(0, count(ARTIKEL_KATEGORI), '?'));
     $pdo->prepare("UPDATE artikel SET kategori = 'Umum' WHERE kategori NOT IN ($in)")->execute(ARTIKEL_KATEGORI);
+}
+
+/** Gambar artikel lama dipindah dari .jpg ke .webp (berkasnya diganti di assets/artikel/) */
+function db_migrate_gambar_webp(PDO $pdo): void
+{
+    $st = $pdo->query("SELECT id, gambar FROM artikel WHERE gambar LIKE '%assets/artikel/%.jpg'");
+    $upd = $pdo->prepare('UPDATE artikel SET gambar = ? WHERE id = ?');
+    foreach ($st->fetchAll() as $r) {
+        $upd->execute([preg_replace('/\.jpg$/', '.webp', (string) $r['gambar']), $r['id']]);
+    }
 }
 
 /** Semua artikel untuk halaman publik dan dashboard, urut seperti di halaman */
