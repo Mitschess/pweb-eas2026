@@ -313,6 +313,8 @@ html:not(.js) .progress { display: none; }
 .page-head__grid { margin-top: 2rem; display: grid; gap: 2rem; }
 .page-head__lede { font-size: 1.25rem; line-height: 1.375; color: var(--ink-2); text-wrap: pretty; }
 .page-head__photo { margin-top: 3.5rem; height: 56vh; min-height: 320px; }
+/* foto ditampilkan utuh sesuai rasio aslinya (mis. tampak depan gedung di Tentang) */
+.page-head__photo--utuh, .page-head__photo.page-head__photo--utuh { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
 .page-head__extra { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 @media (min-width: 640px) {
   .page-head { padding-top: 10rem; }
