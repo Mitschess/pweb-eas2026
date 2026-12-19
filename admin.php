@@ -180,6 +180,13 @@ function prev_month(string $ym): string
     return date('Y-m', strtotime($ym . '-01 -1 month'));
 }
 
+/** '2026-11-22' → '22 Nov' (label sumbu grafik) */
+function short_date(string $ymd): string
+{
+    $t = strtotime($ymd);
+    return date('j', $t) . ' ' . utf8_substr(BULAN[(int) date('n', $t)], 0, 3);
+}
+
 function num(int|float $n): string
 {
     return number_format((float) $n, 0, ',', '.');
@@ -203,6 +210,8 @@ const ICONS = [
     'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
     'file'     => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    'up'       => '<path d="m18 15-6-6-6 6"/>',
+    'down'     => '<path d="m6 9 6 6 6-6"/>',
 ];
 
 function icon(string $name): string
@@ -223,17 +232,51 @@ function kegiatan_all(bool $onlyActive = false): array
     return db()->query('SELECT * FROM kegiatan' . ($onlyActive ? ' WHERE aktif = 1' : '') . ' ORDER BY urutan, id')->fetchAll();
 }
 
-/** Filter halaman riwayat & ekspor: ?bulan=YYYY-MM (atau 'semua') & ?kegiatan=ID */
+/** Daftar kelompok (kategori) kegiatan, urut seperti daftar kegiatan */
+function kelompok_list(): array
+{
+    return db()->query('SELECT kelompok FROM kegiatan GROUP BY kelompok ORDER BY MIN(urutan), kelompok')->fetchAll(PDO::FETCH_COLUMN);
+}
+
+/**
+ * Filter halaman riwayat & ekspor: ?bulan=YYYY-MM (atau 'semua'), ?kelompok=NAMA (kategori)
+ * & ?kegiatan=ID. Kegiatan yang bukan anggota kategori terpilih diabaikan.
+ */
 function riwayat_filter(): array
 {
     $bulan = is_string($_GET['bulan'] ?? null) ? $_GET['bulan'] : date('Y-m');
     if ($bulan !== 'semua' && !valid_month($bulan)) $bulan = date('Y-m');
+    $kel = is_string($_GET['kelompok'] ?? null) ? trim($_GET['kelompok']) : '';
+    if ($kel !== '' && !in_array($kel, kelompok_list(), true)) $kel = '';
     $kid = (int) ($_GET['kegiatan'] ?? 0);
+    if ($kid && $kel !== '') {
+        $st = db()->prepare('SELECT COUNT(*) FROM kegiatan WHERE id = ? AND kelompok = ?');
+        $st->execute([$kid, $kel]);
+        if (!(int) $st->fetchColumn()) $kid = 0;
+    }
     $w = [];
     $a = [];
     if ($bulan !== 'semua') { $w[] = 'substr(p.tanggal, 1, 7) = ?'; $a[] = $bulan; }
+    if ($kel !== '') { $w[] = 'k.kelompok = ?'; $a[] = $kel; }
     if ($kid) { $w[] = 'p.kegiatan_id = ?'; $a[] = $kid; }
-    return [$w ? 'WHERE ' . implode(' AND ', $w) : '', $a, $bulan === 'semua' ? '' : $bulan, $kid];
+    return [$w ? 'WHERE ' . implode(' AND ', $w) : '', $a, $bulan === 'semua' ? '' : $bulan, $kid, $kel];
+}
+
+/** Grafik garis kecil (inline SVG) dari deret angka, untuk tabel kegiatan */
+function sparkline(array $vals): string
+{
+    $n = count($vals);
+    if ($n < 2) return '<span class="spark spark--none label mute">' . ($n ? num((int) $vals[0]) : '–') . '</span>';
+    $max = max(1, max($vals));
+    $pts = [];
+    foreach (array_values($vals) as $i => $v) {
+        $pts[] = round($i / ($n - 1) * 96 + 2, 1) . ',' . round(22 - $v / $max * 20, 1);
+    }
+    $last = end($pts);
+    [$lx, $ly] = explode(',', $last);
+    return '<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label="Tren ' . $n . ' data terakhir: ' . e(implode(', ', array_map('num', $vals))) . '">'
+        . '<polyline points="' . implode(' ', $pts) . '" vector-effect="non-scaling-stroke"/>'
+        . '<circle cx="' . $lx . '" cy="' . $ly . '" r="1.8"/></svg>';
 }
 
 /* ================================================================== */
@@ -296,6 +339,7 @@ function admin_page(string $title, string $active, callable $body, string $actio
         'ringkasan' => ['Ringkasan', 'chart'],
         'input'     => ['Input<span class="side__more"> presensi</span>', 'plus'],
         'riwayat'   => ['Riwayat', 'list'],
+        'kegiatan'  => ['Kegiatan', 'tag'],
         'warta'     => ['Warta', 'file'],
         'akun'      => ['Akun', 'key'],
     ];
@@ -498,6 +542,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Data presensi dihapus.');
             redirect($back);
 
+        case 'kegiatan_tambah':
+            $nama = utf8_substr(post('nama'), 0, 80);
+            $kel = utf8_substr(post('kelompok'), 0, 60);
+            if ($nama === '' || $kel === '') {
+                flash('Isi nama kegiatan dan kelompoknya.', 'err');
+                redirect(admin_url('kegiatan'));
+            }
+            $max = (int) $pdo->query('SELECT COALESCE(MAX(urutan), 0) FROM kegiatan')->fetchColumn();
+            $pdo->prepare('INSERT INTO kegiatan (nama, kelompok, urutan, aktif) VALUES (?, ?, ?, 1)')->execute([$nama, $kel, $max + 1]);
+            flash("Kegiatan \"$nama\" ditambahkan.");
+            redirect(admin_url('kegiatan'));
+
+        case 'kegiatan_ubah':
+            $nama = utf8_substr(post('nama'), 0, 80);
+            $kel = utf8_substr(post('kelompok'), 0, 60);
+            if ($nama === '' || $kel === '') {
+                flash('Nama dan kelompok tidak boleh kosong.', 'err');
+                redirect(admin_url('kegiatan'));
+            }
+            $pdo->prepare('UPDATE kegiatan SET nama = ?, kelompok = ?, aktif = ? WHERE id = ?')
+                ->execute([$nama, $kel, post('aktif') === '1' ? 1 : 0, (int) post('id')]);
+            flash("Kegiatan \"$nama\" diperbarui.");
+            redirect(admin_url('kegiatan'));
+
+        case 'kegiatan_geser': // pindah satu posisi ke atas/bawah; urutan ditulis ulang 1..n
+            $id = (int) post('id');
+            $ids = array_map('intval', array_column(kegiatan_all(), 'id'));
+            $i = array_search($id, $ids, true);
+            $j = $i === false ? false : $i + (post('arah') === 'naik' ? -1 : 1);
+            if ($i !== false && isset($ids[$j])) {
+                [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]];
+                $upd = $pdo->prepare('UPDATE kegiatan SET urutan = ? WHERE id = ?');
+                $pdo->beginTransaction();
+                foreach ($ids as $n => $kid) $upd->execute([$n + 1, $kid]);
+                $pdo->commit();
+            }
+            redirect(admin_url('kegiatan') . '#k' . $id);
+
+        case 'kegiatan_hapus':
+            $id = (int) post('id');
+            $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE kegiatan_id = ?');
+            $st->execute([$id]);
+            if ((int) $st->fetchColumn() > 0) {
+                flash('Kegiatan ini sudah punya data presensi. Nonaktifkan saja agar riwayatnya tetap ada.', 'err');
+            } else {
+                $pdo->prepare('DELETE FROM kegiatan WHERE id = ?')->execute([$id]);
+                flash('Kegiatan dihapus.');
+            }
+            redirect(admin_url('kegiatan'));
+
         case 'warta_simpan': // tambah (id kosong) atau ubah warta
             $wid = (int) post('id');
             $judul = utf8_substr(post('judul'), 0, 150);
@@ -646,7 +740,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'warta', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -668,23 +762,63 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'warta', 'akun'], t
     $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE substr(tanggal, 1, 7) = ?');
     $st->execute([$bulan]); $entries = (int) $st->fetchColumn();
 
+    // Grafik: 12 hari Minggu terakhir (s.d. akhir bulan terpilih), bertumpuk per kebaktian
+    $end = date('Y-m-t', strtotime($bulan . '-01'));
+    $st = $pdo->prepare('SELECT DISTINCT p.tanggal FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                         WHERE k.kelompok = ? AND p.tanggal <= ? ORDER BY p.tanggal DESC LIMIT 12');
+    $st->execute([KELOMPOK_MINGGU, $end]);
+    $dates = array_reverse($st->fetchAll(PDO::FETCH_COLUMN));
+    $series = array_values(array_filter(kegiatan_all(), fn($k) => $k['kelompok'] === KELOMPOK_MINGGU));
+    $cells = [];
+    if ($dates) {
+        $in = implode(',', array_fill(0, count($dates), '?'));
+        $st = $pdo->prepare("SELECT p.tanggal, p.kegiatan_id, p.jumlah FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                             WHERE k.kelompok = ? AND p.tanggal IN ($in)");
+        $st->execute(array_merge([KELOMPOK_MINGGU], $dates));
+        foreach ($st as $r) $cells[$r['tanggal']][$r['kegiatan_id']] = (int) $r['jumlah'];
+    }
+    $series = array_values(array_filter($series, fn($s) => $s['aktif'] || array_filter($cells, fn($c) => isset($c[$s['id']]))));
+    $maxCol = max(array_merge([1], array_values(array_map('array_sum', $cells))));
+    $scale = (int) (ceil($maxCol / 50) * 50) ?: 50;
+
     // Per kegiatan bulan ini
-    $st = $pdo->prepare('SELECT k.nama, k.kelompok, SUM(p.jumlah) total, COUNT(*) kali, AVG(p.jumlah) rata
+    $st = $pdo->prepare('SELECT k.id, k.nama, k.kelompok, SUM(p.jumlah) total, COUNT(*) kali, AVG(p.jumlah) rata
                          FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
                          WHERE substr(p.tanggal, 1, 7) = ? GROUP BY k.id ORDER BY k.urutan');
     $st->execute([$bulan]);
     $perKeg = $st->fetchAll();
     $maxKeg = max(array_merge([1], array_map(fn($r) => (int) $r['total'], $perKeg)));
 
+    // Rata-rata per kebaktian (satu ibadah Minggu) & kegiatan dengan kehadiran terbanyak bulan ini
+    $minggu = array_filter($perKeg, fn($r) => $r['kelompok'] === KELOMPOK_MINGGU);
+    $nIbadah = array_sum(array_map(fn($r) => (int) $r['kali'], $minggu));
+    $avgIbadah = $nIbadah ? array_sum(array_map(fn($r) => (int) $r['total'], $minggu)) / $nIbadah : 0;
+    $top = null;
+    foreach ($perKeg as $r) if (!$top || (int) $r['total'] > (int) $top['total']) $top = $r;
+
+    // Tren per kegiatan: 12 data terakhir s.d. akhir bulan terpilih
+    $kegList = kegiatan_all();
+    $trenId = (int) ($_GET['tren'] ?? 0);
+    if (!in_array($trenId, array_map('intval', array_column($kegList, 'id')), true)) {
+        $trenId = $top ? (int) $top['id'] : (int) ($kegList[0]['id'] ?? 0);
+    }
+    $trenNama = '';
+    foreach ($kegList as $k) if ((int) $k['id'] === $trenId) $trenNama = $k['nama'];
+    $st = $pdo->prepare('SELECT tanggal, jumlah FROM presensi WHERE kegiatan_id = ? AND tanggal <= ? ORDER BY tanggal DESC LIMIT 12');
+    $st->execute([$trenId, $end]);
+    $tren = array_map(fn($r) => ['d' => short_date($r['tanggal']), 't' => tanggal($r['tanggal'], false, true), 'v' => (int) $r['jumlah']], array_reverse($st->fetchAll()));
+
     // Input terakhir
     $recent = $pdo->query('SELECT tanggal, SUM(jumlah) total, COUNT(*) n FROM presensi GROUP BY tanggal ORDER BY tanggal DESC LIMIT 6')->fetchAll();
 
     $diff = $totalPrev > 0 ? ($total - $totalPrev) / $totalPrev * 100 : null;
 
-    $monthForm = '<form method="get" class="inline-form"><input type="month" name="bulan" value="' . e($bulan) . '" max="' . date('Y-m') . '" aria-label="Pilih bulan" data-autosubmit><noscript><button class="btn btn--outline">Tampilkan</button></noscript></form>'
+    $monthForm = '<form method="get" class="inline-form"><input type="month" name="bulan" value="' . e($bulan) . '" max="' . date('Y-m') . '" aria-label="Pilih bulan" data-autosubmit>'
+               . (isset($_GET['tren']) ? '<input type="hidden" name="tren" value="' . $trenId . '">' : '')
+               . '<noscript><button class="btn btn--outline">Tampilkan</button></noscript></form>'
                . btn(admin_url('input'), 'Input presensi', 'primary', 'plus');
 
-    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $total, $diff, $avg, $sundays, $last, $entries, $perKeg, $maxKeg, $recent) {
+    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $total, $diff, $avg, $sundays, $last, $entries, $dates, $series, $cells, $scale, $perKeg, $maxKeg, $recent, $avgIbadah, $nIbadah, $top, $kegList, $trenId, $trenNama, $tren) {
         ?>
         <div class="tiles">
           <div class="tile">
@@ -698,6 +832,16 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'warta', 'akun'], t
             <p class="tile__d">Kebaktian Minggu · <?= count($sundays) ?> Minggu tercatat</p>
           </div>
           <div class="tile">
+            <p class="label mute">Rata-rata per kebaktian</p>
+            <p class="tile__v tnum"><?= num(round($avgIbadah)) ?></p>
+            <p class="tile__d"><?= $nIbadah ? 'dari ' . num($nIbadah) . ' ibadah Minggu' : 'Belum ada data' ?></p>
+          </div>
+          <div class="tile">
+            <p class="label mute">Kegiatan terbanyak</p>
+            <p class="tile__v tile__v--text"><?= $top ? e($top['nama']) : '–' ?></p>
+            <p class="tile__d"><?= $top ? num((int) $top['total']) . ' orang · ' . (int) $top['kali'] . '×' : 'Belum ada data' ?></p>
+          </div>
+          <div class="tile">
             <p class="label mute">Minggu terakhir</p>
             <p class="tile__v tnum"><?= $last ? num((int) $last['t']) : '–' ?></p>
             <p class="tile__d"><?= $last ? e(tanggal($last['tanggal'])) : 'Belum ada data' ?></p>
@@ -709,6 +853,67 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'warta', 'akun'], t
           </div>
         </div>
 
+        <section class="box">
+          <div class="box__head">
+            <div><h2 class="box__title">Kehadiran Kebaktian Minggu</h2><p class="label mute">12 Minggu terakhir yang tercatat</p></div>
+            <ul class="legend label">
+              <?php foreach ($series as $i => $s): ?><li><span class="sw s<?= $i % 6 ?>"></span><?= e($s['nama']) ?></li><?php endforeach; ?>
+            </ul>
+          </div>
+          <?php if (!$dates): ?>
+            <p class="empty">Belum ada data kebaktian Minggu. <a href="<?= e(admin_url('input')) ?>">Input presensi pertama</a>.</p>
+          <?php else: ?>
+            <div class="chart" style="--cols:<?= count($dates) ?>">
+              <div class="chart__axis tnum" aria-hidden="true"><span><?= num($scale) ?></span><span><?= num($scale / 2) ?></span><span>0</span></div>
+              <div class="chart__plot">
+                <?php foreach ($dates as $d): $col = $cells[$d] ?? []; $t = array_sum($col); ?>
+                  <a class="chart__col" href="<?= e(admin_url('input', ['tanggal' => $d])) ?>" title="<?= e(tanggal($d)) ?>: <?= num($t) ?> orang">
+                    <span class="chart__bar" style="height:<?= round($t / $scale * 100, 2) ?>%">
+                      <span class="chart__total tnum"><?= num($t) ?></span>
+                      <?php foreach (array_reverse($series, true) as $i => $s): if (empty($col[$s['id']])) continue; ?>
+                        <span class="seg s<?= $i % 6 ?>" style="flex:<?= $col[$s['id']] ?>"></span>
+                      <?php endforeach; ?>
+                    </span>
+                    <span class="chart__x label"><?= e(short_date($d)) ?></span>
+                  </a>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endif; ?>
+        </section>
+
+        <section class="box">
+          <div class="box__head">
+            <div><h2 class="box__title">Tren per kegiatan</h2><p class="label mute">12 data terakhir s.d. <?= e(month_label($bulan)) ?></p></div>
+            <?php if ($kegList): ?>
+              <form method="get" class="inline-form">
+                <input type="hidden" name="bulan" value="<?= e($bulan) ?>">
+                <select name="tren" aria-label="Pilih kegiatan" data-autosubmit>
+                  <?php foreach ($kegList as $k): ?><option value="<?= (int) $k['id'] ?>"<?= (int) $k['id'] === $trenId ? ' selected' : '' ?>><?= e($k['nama']) ?></option><?php endforeach; ?>
+                </select>
+                <noscript><button class="btn btn--outline">Tampilkan</button></noscript>
+              </form>
+            <?php endif; ?>
+          </div>
+          <?php if (!$tren): ?>
+            <p class="empty">Belum ada data untuk <?= e($trenNama ?: 'kegiatan ini') ?>.</p>
+          <?php else: ?>
+            <figure class="trend" data-trend="<?= e(json_encode($tren, JSON_UNESCAPED_UNICODE)) ?>" data-trend-name="<?= e($trenNama) ?>">
+              <table class="trend__table">
+                <caption class="sr">Kehadiran <?= e($trenNama) ?></caption>
+                <thead><tr><th class="label">Tanggal</th><th class="label num">Hadir</th></tr></thead>
+                <tbody><?php foreach ($tren as $r): ?><tr><td><?= e($r['t']) ?></td><td class="num tnum"><?= num($r['v']) ?></td></tr><?php endforeach; ?></tbody>
+              </table>
+            </figure>
+            <p class="trend__foot label mute">
+              Rata-rata <b class="tnum"><?= num(round(array_sum(array_column($tren, 'v')) / count($tren))) ?></b>
+              · tertinggi <b class="tnum"><?= num(max(array_column($tren, 'v'))) ?></b>
+              · terendah <b class="tnum"><?= num(min(array_column($tren, 'v'))) ?></b>
+              <?= arrow_link(admin_url('riwayat', ['bulan' => 'semua', 'kegiatan' => $trenId]), 'Riwayat', 'red') ?>
+            </p>
+          <?php endif; ?>
+        </section>
+
         <div class="cols">
           <section class="box">
             <div class="box__head"><div><h2 class="box__title">Per kegiatan</h2><p class="label mute"><?= e(month_label($bulan)) ?> · total &amp; rata-rata</p></div></div>
@@ -718,7 +923,7 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'warta', 'akun'], t
               <ul class="hbars">
                 <?php foreach ($perKeg as $r): ?>
                   <li>
-                    <span class="hbars__name"><?= e($r['nama']) ?><small class="label"><?= e($r['kelompok']) ?></small></span>
+                    <a class="hbars__name" href="<?= e(admin_url('', ['bulan' => $bulan, 'tren' => $r['id']])) ?>" title="Lihat tren"><?= e($r['nama']) ?><small class="label"><?= e($r['kelompok']) ?></small></a>
                     <span class="hbars__track"><span style="width:<?= round($r['total'] / $maxKeg * 100, 2) ?>%"></span></span>
                     <span class="hbars__v tnum"><?= num((int) $r['total']) ?><small class="label">rata² <?= num(round((float) $r['rata'])) ?> · <?= (int) $r['kali'] ?>×</small></span>
                   </li>
@@ -805,19 +1010,18 @@ if ($p === 'input') {
 /* Halaman: Riwayat                                                    */
 /* ================================================================== */
 if ($p === 'riwayat') {
-    [$where, $args, $bulan, $kid] = riwayat_filter();
+    [$where, $args, $bulan, $kid, $kel] = riwayat_filter();
     $st = $pdo->prepare("SELECT p.*, k.nama, k.kelompok FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id $where ORDER BY p.tanggal DESC, k.urutan LIMIT 1000");
     $st->execute($args);
     $rows = $st->fetchAll();
     $months = $pdo->query('SELECT DISTINCT substr(tanggal, 1, 7) FROM presensi ORDER BY 1 DESC')->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array(date('Y-m'), $months, true)) array_unshift($months, date('Y-m'));
-    $q = ['bulan' => $bulan ?: 'semua'] + ($kid ? ['kegiatan' => $kid] : []);
+    $q = ['bulan' => $bulan ?: 'semua'] + ($kel !== '' ? ['kelompok' => $kel] : []) + ($kid ? ['kegiatan' => $kid] : []);
+    $kelompok = kelompok_list();
+    // pilihan kegiatan mengikuti kategori yang dipilih
+    $kegOpts = array_values(array_filter(kegiatan_all(), fn($k) => $kel === '' || $k['kelompok'] === $kel));
 
-      foreach ($groups as $kel) {
-        if ($kel['aktif'] || isset($existing[$kel['id']])) $groups[$kel['kategori']][] = $kel;
-    }
-
-    admin_page('Riwayat <i>presensi</i>', 'riwayat', function () use ($rows, $months, $bulan, $kid, $q) {
+    admin_page('Riwayat <i>presensi</i>', 'riwayat', function () use ($rows, $months, $bulan, $kid, $kel, $kelompok, $kegOpts, $q) {
         ?>
         <form method="get" class="box filterbar">
           <input type="hidden" name="p" value="riwayat">
@@ -827,14 +1031,16 @@ if ($p === 'riwayat') {
               <?php foreach ($months as $m): ?><option value="<?= e($m) ?>"<?= $m === $bulan ? ' selected' : '' ?>><?= e(month_label($m)) ?></option><?php endforeach; ?>
             </select>
           </label>
+          <label class="fld fld--inline"><span class="label">Kategori</span>
+            <select name="kelompok" data-autosubmit>
+              <option value="">Semua kategori</option>
+              <?php foreach ($kelompok as $g): ?><option value="<?= e($g) ?>"<?= $g === $kel ? ' selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?>
+            </select>
+          </label>
           <label class="fld fld--inline"><span class="label">Kegiatan</span>
             <select name="kegiatan" data-autosubmit>
               <option value="0">Semua kegiatan</option>
-              <?php foreach (kegiatan_all() as $k): ?><option value="<?= (int) $k['id'] ?>"<?= (int) $k['id'] === $kid ? ' selected' : '' ?>><?= e($k['nama']) ?></option><?php endforeach; ?>
-            </select>
-              <select name="kategori" data-autosubmit>
-              <option value="0">Semua kategori</option>
-              <?php foreach (k() as $kel): ?><option value="<?= (int) $kel['id'] ?>"<?= (int) $kel['id'] === $kid ? ' selected' : '' ?>><?= e($kel['nama']) ?></option><?php endforeach; ?>
+              <?php foreach ($kegOpts as $k): ?><option value="<?= (int) $k['id'] ?>"<?= (int) $k['id'] === $kid ? ' selected' : '' ?>><?= e($k['nama']) ?></option><?php endforeach; ?>
             </select>
           </label>
           <noscript><button class="btn btn--outline">Terapkan</button></noscript>
@@ -872,6 +1078,73 @@ if ($p === 'riwayat') {
         </section>
         <?php
     }, btn(admin_url('export', $q), 'Unduh CSV', 'outline', 'download') . btn(admin_url('input'), 'Input presensi', 'primary', 'plus'));
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Kegiatan                                                   */
+/* ================================================================== */
+if ($p === 'kegiatan') {
+    $list = $pdo->query('SELECT k.*, (SELECT COUNT(*) FROM presensi p WHERE p.kegiatan_id = k.id) n FROM kegiatan k ORDER BY k.urutan, k.id')->fetchAll();
+    $kels = kelompok_list();
+    // Tren kecil: 8 data terakhir tiap kegiatan dalam setahun terakhir
+    $st = $pdo->prepare('SELECT kegiatan_id, jumlah FROM presensi WHERE tanggal >= ? ORDER BY tanggal');
+    $st->execute([date('Y-m-d', strtotime('-1 year'))]);
+    $spark = [];
+    foreach ($st as $r) $spark[(int) $r['kegiatan_id']][] = (int) $r['jumlah'];
+    $spark = array_map(fn($v) => array_slice($v, -8), $spark);
+
+    admin_page('Daftar <i>kegiatan</i>', 'kegiatan', function () use ($list, $kels, $spark) {
+        ?>
+        <datalist id="kelompok"><?php foreach ($kels as $k): ?><option value="<?= e($k) ?>"><?php endforeach; ?></datalist>
+        <form method="post" class="box addbar">
+          <?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_tambah">
+          <label class="fld"><span class="label">Nama kegiatan baru</span><input name="nama" required maxlength="80" placeholder="mis. Kebaktian Natal"></label>
+          <label class="fld"><span class="label">Kelompok</span><input name="kelompok" required maxlength="60" list="kelompok" placeholder="Pilih atau ketik baru"></label>
+          <button class="btn btn--primary" type="submit"><?= icon('plus') ?>Tambah</button>
+        </form>
+        <p class="mute mb">Kelompok <b><?= e(KELOMPOK_MINGGU) ?></b> dipakai untuk grafik dan rata-rata di Ringkasan. Kegiatan nonaktif tidak muncul di form input, tetapi riwayatnya tetap tersimpan. Kegiatan yang sudah punya data tidak bisa dihapus.</p>
+
+        <section class="box box--flush">
+          <?php if (!$list): ?>
+            <p class="empty">Belum ada kegiatan.</p>
+          <?php else: ?>
+          <div class="table-wrap">
+            <table class="table ktable">
+              <thead><tr><th class="label">Nama</th><th class="label">Kelompok</th><th class="label">Aktif</th><th class="label num">Data</th><th class="label">Tren</th><th><span class="sr">Aksi</span></th></tr></thead>
+              <tbody>
+                <?php foreach ($list as $i => $k): $f = 'k' . $k['id']; ?>
+                  <tr id="<?= $f ?>"<?= $k['aktif'] ? '' : ' class="is-off"' ?>>
+                    <td class="ktable__nama"><input form="f<?= $f ?>" name="nama" value="<?= e($k['nama']) ?>" maxlength="80" required class="cell-input" aria-label="Nama kegiatan"></td>
+                    <td class="ktable__kel"><input form="f<?= $f ?>" name="kelompok" value="<?= e($k['kelompok']) ?>" maxlength="60" list="kelompok" required class="cell-input" aria-label="Kelompok <?= e($k['nama']) ?>"></td>
+                    <td><label class="switch"><input form="f<?= $f ?>" type="checkbox" name="aktif" value="1"<?= $k['aktif'] ? ' checked' : '' ?>><span class="label">Aktif</span></label></td>
+                    <td class="num tnum"><?= num((int) $k['n']) ?><small class="label mute ktable__unit">data</small></td>
+                    <td class="ktable__spark"><?= sparkline($spark[(int) $k['id']] ?? []) ?></td>
+                    <td class="acts">
+                      <form method="post"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_geser"><input type="hidden" name="arah" value="naik"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
+                        <button class="iconbtn" title="Naikkan" aria-label="Naikkan <?= e($k['nama']) ?>"<?= $i === 0 ? ' disabled' : '' ?>><?= icon('up') ?></button>
+                      </form>
+                      <form method="post"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_geser"><input type="hidden" name="arah" value="turun"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
+                        <button class="iconbtn" title="Turunkan" aria-label="Turunkan <?= e($k['nama']) ?>"<?= $i === count($list) - 1 ? ' disabled' : '' ?>><?= icon('down') ?></button>
+                      </form>
+                      <form method="post" id="f<?= $f ?>"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_ubah"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
+                        <button class="iconbtn" title="Simpan" aria-label="Simpan perubahan <?= e($k['nama']) ?>"><?= icon('check') ?></button>
+                      </form>
+                      <?php if (!(int) $k['n']): ?>
+                        <form method="post" data-confirm="Hapus kegiatan <?= e($k['nama']) ?>?"><?= token_field() ?><input type="hidden" name="aksi" value="kegiatan_hapus"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>">
+                          <button class="iconbtn iconbtn--danger" title="Hapus" aria-label="Hapus <?= e($k['nama']) ?>"><?= icon('trash') ?></button>
+                        </form>
+                      <?php endif; ?>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php endif; ?>
+        </section>
+        <?php
+    }, btn(admin_url('input'), 'Input presensi', 'primary', 'plus'));
     exit;
 }
 
