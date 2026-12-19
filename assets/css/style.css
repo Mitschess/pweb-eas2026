@@ -816,3 +816,13 @@ a.slist__row:hover .ico { color: var(--red); }
 .ig__item:hover .ig__teks { color: var(--red); }
 @media (max-width: 559px) { .ig__teks { -webkit-line-clamp: 2; font-size: 0.92rem; } }
 @media (prefers-reduced-motion: reduce) { .ig__item { animation: none; } }
+
+/* ---------- Video YouTube pilihan (Tentang, Beranda, Warta) ---------- */
+.vid-sec { padding-bottom: 6rem; }
+.vid-sec--beranda { padding-bottom: 0; margin-top: 6rem; }
+.yt .vid-sec { padding-bottom: 0; margin-top: 5rem; }
+.vid-grid { margin-top: 2rem; display: grid; gap: 2rem; }
+@media (min-width: 760px) { .vid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vid { margin: 0; }
+.vid figcaption { margin-top: 0.9rem; display: grid; gap: 0.35rem; }
+.vid__judul { font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.2; font-weight: 300; }

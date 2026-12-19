@@ -242,6 +242,29 @@ header('Content-Type: text/html; charset=utf-8');
       <?php else: ?>
       <p class="warta__note">Rekaman ibadah dan liputan kegiatan ada di channel YouTube gereja.</p>
       <?php endif; ?>
+
+      <!-- Video pilihan dari situs lama -->
+      <div class="vid-sec">
+        <p class="kicker"><span></span>Video pilihan</p>
+        <div class="vid-grid reveal">
+        <figure class="vid">
+          <a class="yt__play" href="https://www.youtube.com/watch?v=8BySiE0XUh0" target="_blank" rel="noreferrer" data-yt="8BySiE0XUh0" data-yt-judul="Coming Home · Praise and Worship 2018">
+            <img src="https://i.ytimg.com/vi/8BySiE0XUh0/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: Coming Home · Praise and Worship 2018</span>
+          </a>
+          <figcaption><span class="label mute">Praise N Worship</span><span class="vid__judul">Coming Home · Praise and Worship 2018</span></figcaption>
+        </figure>
+        <figure class="vid">
+          <a class="yt__play" href="https://www.youtube.com/watch?v=0kxbxLwoOM8" target="_blank" rel="noreferrer" data-yt="0kxbxLwoOM8" data-yt-judul="Trailer “Coming Home”">
+            <img src="https://i.ytimg.com/vi/0kxbxLwoOM8/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+            <span class="yt__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="sr-only">Putar video: Trailer “Coming Home”</span>
+          </a>
+          <figcaption><span class="label mute">Praise N Worship</span><span class="vid__judul">Trailer “Coming Home”</span></figcaption>
+        </figure>
+        </div>
+      </div>
     </section>
 <?php endif; ?>
 
