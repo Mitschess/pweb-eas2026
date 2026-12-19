@@ -5,18 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kontak · GKI Kemang Pratama</title>
   <meta name="description" content="Alamat, Instagram, YouTube, dan email GKI Kemang Pratama, Bekasi.">
-  <meta name="theme-color" content="#f2ede4">
+  <meta name="theme-color" content="#b8361f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
+  <link rel="canonical" href="https://www.gkikemangpratama.web.id/kontak">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GKI Kemang Pratama">
   <meta property="og:title" content="Kontak · GKI Kemang Pratama">
-  <meta property="og:description" content="Bersekutu sejak 1992 di Bekasi. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00.">
+  <meta property="og:description" content="Alamat, Instagram, YouTube, dan email GKI Kemang Pratama, Bekasi.">
+  <meta property="og:url" content="https://www.gkikemangpratama.web.id/kontak">
+  <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    // Di <head> agar keadaan awal animasi, intro, dan tirai tidak berkedip saat halaman dimuat.
+    // Tanpa JavaScript kelas "js" tidak ada, jadi semua konten langsung tampil.
+    (function () {
+      var h = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      h.classList.add('js');
+      try {
+        if (!reduce && !sessionStorage.getItem('gki-intro-seen')) h.classList.add('intro-on');
+        else if (!reduce && sessionStorage.getItem('gki-nav')) h.classList.add('curtain-in');
+        sessionStorage.removeItem('gki-nav');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="assets/js/main.js" defer></script>
 </head>
 <body data-page="kontak">
   <a href="#main" class="skip label">Langsung ke konten</a>
+
+  <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro__glow"></div>
+    <svg class="intro__cross" viewBox="0 0 100 100">
+      <path class="intro__stroke" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z" pathLength="1"/>
+      <path class="intro__fill" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z"/>
+    </svg>
+    <p class="intro__text">Soli Deo Gloria</p>
+  </div>
+  <div class="curtain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
 
   <!-- Menu HP tanpa JavaScript: kotak centang ini dibuka-tutup oleh label "Menu" -->
   <input type="checkbox" id="menu-toggle" class="menu-check sr-only" aria-label="Buka atau tutup menu" aria-controls="menu">
@@ -66,10 +101,10 @@
       <p class="kicker"><span></span>Kontak</p>
       <div class="page-head__grid">
         <h1 class="lines t-display">
-          <span class="line">Kami ingin</span>
-          <span class="line"><i>mendengar Anda.</i></span>
+          <span class="line"><span style="--i:0">Kami ingin</span></span>
+          <span class="line"><span style="--i:1"><i>mendengar Anda.</i></span></span>
         </h1>
-        <p class="page-head__lede">Ikuti kabar jemaat lewat media sosial, atau kirim email ke kantor gereja.</p>
+        <p class="page-head__lede reveal">Ikuti kabar jemaat lewat media sosial, atau kirim email ke kantor gereja.</p>
       </div>
     </header>
 
@@ -79,7 +114,7 @@
         <p class="kicker"><span></span>Media sosial &amp; email</p>
         <div class="mt-8">
           <ul class="slist">
-            <li>
+            <li class="reveal">
               <a href="https://www.instagram.com/komdes_gkikp?utm_source=ig_web_button_share_sheet&amp;dmpr=ZDNlZDc0MzIxNw==" class="slist__row" target="_blank" rel="noreferrer">
                 <span class="label mute slist__kind">Instagram</span>
                 <span class="slist__name">Instagram Gereja</span>
@@ -87,7 +122,7 @@
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
               </a>
             </li>
-            <li>
+            <li class="reveal">
               <a href="https://www.instagram.com/youthgkikp?utm_source=ig_web_button_share_sheet&amp;lqvp=ZDNlZDc0MzIxNw==" class="slist__row" target="_blank" rel="noreferrer">
                 <span class="label mute slist__kind">Instagram</span>
                 <span class="slist__name">Instagram Pemuda</span>
@@ -95,7 +130,7 @@
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
               </a>
             </li>
-            <li>
+            <li class="reveal">
               <a href="https://www.instagram.com/koremgkikempra?utm_source=ig_web_button_share_sheet&amp;fqnt=ZDNlZDc0MzIxNw==" class="slist__row" target="_blank" rel="noreferrer">
                 <span class="label mute slist__kind">Instagram</span>
                 <span class="slist__name">Instagram Remaja</span>
@@ -103,7 +138,7 @@
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
               </a>
             </li>
-            <li>
+            <li class="reveal">
               <a href="mailto:gkikempra@gmail.com" class="slist__row">
                 <span class="label mute slist__kind">Email</span>
                 <span class="slist__name">Email Gereja</span>
@@ -111,7 +146,7 @@
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
               </a>
             </li>
-            <li>
+            <li class="reveal">
               <a href="https://youtube.com/@gkikemangpratamabekasi7254?si=AcjLP_M2AyNNQaaS" class="slist__row" target="_blank" rel="noreferrer">
                 <span class="label mute slist__kind">YouTube</span>
                 <span class="slist__name">YouTube</span>
@@ -126,15 +161,15 @@
       <!-- Alamat, telepon, dan peta -->
       <div class="contact__b">
         <p class="kicker"><span></span>Alamat</p>
-        <address class="contact__addr">
+        <address class="contact__addr reveal">
           <span>Jl. Duta I Blok MM No. 28-31</span>
           <span class="it">Kemang Pratama, Bekasi</span>
         </address>
-        <dl class="contact__list">
+        <dl class="contact__list reveal">
           <div><dt class="label mute">Telepon</dt><dd><a href="tel:021-82431812">021-82431812</a></dd></div>
           <div><dt class="label mute">WhatsApp</dt><dd><a href="https://wa.me/6281211156090">+6281211156090</a></dd></div>
         </dl>
-        <div class="mt-10">
+        <div class="mt-10 reveal">
           <div class="map map--md">
             <iframe title="Peta lokasi GKI Kemang Pratama" src="https://www.google.com/maps?q=GKI%20Kemang%20Pratama%20Bekasi&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
           </div>

@@ -18,9 +18,9 @@ const DB_FILE = __DIR__ . '/../storage/presensi.sqlite';
 const KELOMPOK_MINGGU = 'Kebaktian Minggu';
 
 /**
- * Daftar kegiatan tetap: [nama, kelompok]. Diisi ke tabel kegiatan hanya saat tabelnya
- * masih kosong. Dashboard tidak mengubah daftar ini; untuk database yang sudah ada,
- * ubah langsung di tabel kegiatan (Table Editor Supabase).
+ * Daftar kegiatan awal: [nama, kelompok]. Diisi ke tabel kegiatan hanya saat tabelnya
+ * masih kosong. Setelah itu kegiatan diatur dari menu Kegiatan di dashboard
+ * (tambah, ubah, nonaktifkan, urutkan, hapus bila belum punya data).
  */
 const KEGIATAN_TETAP = [
     ['Kebaktian Umum 1', KELOMPOK_MINGGU],

@@ -5,18 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Persekutuan · GKI Kemang Pratama</title>
   <meta name="description" content="Persekutuan jemaat GKI Kemang Pratama menurut rentang usia: Komisi Pemuda, Komisi Dewasa, dan Komisi Jemaat Senior.">
-  <meta name="theme-color" content="#f2ede4">
+  <meta name="theme-color" content="#b8361f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
+  <link rel="canonical" href="https://www.gkikemangpratama.web.id/persekutuan">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GKI Kemang Pratama">
   <meta property="og:title" content="Persekutuan · GKI Kemang Pratama">
-  <meta property="og:description" content="Bersekutu sejak 1992 di Bekasi. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00.">
+  <meta property="og:description" content="Persekutuan jemaat GKI Kemang Pratama menurut rentang usia: Komisi Pemuda, Komisi Dewasa, dan Komisi Jemaat Senior.">
+  <meta property="og:url" content="https://www.gkikemangpratama.web.id/persekutuan">
+  <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    // Di <head> agar keadaan awal animasi, intro, dan tirai tidak berkedip saat halaman dimuat.
+    // Tanpa JavaScript kelas "js" tidak ada, jadi semua konten langsung tampil.
+    (function () {
+      var h = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      h.classList.add('js');
+      try {
+        if (!reduce && !sessionStorage.getItem('gki-intro-seen')) h.classList.add('intro-on');
+        else if (!reduce && sessionStorage.getItem('gki-nav')) h.classList.add('curtain-in');
+        sessionStorage.removeItem('gki-nav');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="assets/js/main.js" defer></script>
 </head>
 <body data-page="persekutuan">
   <a href="#main" class="skip label">Langsung ke konten</a>
+
+  <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro__glow"></div>
+    <svg class="intro__cross" viewBox="0 0 100 100">
+      <path class="intro__stroke" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z" pathLength="1"/>
+      <path class="intro__fill" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z"/>
+    </svg>
+    <p class="intro__text">Soli Deo Gloria</p>
+  </div>
+  <div class="curtain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
 
   <!-- Menu HP tanpa JavaScript: kotak centang ini dibuka-tutup oleh label "Menu" -->
   <input type="checkbox" id="menu-toggle" class="menu-check sr-only" aria-label="Buka atau tutup menu" aria-controls="menu">
@@ -66,12 +101,12 @@
       <p class="kicker"><span></span>Persekutuan</p>
       <div class="page-head__grid">
         <h1 class="lines t-display">
-          <span class="line">Bertumbuh bersama</span>
-          <span class="line"><i>di setiap usia.</i></span>
+          <span class="line"><span style="--i:0">Bertumbuh bersama</span></span>
+          <span class="line"><span style="--i:1"><i>di setiap usia.</i></span></span>
         </h1>
-        <p class="page-head__lede">Persekutuan jemaat dikelompokkan menurut rentang usia. Silakan bergabung.</p>
+        <p class="page-head__lede reveal">Persekutuan jemaat dikelompokkan menurut rentang usia. Silakan bergabung.</p>
       </div>
-      <div class="page-head__extra">
+      <div class="page-head__extra reveal">
         <nav class="anchors label" aria-label="Bagian halaman">
           <a href="#anak">Anak</a>
           <a href="#remaja">Remaja</a>
@@ -94,17 +129,17 @@
           <div class="komisi__head">
             <p class="label mute tnum">01 / 05</p>
             <h2 class="lines h-lg mt-6">
-              <span class="line">Komisi</span>
-              <span class="line"><i class="red">Anak.</i></span>
+              <span class="line"><span style="--i:0">Komisi</span></span>
+              <span class="line"><span style="--i:1"><i class="red">Anak.</i></span></span>
             </h2>
-            <p class="lead mt-8">Mendukung tumbuh kembang anak secara rohani dalam mengenal Tuhan.</p>
+            <p class="lead mt-8 reveal">Mendukung tumbuh kembang anak secara rohani dalam mengenal Tuhan.</p>
           </div>
           <figure class="photo komisi__photo">
             <div class="photo__frame"><img src="assets/foto/komisi_anak.jpeg" alt="Komisi Anak" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
         </div>
         <ul class="glist">
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Sekolah Minggu</h3>
             <p class="glist__body">Beribadah dan memuji Tuhan bersama dengan teman seusia dan guru sekolah minggu.</p>
           </li>
@@ -119,17 +154,17 @@
           <div class="komisi__head">
             <p class="label mute tnum">02 / 05</p>
             <h2 class="lines h-lg mt-6">
-              <span class="line">Komisi</span>
-              <span class="line"><i class="red">Remaja.</i></span>
+              <span class="line"><span style="--i:0">Komisi</span></span>
+              <span class="line"><span style="--i:1"><i class="red">Remaja.</i></span></span>
             </h2>
-            <p class="lead mt-8">Mengarungi masa remaja bersama Tuhan.</p>
+            <p class="lead mt-8 reveal">Mengarungi masa remaja bersama Tuhan.</p>
           </div>
           <figure class="photo komisi__photo">
             <div class="photo__frame"><img src="assets/foto/komisi_remaja.jpeg" alt="Komisi Remaja" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
         </div>
         <ul class="glist">
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Ibadah Remaja</h3>
             <p class="glist__body">Bertumbuh dalam iman kepada tuhan melalui pujian, doa, dan pembacaan firman Tuhan bersama teman sebaya.</p>
           </li>
@@ -144,25 +179,25 @@
           <div class="komisi__head">
             <p class="label mute tnum">03 / 05</p>
             <h2 class="lines h-lg mt-6">
-              <span class="line">Komisi</span>
-              <span class="line"><i class="red">Pemuda.</i></span>
+              <span class="line"><span style="--i:0">Komisi</span></span>
+              <span class="line"><span style="--i:1"><i class="red">Pemuda.</i></span></span>
             </h2>
-            <p class="lead mt-8">Ruang bagi kaum muda untuk bersahabat, bertanya, dan bertumbuh dalam iman.</p>
+            <p class="lead mt-8 reveal">Ruang bagi kaum muda untuk bersahabat, bertanya, dan bertumbuh dalam iman.</p>
           </div>
           <figure class="photo komisi__photo">
             <div class="photo__frame"><img src="assets/foto/komisi_pemuda.jpeg" alt="Komisi Pemuda" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
         </div>
         <ul class="glist">
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Kebersamaan</h3>
             <p class="glist__body">Persekutuan untuk saling mengenal, berbagi cerita, dan menguatkan.</p>
           </li>
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Growth</h3>
             <p class="glist__body">Bertumbuh bersama lewat pendalaman Alkitab dan diskusi.</p>
           </li>
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Ibadah Pemuda</h3>
             <p class="glist__body">Persekutuan untuk bertumbuh dalam iman, kasih, dan pelayanan.</p>
           </li>
@@ -177,29 +212,29 @@
           <div class="komisi__head">
             <p class="label mute tnum">04 / 05</p>
             <h2 class="lines h-lg mt-6">
-              <span class="line">Komisi</span>
-              <span class="line"><i class="red">Dewasa.</i></span>
+              <span class="line"><span style="--i:0">Komisi</span></span>
+              <span class="line"><span style="--i:1"><i class="red">Dewasa.</i></span></span>
             </h2>
-            <p class="lead mt-8">Persekutuan bagi jemaat dewasa di tengah keluarga, pekerjaan, dan pelayanan.</p>
+            <p class="lead mt-8 reveal">Persekutuan bagi jemaat dewasa di tengah keluarga, pekerjaan, dan pelayanan.</p>
           </div>
           <figure class="photo komisi__photo">
             <div class="photo__frame"><img src="assets/foto/komisi_dewasa.jpeg" alt="Komisi Dewasa" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
         </div>
         <ul class="glist">
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Persekutuan Wanita</h3>
             <p class="glist__body">Kaum perempuan bersekutu, berdoa, dan saling menopang.</p>
           </li>
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Persekutuan Pria</h3>
             <p class="glist__body">Kaum pria bersekutu dan bertumbuh sebagai kepala keluarga.</p>
           </li>
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Bincang Jemaat</h3>
             <p class="glist__body">Obrolan santai tentang iman dan kehidupan sehari-hari.</p>
           </li>
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Sabtu Berbagi</h3>
             <p class="glist__body">Berbagi kasih dan kepedulian melalui aksi nyata kepada sesama.</p>
           </li>
@@ -214,17 +249,17 @@
           <div class="komisi__head">
             <p class="label mute tnum">05 / 05</p>
             <h2 class="lines h-lg mt-6">
-              <span class="line">Komisi</span>
-              <span class="line"><i class="red">Jemaat Senior.</i></span>
+              <span class="line"><span style="--i:0">Komisi</span></span>
+              <span class="line"><span style="--i:1"><i class="red">Jemaat Senior.</i></span></span>
             </h2>
-            <p class="lead mt-8">Persekutuan bagi para orang tua jemaat untuk tetap bersekutu dan berbagi hikmat.</p>
+            <p class="lead mt-8 reveal">Persekutuan bagi para orang tua jemaat untuk tetap bersekutu dan berbagi hikmat.</p>
           </div>
           <figure class="photo komisi__photo">
             <div class="photo__frame"><img src="assets/foto/komisi_jese.jpeg" alt="Komisi Jemaat Senior" loading="lazy" decoding="async" class="photo__img is-warm"></div>
           </figure>
         </div>
         <ul class="glist">
-          <li class="glist__row">
+          <li class="glist__row reveal">
             <h3 class="glist__name">Persekutuan Jemaat Senior</h3>
             <p class="glist__body">Ibadah, pujian, dan kebersamaan bagi jemaat usia lanjut.</p>
           </li>
@@ -241,10 +276,10 @@
       </figure>
       <div class="closing__shade"></div>
       <div class="closing__inner wrap">
-        <p class="label closing__next">Kebaktian Minggu · 07.00 · 10.00 · 19.00 WIB</p>
+        <p class="label closing__next" data-next-label>Kebaktian Minggu · 07.00 · 10.00 · 19.00 WIB</p>
         <h2 class="lines closing__title">
-          <span class="line">Sampai jumpa</span>
-          <span class="line"><i class="red2">hari Minggu.</i></span>
+          <span class="line"><span style="--i:0">Sampai jumpa</span></span>
+          <span class="line"><span style="--i:1"><i class="red2">hari Minggu.</i></span></span>
         </h2>
         <div class="closing__bar">
           <a href="https://www.google.com/maps/dir/?api=1&amp;destination=GKI%20Kemang%20Pratama%20Bekasi" target="_blank" rel="noreferrer" class="closing__addr">Jl. Duta I Blok MM No. 28-31, Kemang Pratama, Rawalumbu, Kota Bekasi</a>
