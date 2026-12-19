@@ -118,6 +118,11 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 .panel__title { margin-top: 1rem; font-size: clamp(2.2rem, 4.4vw, 3.6rem); line-height: 0.95; font-weight: 300; letter-spacing: -0.03em; }
 .panel__title i { color: var(--red); }
 .panel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.month-nav { align-items: center; flex-wrap: nowrap; gap: 0.35rem; }
+.month-nav__btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--rule-2); border-radius: 999px; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+.month-nav__btn .ic { width: 1.1rem; height: 1.1rem; }
+a.month-nav__btn:hover { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.month-nav__btn.is-off { opacity: 0.35; cursor: not-allowed; }
 
 @media (min-width: 1024px) {
   .admin { display: grid; grid-template-columns: 15.5rem 1fr; }
@@ -166,25 +171,16 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 @media (min-width: 1100px) { .cols { grid-template-columns: 1.3fr 1fr; align-items: start; } }
 
 /* ---------- Angka ringkasan ---------- */
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 2rem; border-top: 1px solid var(--ink); }
+.tiles { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 2rem; border-top: 1px solid var(--ink); }
 .tile { padding: 1.1rem 1rem 1.25rem 0; border-bottom: 1px solid var(--rule); }
-.tile:nth-child(even) { padding-left: 1rem; border-left: 1px solid var(--rule); }
 .tile__v { margin-top: 0.5rem; font-size: clamp(2.6rem, 5vw, 4rem); line-height: 0.95; font-weight: 300; letter-spacing: -0.04em; }
 .tile__d { margin-top: 0.5rem; font-size: 0.95rem; color: var(--mute); }
 .up { color: var(--ink); font-weight: 600; }
 .down { color: var(--red); font-weight: 600; }
-.tile__v--text { font-size: clamp(1.35rem, 2.6vw, 2rem); line-height: 1.1; letter-spacing: -0.02em; font-style: italic; overflow-wrap: anywhere; }
-@media (min-width: 1100px) {
+@media (min-width: 640px) {
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tile:nth-child(n) { padding-left: 1.5rem; border-left: 1px solid var(--rule); }
-  .tile:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
-  .tile:nth-last-child(-n + 3) { border-bottom: 0; }
-}
-@media (min-width: 1500px) {
-  .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .tile:nth-child(n) { padding-left: 1.5rem; border-left: 1px solid var(--rule); border-bottom: 0; }
-  .tile:first-child { padding-left: 0; border-left: 0; }
-  .tile__v { font-size: clamp(2.4rem, 2.8vw, 3.4rem); }
+  .tile { border-bottom: 0; }
+  .tile + .tile { padding-left: 1.5rem; border-left: 1px solid var(--rule); }
 }
 
 /* ---------- Warna seri grafik ---------- */
@@ -212,7 +208,10 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
 }
 .chart__col { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .chart__bar { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 2.75rem; min-height: 2px; }
-.seg { display: block; min-height: 2px; }
+.seg { display: flex; align-items: center; justify-content: center; min-height: 2px; overflow: hidden; }
+.seg__v { font-family: var(--mono); font-size: 0.62rem; line-height: 1; color: var(--paper); pointer-events: none; }
+.s2 .seg__v, .s5 .seg__v { color: var(--ink); }
+@media (max-width: 640px) { .seg__v { display: none; } }
 .chart__col:hover .seg { opacity: 0.85; }
 .chart__total { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 0.3rem; font-family: var(--mono); font-size: 0.7rem; white-space: nowrap; }
 .chart__x { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 0.45rem; font-size: 0.6rem; color: var(--mute); white-space: nowrap; }
@@ -224,43 +223,8 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--paper-2); 
   .chart__x { writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); padding-top: 0; top: calc(100% + 0.3rem); }
 }
 
-/* ---------- Grafik tren per kegiatan (SVG digambar admin.js) ---------- */
-.trend { position: relative; margin: 0; }
-.trend svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--mono); }
-.trend .grid { stroke: var(--rule); stroke-width: 1; }
-.trend .base { stroke: var(--ink); stroke-width: 1; }
-.trend .area { fill: var(--red); opacity: 0.08; }
-.trend .line { fill: none; stroke: var(--red); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.trend .avg { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.55; }
-.trend .dot { fill: var(--card); stroke: var(--red); stroke-width: 2; }
-.trend .dot--last { fill: var(--red); }
-.trend .dot { pointer-events: none; }
-.trend .hit { fill: transparent; cursor: default; outline: none; }
-.trend .hit:hover + .dot, .trend .hit:focus + .dot { fill: var(--red); }
-.trend text { fill: var(--mute); font-size: 10px; letter-spacing: 0.04em; }
-.trend .val { fill: var(--ink); font-size: 11px; font-weight: 500; }
-.trend .avg-label { fill: var(--ink); opacity: 0.7; }
-.trend__table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.trend__table th, .trend__table td { padding: 0.4rem 0; border-bottom: 1px solid var(--rule); text-align: left; }
-.trend__table .num { text-align: right; }
-.trend.is-drawn .trend__table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.trend__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); }
-.trend__foot b { color: var(--ink); font-weight: 500; }
-.trend__foot .arrow-link { margin-left: auto; }
-
-/* ---------- Batang horizontal ---------- */
-.hbars { display: grid; border-top: 1px solid var(--ink); }
-.hbars li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr auto; align-items: center; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }
-.hbars small { display: block; margin-top: 0.15rem; color: var(--mute); font-size: 0.6rem; }
-.hbars__name { line-height: 1.25; }
-a.hbars__name:hover { color: var(--red); font-style: italic; }
-.hbars__track { height: 0.4rem; background: var(--paper-2); }
-.hbars__track span { display: block; height: 100%; background: var(--red); }
-.hbars__v { font-size: 1.4rem; font-weight: 300; text-align: right; line-height: 1.1; }
-@media (max-width: 560px) {
-  .hbars li { grid-template-columns: 1fr auto; }
-  .hbars__track { grid-column: 1 / -1; grid-row: 2; }
-}
+/* ---------- Kaki kotak grafik (tautan Riwayat) ---------- */
+.box__foot { display: flex; justify-content: flex-end; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); }
 
 /* ---------- Input terakhir ---------- */
 .recent { border-top: 1px solid var(--ink); }
