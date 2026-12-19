@@ -22,18 +22,53 @@ header('Content-Type: text/html; charset=utf-8');
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Warta Jemaat · GKI Kemang Pratama</title>
   <meta name="description" content="Warta jemaat GKI Kemang Pratama dalam bentuk PDF.">
-  <meta name="theme-color" content="#f2ede4">
+  <meta name="theme-color" content="#b8361f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
+  <link rel="canonical" href="https://www.gkikemangpratama.web.id/warta">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GKI Kemang Pratama">
   <meta property="og:title" content="Warta Jemaat · GKI Kemang Pratama">
-  <meta property="og:description" content="Bersekutu sejak 1992 di Bekasi. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00.">
+  <meta property="og:description" content="Warta jemaat GKI Kemang Pratama dalam bentuk PDF.">
+  <meta property="og:url" content="https://www.gkikemangpratama.web.id/warta">
+  <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    // Di <head> agar keadaan awal animasi, intro, dan tirai tidak berkedip saat halaman dimuat.
+    // Tanpa JavaScript kelas "js" tidak ada, jadi semua konten langsung tampil.
+    (function () {
+      var h = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      h.classList.add('js');
+      try {
+        if (!reduce && !sessionStorage.getItem('gki-intro-seen')) h.classList.add('intro-on');
+        else if (!reduce && sessionStorage.getItem('gki-nav')) h.classList.add('curtain-in');
+        sessionStorage.removeItem('gki-nav');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="assets/js/main.js" defer></script>
 </head>
 <body data-page="warta">
   <a href="#main" class="skip label">Langsung ke konten</a>
+
+  <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro__glow"></div>
+    <svg class="intro__cross" viewBox="0 0 100 100">
+      <path class="intro__stroke" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z" pathLength="1"/>
+      <path class="intro__fill" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z"/>
+    </svg>
+    <p class="intro__text">Soli Deo Gloria</p>
+  </div>
+  <div class="curtain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
 
   <!-- Menu HP tanpa JavaScript: kotak centang ini dibuka-tutup oleh label "Menu" -->
   <input type="checkbox" id="menu-toggle" class="menu-check sr-only" aria-label="Buka atau tutup menu" aria-controls="menu">
@@ -83,10 +118,10 @@ header('Content-Type: text/html; charset=utf-8');
       <p class="kicker"><span></span>Warta Jemaat</p>
       <div class="page-head__grid">
         <h1 class="lines t-display">
-          <span class="line">Warta</span>
-          <span class="line"><i>Jemaat.</i></span>
+          <span class="line"><span style="--i:0">Warta</span></span>
+          <span class="line"><span style="--i:1"><i>Jemaat.</i></span></span>
         </h1>
-        <p class="page-head__lede">Warta mingguan berisi pengumuman, jadwal pelayanan, dan kabar jemaat.</p>
+        <p class="page-head__lede reveal">Warta mingguan berisi pengumuman, jadwal pelayanan, dan kabar jemaat.</p>
       </div>
     </header>
 
@@ -97,7 +132,7 @@ header('Content-Type: text/html; charset=utf-8');
         <a href="artikel" class="arrow-link label red mt-8">Cari renungan? Buka Artikel <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
       </div>
         <!-- Daftar warta dibaca dari tabel warta; diatur dari dashboard (/admin → Warta) -->
-      <div class="warta__b">
+      <div class="warta__b reveal">
         <?php if ($warta): ?>
         <ul class="btable">
           <?php foreach ($warta as $w): ?>

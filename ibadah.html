@@ -5,17 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jadwal Ibadah · GKI Kemang Pratama</title>
   <meta name="description" content="Jadwal kebaktian Minggu dan ibadah kategorial GKI Kemang Pratama, Bekasi. Terbuka untuk siapa saja.">
-  <meta name="theme-color" content="#f2ede4">
+  <meta name="theme-color" content="#b8361f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
+  <link rel="canonical" href="https://www.gkikemangpratama.web.id/ibadah">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GKI Kemang Pratama">
   <meta property="og:title" content="Jadwal Ibadah · GKI Kemang Pratama">
-  <meta property="og:description" content="Bersekutu sejak 1992 di Bekasi. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00.">
+  <meta property="og:description" content="Jadwal kebaktian Minggu dan ibadah kategorial GKI Kemang Pratama, Bekasi. Terbuka untuk siapa saja.">
+  <meta property="og:url" content="https://www.gkikemangpratama.web.id/ibadah">
+  <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    // Di <head> agar keadaan awal animasi, intro, dan tirai tidak berkedip saat halaman dimuat.
+    // Tanpa JavaScript kelas "js" tidak ada, jadi semua konten langsung tampil.
+    (function () {
+      var h = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      h.classList.add('js');
+      try {
+        if (!reduce && !sessionStorage.getItem('gki-intro-seen')) h.classList.add('intro-on');
+        else if (!reduce && sessionStorage.getItem('gki-nav')) h.classList.add('curtain-in');
+        sessionStorage.removeItem('gki-nav');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="assets/js/main.js" defer></script>
 </head>
 <body data-page="ibadah">
   <a href="#main" class="skip label">Langsung ke konten</a>
+
+  <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro__glow"></div>
+    <svg class="intro__cross" viewBox="0 0 100 100">
+      <path class="intro__stroke" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z" pathLength="1"/>
+      <path class="intro__fill" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z"/>
+    </svg>
+    <p class="intro__text">Soli Deo Gloria</p>
+  </div>
+  <div class="curtain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
 
   <!-- Menu HP tanpa JavaScript: kotak centang ini dibuka-tutup oleh label "Menu" -->
   <input type="checkbox" id="menu-toggle" class="menu-check sr-only" aria-label="Buka atau tutup menu" aria-controls="menu">
@@ -65,10 +100,10 @@
       <p class="kicker"><span></span>Ibadah</p>
       <div class="page-head__grid">
         <h1 class="lines t-display">
-          <span class="line">Mari</span>
-          <span class="line"><i>beribadah bersama.</i></span>
+          <span class="line"><span style="--i:0">Mari</span></span>
+          <span class="line"><span style="--i:1"><i>beribadah bersama.</i></span></span>
         </h1>
-        <p class="page-head__lede">Terbuka untuk siapa saja. Tidak perlu mendaftar.</p>
+        <p class="page-head__lede reveal">Terbuka untuk siapa saja. Tidak perlu mendaftar.</p>
       </div>
     </header>
 
@@ -76,18 +111,21 @@
     <section class="dark-band">
       <div class="wrap dark-band__inner">
         <p class="kicker kicker--dark"><span></span>Kebaktian Minggu · WIB</p>
-        <div class="times times--dark mt-10">
-          <div class="times__col">
+        <div class="times times--dark mt-10" data-times>
+          <div class="times__col reveal" data-svc="0">
             <p class="label times__name">Kebaktian Umum 1</p>
             <p class="times__time tnum">07.00</p>
+            <p class="label times__rel" data-rel>&nbsp;</p>
           </div>
-          <div class="times__col">
+          <div class="times__col reveal" data-svc="1">
             <p class="label times__name">Kebaktian Umum 2</p>
             <p class="times__time tnum">10.00</p>
+            <p class="label times__rel" data-rel>&nbsp;</p>
           </div>
-          <div class="times__col">
+          <div class="times__col reveal" data-svc="2">
             <p class="label times__name">Kebaktian Umum 3</p>
             <p class="times__time tnum">19.00</p>
+            <p class="label times__rel" data-rel>&nbsp;</p>
           </div>
         </div>
       </div>
@@ -120,15 +158,15 @@
       <div class="two-col__b">
         <p class="kicker"><span></span>Pertama kali?</p>
         <ol class="steps mt-10">
-          <li>
+          <li class="reveal">
             <span class="steps__no">1</span>
             <span><span class="steps__title">Datang lebih awal</span><span class="steps__body">10–15 menit sebelum ibadah.</span></span>
           </li>
-          <li>
+          <li class="reveal">
             <span class="steps__no">2</span>
             <span><span class="steps__title">Pakaian sopan</span><span class="steps__body">Rapi dan nyaman, tanpa aturan khusus.</span></span>
           </li>
-          <li>
+          <li class="reveal">
             <span class="steps__no">3</span>
             <span><span class="steps__title">Bawa anak</span><span class="steps__body">Ada Sekolah Minggu untuk mereka.</span></span>
           </li>
@@ -145,10 +183,10 @@
       </figure>
       <div class="closing__shade"></div>
       <div class="closing__inner wrap">
-        <p class="label closing__next">Kebaktian Minggu · 07.00 · 10.00 · 19.00 WIB</p>
+        <p class="label closing__next" data-next-label>Kebaktian Minggu · 07.00 · 10.00 · 19.00 WIB</p>
         <h2 class="lines closing__title">
-          <span class="line">Sampai jumpa</span>
-          <span class="line"><i class="red2">hari Minggu.</i></span>
+          <span class="line"><span style="--i:0">Sampai jumpa</span></span>
+          <span class="line"><span style="--i:1"><i class="red2">hari Minggu.</i></span></span>
         </h2>
         <div class="closing__bar">
           <a href="https://www.google.com/maps/dir/?api=1&amp;destination=GKI%20Kemang%20Pratama%20Bekasi" target="_blank" rel="noreferrer" class="closing__addr">Jl. Duta I Blok MM No. 28-31, Kemang Pratama, Rawalumbu, Kota Bekasi</a>

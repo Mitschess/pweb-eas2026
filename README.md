@@ -91,7 +91,8 @@ Alamat lama `/pelayanan` dan `/bergabung` dialihkan otomatis ke `/persekutuan` d
 | `assets/css/style.css` | Gaya halaman publik |
 | `assets/css/admin.css`, `assets/js/admin.js` | Gaya & interaksi dashboard |
 | `assets/foto/` | Foto kegiatan dari mitra |
-| `assets/video/` | Video pembuka Beranda dan gambar posternya |
+| `assets/js/main.js` | Animasi: intro salib, hero jendela salib, debu cahaya, tirai, parallax, reveal, hitung mundur kebaktian |
+| `manifest.webmanifest`, `sw.js`, `offline.html` | PWA: bisa dipasang di HP dan tetap terbuka saat luring |
 
 Folder `inc/` dan `storage/` tidak bisa diakses dari browser.
 

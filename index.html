@@ -5,18 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GKI Kemang Pratama · Bekasi</title>
   <meta name="description" content="GKI Kemang Pratama, Bekasi. Jadwal ibadah, persekutuan, warta jemaat, artikel, dan permohonan surat gerejawi.">
-  <meta name="theme-color" content="#f2ede4">
+  <meta name="theme-color" content="#b8361f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/img/icons/apple-touch-icon.png">
+  <link rel="canonical" href="https://www.gkikemangpratama.web.id/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GKI Kemang Pratama">
   <meta property="og:title" content="GKI Kemang Pratama · Bekasi">
-  <meta property="og:description" content="Bersekutu sejak 1992 di Bekasi. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00.">
+  <meta property="og:description" content="GKI Kemang Pratama, Bekasi. Jadwal ibadah, persekutuan, warta jemaat, artikel, dan permohonan surat gerejawi.">
+  <meta property="og:url" content="https://www.gkikemangpratama.web.id/">
+  <meta property="og:image" content="https://www.gkikemangpratama.web.id/assets/img/og.jpg">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    // Di <head> agar keadaan awal animasi, intro, dan tirai tidak berkedip saat halaman dimuat.
+    // Tanpa JavaScript kelas "js" tidak ada, jadi semua konten langsung tampil.
+    (function () {
+      var h = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      h.classList.add('js');
+      try {
+        if (!reduce && !sessionStorage.getItem('gki-intro-seen')) h.classList.add('intro-on');
+        else if (!reduce && sessionStorage.getItem('gki-nav')) h.classList.add('curtain-in');
+        sessionStorage.removeItem('gki-nav');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="assets/js/main.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Church",
+    "name": "GKI Kemang Pratama",
+    "alternateName": "Gereja Kristen Indonesia Kemang Pratama",
+    "url": "https://www.gkikemangpratama.web.id/",
+    "logo": "https://www.gkikemangpratama.web.id/assets/img/icons/apple-touch-icon.png",
+    "image": "https://www.gkikemangpratama.web.id/assets/img/og.jpg",
+    "description": "GKI Kemang Pratama, Bekasi. Bersekutu sejak 1992. Kebaktian Minggu pukul 07.00, 10.00, dan 19.00 WIB.",
+    "foundingDate": "1992-08-15",
+    "telephone": "+62-21-82431812",
+    "email": "gkikempra@gmail.com",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Jl. Duta I Blok MM No. 28-31, Kemang Pratama",
+      "addressLocality": "Rawalumbu, Kota Bekasi",
+      "addressRegion": "Jawa Barat",
+      "addressCountry": "ID"
+    },
+    "sameAs": [
+      "https://www.instagram.com/komdes_gkikp",
+      "https://www.instagram.com/youthgkikp",
+      "https://www.instagram.com/koremgkikempra",
+      "https://www.youtube.com/@gkikemangpratamabekasi7254"
+    ]
+  }
+  </script>
 </head>
 <body data-page="home">
   <a href="#main" class="skip label">Langsung ke konten</a>
+
+  <!-- Intro: salib digambar cahaya (sekali per sesi), tirai antarhalaman, garis kemajuan baca -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro__glow"></div>
+    <svg class="intro__cross" viewBox="0 0 100 100">
+      <path class="intro__stroke" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z" pathLength="1"/>
+      <path class="intro__fill" d="M43 4h14v24h20v13H57v55H43V41H23V28h20z"/>
+    </svg>
+    <p class="intro__text">Soli Deo Gloria</p>
+  </div>
+  <div class="curtain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
 
   <!-- Menu HP tanpa JavaScript: kotak centang ini dibuka-tutup oleh label "Menu" -->
   <input type="checkbox" id="menu-toggle" class="menu-check sr-only" aria-label="Buka atau tutup menu" aria-controls="menu">
@@ -62,12 +125,33 @@
 
   <main id="main">
 
-    <!-- Pembuka: video intro layar penuh (assets/video/intro.mp4) -->
-    <section class="vhero">
-      <h1 class="sr-only">GKI Kemang Pratama, Bekasi</h1>
-      <video class="vhero__video" autoplay muted loop playsinline preload="auto" poster="assets/video/intro-poster.jpg" aria-label="Video pembuka: salib bercahaya, nama Kemang Pratama, dan ayat Yohanes 8:12">
-        <source src="assets/video/intro.mp4" type="video/mp4">
-      </video>
+    <!-- Pembuka: jendela salib. Foto mimbar terlihat lewat celah salib, lalu membesar
+         memenuhi layar saat digulir (assets/js/main.js). Tanpa JavaScript atau dengan
+         "kurangi gerak", bagian ini tampil diam: ayat di tengah, nama gereja di bawah. -->
+    <section class="xwin" data-xwin>
+      <div class="xwin__sticky">
+        <div class="xwin__glow" data-x="glow"><div></div></div>
+        <div class="xwin__mask" data-x="mask">
+          <img src="assets/foto/mimbar_gereja.jpg" alt="" fetchpriority="high" data-x="img">
+          <div class="xwin__shade" data-x="shade"></div>
+        </div>
+        <div class="xwin__before" data-x="before">
+          <div class="hero" data-hero>
+            <h1 class="hero__name"><span class="sr-only">GKI Kemang Pratama, Bekasi</span><span aria-hidden="true"><span class="chars" style="--d:0.5s"><span class="chars__w"><span class="ch" style="--i:0">K</span><span class="ch" style="--i:1">e</span><span class="ch" style="--i:2">m</span><span class="ch" style="--i:3">a</span><span class="ch" style="--i:4">n</span><span class="ch" style="--i:5">g</span></span></span> <span class="chars it" style="--d:0.8s"><span class="chars__w"><span class="ch" style="--i:0">P</span><span class="ch" style="--i:1">r</span><span class="ch" style="--i:2">a</span><span class="ch" style="--i:3">t</span><span class="ch" style="--i:4">a</span><span class="ch" style="--i:5">m</span><span class="ch" style="--i:6">a</span></span></span></span></h1>
+            <div class="hero__meta label">
+              <span>Gereja Kristen Indonesia</span>
+              <span class="hero__scroll" aria-hidden="true"><span class="hero__line"><span></span></span>Gulir</span>
+              <span class="ta-r">Bekasi · 2005</span>
+            </div>
+          </div>
+        </div>
+        <div class="xwin__after" data-x="after">
+          <div>
+            <p class="xwin__verse">“Akulah terang dunia.”</p>
+            <p class="label xwin__ref">Yohanes 8:12</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Ibadah -->
@@ -76,18 +160,21 @@
         <p class="kicker"><span></span>Ibadah Minggu</p>
         <a href="ibadah" class="arrow-link label red">Jadwal lengkap <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
       </div>
-      <div class="times mt-10">
-        <div class="times__col">
+      <div class="times mt-10" data-times>
+        <div class="times__col reveal" data-svc="0">
           <p class="label times__name">Kebaktian Umum 1</p>
           <p class="times__time tnum">07.00</p>
+          <p class="label times__rel" data-rel>&nbsp;</p>
         </div>
-        <div class="times__col">
+        <div class="times__col reveal" data-svc="1">
           <p class="label times__name">Kebaktian Umum 2</p>
           <p class="times__time tnum">10.00</p>
+          <p class="label times__rel" data-rel>&nbsp;</p>
         </div>
-        <div class="times__col">
+        <div class="times__col reveal" data-svc="2">
           <p class="label times__name">Kebaktian Umum 3</p>
           <p class="times__time tnum">19.00</p>
+          <p class="label times__rel" data-rel>&nbsp;</p>
         </div>
       </div>
     </section>
@@ -104,26 +191,26 @@
         <div class="split__text">
           <p class="kicker"><span></span>Sejak 1992</p>
           <h2 class="lines h-lg mt-8">
-            <span class="line">Sejarah</span>
-            <span class="line"><i class="red">GKI Kemang Pratama.</i></span>
+            <span class="line"><span style="--i:0">Sejarah</span></span>
+            <span class="line"><span style="--i:1"><i class="red">GKI Kemang Pratama.</i></span></span>
           </h2>
-          <p class="lead mt-8">Tahun 1992, beberapa ibu di Perumahan Bumi Bekasi Baru mengetuk pintu demi pintu mencari keluarga seiman. Lima belas orang lalu berdoa bersama di sebuah ruang tamu.</p>
-          <a href="tentang" class="arrow-link label red mt-8">Kisah kami <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+          <p class="lead mt-8 reveal">Tahun 1992, beberapa ibu di Perumahan Bumi Bekasi Baru mengetuk pintu demi pintu mencari keluarga seiman. Lima belas orang lalu berdoa bersama di sebuah ruang tamu.</p>
+          <a href="tentang" class="arrow-link label red mt-8 reveal">Kisah kami <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
         </div>
       </div>
 
       <!-- Angka "tahun penyertaan" = tahun ini − 2005 (jemaat dewasa); ganti setiap tahun -->
       <div class="stats">
         <div class="stats__col">
-          <span class="tnum stats__n">21</span>
+          <span class="tnum stats__n" data-count="21">21</span>
           <p class="label mute mt-4">tahun penyertaan</p>
         </div>
         <div class="stats__col">
-          <span class="tnum stats__n">15</span>
+          <span class="tnum stats__n" data-count="15">15</span>
           <p class="label mute mt-4">jemaat mula-mula</p>
         </div>
         <div class="stats__col">
-          <span class="tnum stats__n">10</span>
+          <span class="tnum stats__n" data-count="10">10</span>
           <p class="label mute mt-4">kelompok persekutuan</p>
         </div>
       </div>
@@ -143,31 +230,31 @@
     <section class="wrap sec-lg">
       <p class="kicker"><span></span>Persekutuan</p>
       <h2 class="lines h-xl mt-8">
-        <span class="line">Bertumbuh bersama</span>
-        <span class="line"><i>di setiap usia.</i></span>
+        <span class="line"><span style="--i:0">Bertumbuh bersama</span></span>
+        <span class="line"><span style="--i:1"><i>di setiap usia.</i></span></span>
       </h2>
       <ul class="kindex mt-16">
-        <li><a href="persekutuan#anak" class="kindex__link">
+        <li class="reveal"><a href="persekutuan#anak" class="kindex__link">
           <span class="label kindex__no">01</span>
           <span class="kindex__name">Komisi <i>Anak</i></span>
           <span class="kindex__meta"><span>Sekolah Minggu</span></span>
         </a></li>
-        <li><a href="persekutuan#remaja" class="kindex__link">
+        <li class="reveal"><a href="persekutuan#remaja" class="kindex__link">
           <span class="label kindex__no">02</span>
           <span class="kindex__name">Komisi <i>Remaja</i></span>
           <span class="kindex__meta"><span>Ibadah Remaja</span></span>
         </a></li>
-        <li><a href="persekutuan#pemuda" class="kindex__link">
+        <li class="reveal"><a href="persekutuan#pemuda" class="kindex__link">
           <span class="label kindex__no">03</span>
           <span class="kindex__name">Komisi <i>Pemuda</i></span>
           <span class="kindex__meta"><span>Kebersamaan · Growth · Ibadah Pemuda</span></span>
         </a></li>
-        <li><a href="persekutuan#dewasa" class="kindex__link">
+        <li class="reveal"><a href="persekutuan#dewasa" class="kindex__link">
           <span class="label kindex__no">04</span>
           <span class="kindex__name">Komisi <i>Dewasa</i></span>
           <span class="kindex__meta"><span>Persekutuan Wanita · Persekutuan Pria · Bincang Jemaat · Sabtu Berbagi</span></span>
         </a></li>
-        <li><a href="persekutuan#senior" class="kindex__link">
+        <li class="reveal"><a href="persekutuan#senior" class="kindex__link">
           <span class="label kindex__no">05</span>
           <span class="kindex__name">Komisi <i>Jemaat Senior</i></span>
           <span class="kindex__meta"><span>Persekutuan Jemaat Senior</span></span>
@@ -184,8 +271,8 @@
         <div>
           <p class="kicker kicker--dark"><span></span>Kehidupan jemaat</p>
           <h2 class="lines h-life mt-8">
-            <span class="line">Hidup</span>
-            <span class="line"><i class="red2">bersama.</i></span>
+            <span class="line"><span style="--i:0">Hidup</span></span>
+            <span class="line"><span style="--i:1"><i class="red2">bersama.</i></span></span>
           </h2>
         </div>
         <p class="life__sub">Satu tubuh, banyak anggota.</p>
@@ -222,19 +309,19 @@
         <div>
           <p class="kicker"><span></span>Warta jemaat</p>
           <h2 class="lines h-lg mt-8">
-            <span class="line">Warta</span>
-            <span class="line"><i>Jemaat.</i></span>
+            <span class="line"><span style="--i:0">Warta</span></span>
+            <span class="line"><span style="--i:1"><i>Jemaat.</i></span></span>
           </h2>
         </div>
         <div class="news__list">
-          <ul class="btable">
+          <ul class="btable reveal">
             <li><a href="warta" class="btable__row">
               <span class="label mute">Minggu</span>
               <span class="btable__title">Warta jemaat terbit setiap Minggu. Baca edisi terbaru di halaman Warta.</span>
               <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
             </a></li>
           </ul>
-          <div class="news__links">
+          <div class="news__links reveal">
             <a href="warta" class="arrow-link label red">Semua warta <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
             <a href="artikel" class="arrow-link label">Artikel &amp; renungan <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
           </div>
@@ -251,10 +338,10 @@
       </figure>
       <div class="closing__shade"></div>
       <div class="closing__inner wrap">
-        <p class="label closing__next">Kebaktian Minggu · 07.00 · 10.00 · 19.00 WIB</p>
+        <p class="label closing__next" data-next-label>Kebaktian Minggu · 07.00 · 10.00 · 19.00 WIB</p>
         <h2 class="lines closing__title">
-          <span class="line">Sampai jumpa</span>
-          <span class="line"><i class="red2">hari Minggu.</i></span>
+          <span class="line"><span style="--i:0">Sampai jumpa</span></span>
+          <span class="line"><span style="--i:1"><i class="red2">hari Minggu.</i></span></span>
         </h2>
         <div class="closing__bar">
           <a href="https://www.google.com/maps/dir/?api=1&amp;destination=GKI%20Kemang%20Pratama%20Bekasi" target="_blank" rel="noreferrer" class="closing__addr">Jl. Duta I Blok MM No. 28-31, Kemang Pratama, Rawalumbu, Kota Bekasi</a>
