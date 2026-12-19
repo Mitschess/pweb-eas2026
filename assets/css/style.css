@@ -814,3 +814,9 @@ a.slist__row:hover .ico { color: var(--red); }
 .vid { margin: 0; }
 .vid figcaption { margin-top: 0.9rem; display: grid; gap: 0.35rem; }
 .vid__judul { font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.2; font-weight: 300; }
+
+/* ---------- Logo GKI (ikut warna teks lewat mask, jadi otomatis gelap/terang) ---------- */
+.logo { display: inline-block; flex: none; width: 2.1rem; aspect-ratio: 196 / 134; background: currentColor; -webkit-mask: url("../img/logo-gki.png") center / contain no-repeat; mask: url("../img/logo-gki.png") center / contain no-repeat; }
+.nav__brand, .footer__brand { display: inline-flex; align-items: center; gap: 0.6rem; }
+.footer__brand { margin-bottom: 2rem; font-size: 1.35rem; line-height: 1; letter-spacing: -0.025em; }
+.footer__brand .logo { width: 2.6rem; }
