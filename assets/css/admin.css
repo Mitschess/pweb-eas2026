@@ -171,7 +171,7 @@ a.month-nav__btn:hover { border-color: var(--ink); background: var(--ink); color
 .up { color: var(--ink); font-weight: 600; }
 .down { color: var(--red); font-weight: 600; }
 @media (min-width: 640px) {
-  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile { border-bottom: 0; }
   .tile + .tile { padding-left: 1.5rem; border-left: 1px solid var(--rule); }
 }
@@ -243,6 +243,28 @@ a.month-nav__btn:hover { border-color: var(--ink); background: var(--ink); color
   .irow { grid-template-columns: minmax(11rem, 1fr) 7.5rem minmax(12rem, 1.4fr); }
   .irow__note { grid-column: auto; }
 }
+/* Satu kegiatan = tabel peran × pria/wanita, bisa dilipat */
+.ikeg { border-top: 1px solid var(--rule); }
+.ikeg__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; cursor: pointer; list-style: none; }
+.ikeg__head::-webkit-details-marker { display: none; }
+.ikeg__head::before { content: '+'; flex: none; width: 1rem; font-family: var(--mono); color: var(--red); }
+.ikeg[open] > .ikeg__head::before { content: '−'; }
+.ikeg__name { flex: 1; font-size: 1.2rem; }
+.ikeg__head:hover .ikeg__name { color: var(--red); }
+.ikeg__total { font-size: 1.2rem; white-space: nowrap; }
+.ikeg__total small { color: var(--mute); font-size: 0.6rem; }
+.ikeg[open] { padding-bottom: 1rem; }
+.ikeg__legacy { margin-bottom: 0.75rem; padding: 0.6rem 0.8rem; background: var(--paper-2); color: var(--ink); }
+.itable { width: 100%; max-width: 40rem; margin-bottom: 0.75rem; border-collapse: collapse; }
+.itable th, .itable td { padding: 0.3rem 0.5rem 0.3rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; }
+.itable thead th { padding-bottom: 0.5rem; color: var(--mute); border-bottom-color: var(--ink); }
+.itable tbody th { white-space: nowrap; }
+.itable .num { text-align: right; width: 6.5rem; }
+.itable td:has(input) { width: 6.5rem; }
+.itable .cell-input { width: 100%; text-align: right; font-family: var(--mono); }
+.itable tfoot th, .itable tfoot td { border-bottom: 0; border-top: 1px solid var(--ink); padding-top: 0.5rem; }
+.ikeg .irow__note { width: 100%; max-width: 40rem; min-height: 2.4rem; font-size: 0.95rem; font-style: italic; }
+
 .savebar {
   position: sticky; bottom: 0.75rem; z-index: 5;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
