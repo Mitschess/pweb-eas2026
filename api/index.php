@@ -33,6 +33,7 @@ if (isset($static[$slug])) {
 $pwa = [
     'sw.js' => ['application/javascript; charset=utf-8', 'no-cache'],
     'manifest.webmanifest' => ['application/manifest+json; charset=utf-8', 'public, max-age=0, must-revalidate'],
+    'presensi.webmanifest' => ['application/manifest+json; charset=utf-8', 'public, max-age=0, must-revalidate'],
     'offline.html' => ['text/html; charset=utf-8', 'public, max-age=0, must-revalidate'],
 ];
 $name = trim($path, '/');

@@ -264,3 +264,11 @@
     input.addEventListener('input', () => { hapus.hidden = !input.value; });
   });
 })();
+
+/* Aplikasi "Presensi GKI": service worker situs (tidak pernah menyimpan halaman admin) agar bisa dipasang,
+   dan "Ingat saya" otomatis dicentang bila dibuka dari aplikasi yang sudah terpasang. */
+(() => {
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (app) document.querySelectorAll('[data-ingat]').forEach((c) => { c.checked = true; });
+})();

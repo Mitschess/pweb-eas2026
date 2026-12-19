@@ -17,6 +17,7 @@ header('X-Robots-Tag: noindex');
 
 const SETUP_FILE = __DIR__ . '/storage/kode-pemasangan.txt';
 const SESSION_TTL = 7200; // keluar otomatis setelah 2 jam tidak aktif
+const SESSION_INGAT = 30 * 86400; // "Ingat saya": tetap masuk 30 hari di perangkat itu (mis. aplikasi Presensi di HP PIC)
 const MAX_JUMLAH = 100000;
 const BULAN = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -413,6 +414,14 @@ function admin_head(string $title): void
   <meta name="robots" content="noindex">
   <title><?= e($title) ?></title>
   <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/img/favicon.svg')) ?>">
+  <!-- Aplikasi "Presensi GKI" (terpisah dari aplikasi situs): dipasang dari halaman ini, langsung membuka dashboard -->
+  <link rel="manifest" href="<?= e(url('presensi.webmanifest')) ?>">
+  <meta name="theme-color" content="#15120f">
+  <link rel="apple-touch-icon" href="<?= e(url('assets/img/icons/apple-touch-icon.png')) ?>">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Presensi GKI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..700;1,6..72,200..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -529,13 +538,33 @@ try {
 /* Sesi login (disimpan di database, lihat DbSession di inc/db.php)    */
 /* ================================================================== */
 ini_set('session.use_strict_mode', '1');
-ini_set('session.gc_maxlifetime', (string) SESSION_TTL);
+ini_set('session.gc_maxlifetime', (string) SESSION_INGAT);
 ini_set('session.gc_probability', '1');
 ini_set('session.gc_divisor', '100');
 session_name('gki_admin');
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https()]);
-session_set_save_handler(new DbSession($pdo, SESSION_TTL), true);
+session_set_save_handler(new DbSession($pdo, SESSION_INGAT), true); // batas 2 jam untuk sesi biasa dicek di bawah
 session_start();
+
+/** Kirim ulang cookie sesi: bertahan SESSION_INGAT bila "Ingat saya", atau hilang saat browser ditutup */
+function sesi_cookie(): void
+{
+    $ingat = !empty($_SESSION['ingat']);
+    setcookie(session_name(), session_id(), [
+        'expires' => $ingat ? time() + SESSION_INGAT : 0,
+        'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https(),
+    ]);
+}
+if (!empty($_SESSION['uid'])) {
+    $diam = time() - (int) ($_SESSION['aktif'] ?? 0);
+    if (empty($_SESSION['ingat']) && $diam > SESSION_TTL) { // sesi biasa: keluar setelah 2 jam tidak aktif
+        $_SESSION = [];
+        session_regenerate_id(true);
+    } else {
+        $_SESSION['aktif'] = time();
+        if (!empty($_SESSION['ingat']) && $diam > 86400) sesi_cookie(); // perpanjang 30 hari, paling sering sehari sekali
+    }
+}
 
 /* ================================================================== */
 /* Aksi (POST)                                                         */
@@ -591,6 +620,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (setup_source() === 'file') @unlink(SETUP_FILE);
             session_regenerate_id(true);
             $_SESSION['uid'] = user_id_by_name($pdo, $u);
+            $_SESSION['aktif'] = time();
             flash('Akun admin dibuat. Selamat datang!');
             redirect(admin_url());
         }
@@ -613,6 +643,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
             session_regenerate_id(true);
             $_SESSION['uid'] = (int) $row['id'];
+            $_SESSION['aktif'] = time();
+            $_SESSION['ingat'] = post('ingat') === '1';
+            sesi_cookie();
             redirect(admin_url());
         }
 
@@ -628,6 +661,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'logout':
             $_SESSION = [];
             session_destroy();
+            setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https()]);
             redirect(admin_url());
 
         case 'simpan': // simpan presensi satu tanggal untuk banyak kegiatan
@@ -833,6 +867,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $user['id']]);
                 session_regenerate_id(true);
+                sesi_cookie(); // tetap ingat perangkat ini dengan ID sesi baru
                 flash('Kata sandi diganti.');
             }
             redirect(admin_url('akun'));
@@ -932,6 +967,7 @@ if (!$user) {
           <?= token_field() ?><input type="hidden" name="aksi" value="login">
           <label class="fld"><span class="label">Nama pengguna</span><input name="username" required autocomplete="username" autofocus></label>
           <label class="fld"><span class="label">Kata sandi</span><input name="password" type="password" required autocomplete="current-password"></label>
+          <label class="ingat"><input type="checkbox" name="ingat" value="1" data-ingat> <span>Ingat saya di perangkat ini <small class="mute">(30 hari; jangan dicentang di komputer bersama)</small></span></label>
           <button class="btn btn--primary" type="submit">Masuk</button>
         </form>
         <a href="<?= e(url()) ?>" class="label mute back">← Kembali ke situs</a>

@@ -19,10 +19,10 @@ if ($path === '/sw.js') {
     readfile(__DIR__ . '/sw.js');
     return true;
 }
-if ($path === '/manifest.webmanifest') {
+if ($path === '/manifest.webmanifest' || $path === '/presensi.webmanifest') {
     header('Content-Type: application/manifest+json; charset=utf-8');
     header('Cache-Control: public, max-age=0, must-revalidate');
-    readfile(__DIR__ . '/manifest.webmanifest');
+    readfile(__DIR__ . $path);
     return true;
 }
 
