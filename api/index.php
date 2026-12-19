@@ -29,6 +29,21 @@ if (isset($static[$slug])) {
     exit;
 }
 
+// Berkas PWA (vercel.json sudah melayaninya langsung; ini hanya cadangan).
+$pwa = [
+    'sw.js' => ['application/javascript; charset=utf-8', 'no-cache'],
+    'manifest.webmanifest' => ['application/manifest+json; charset=utf-8', 'public, max-age=0, must-revalidate'],
+    'offline.html' => ['text/html; charset=utf-8', 'public, max-age=0, must-revalidate'],
+];
+$name = trim($path, '/');
+if (isset($pwa[$name]) && is_file("$root/$name")) {
+    header('Content-Type: ' . $pwa[$name][0]);
+    header('Cache-Control: ' . $pwa[$name][1]);
+    if ($name === 'sw.js') header('Service-Worker-Allowed: /');
+    readfile("$root/$name");
+    exit;
+}
+
 // Alamat lama, dialihkan permanen (vercel.json juga sudah menanganinya).
 $moved = ['pelayanan' => 'persekutuan', 'bergabung' => 'permohonan'];
 if (isset($moved[$slug])) {

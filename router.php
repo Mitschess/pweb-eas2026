@@ -11,6 +11,21 @@ if (preg_match('#^/(inc|storage|router\.php)(/|$)#i', $path)) {
     exit('Forbidden');
 }
 
+// Berkas PWA: perlu header khusus (sama seperti di vercel.json)
+if ($path === '/sw.js') {
+    header('Content-Type: application/javascript; charset=utf-8');
+    header('Cache-Control: no-cache');
+    header('Service-Worker-Allowed: /');
+    readfile(__DIR__ . '/sw.js');
+    return true;
+}
+if ($path === '/manifest.webmanifest') {
+    header('Content-Type: application/manifest+json; charset=utf-8');
+    header('Cache-Control: public, max-age=0, must-revalidate');
+    readfile(__DIR__ . '/manifest.webmanifest');
+    return true;
+}
+
 $file = realpath(__DIR__ . $path);
 $inside = $file !== false && str_starts_with($file, __DIR__);
 
