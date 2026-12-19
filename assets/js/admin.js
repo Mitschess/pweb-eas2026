@@ -137,7 +137,8 @@
     function sinkron() {
       const kosong = area.textContent.trim() === '' && !area.querySelector('img,hr');
       ta.value = kosong ? '' : area.innerHTML;
-      area.classList.toggle('is-empty', kosong);
+      // placeholder hanya bila benar-benar kosong: daftar, judul, atau kutipan kosong sudah dianggap mulai menulis
+      area.classList.toggle('is-empty', kosong && !area.querySelector('ul,ol,blockquote,h2,h3,figure'));
     }
 
     async function sisipGambar(file) {
