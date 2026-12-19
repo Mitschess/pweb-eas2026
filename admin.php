@@ -967,7 +967,7 @@ if (!$user) {
           <?= token_field() ?><input type="hidden" name="aksi" value="login">
           <label class="fld"><span class="label">Nama pengguna</span><input name="username" required autocomplete="username" autofocus></label>
           <label class="fld"><span class="label">Kata sandi</span><input name="password" type="password" required autocomplete="current-password"></label>
-          <label class="ingat"><input type="checkbox" name="ingat" value="1" data-ingat> <span>Ingat saya di perangkat ini <small class="mute">(30 hari; jangan dicentang di komputer bersama)</small></span></label>
+          <label class="ingat"><input type="checkbox" name="ingat" value="1" data-ingat> <span>Ingat saya</span></label>
           <button class="btn btn--primary" type="submit">Masuk</button>
         </form>
         <a href="<?= e(url()) ?>" class="label mute back">← Kembali ke situs</a>
