@@ -783,3 +783,26 @@ a.slist__row:hover .ico { color: var(--red); }
 .bagikan button { padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
 .arow__meta { display: block; margin-top: 0.6rem; font-style: normal; letter-spacing: 0.1em; }
 .arow:hover .arow__meta { font-style: normal; }
+
+/* ---------- Warta: video terbaru dari YouTube ---------- */
+.warta { padding-bottom: 5rem; }
+.yt { padding-bottom: 8rem; }
+.yt__judul { margin-top: 1rem; font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1; font-weight: 300; letter-spacing: -0.025em; }
+.yt__grid { margin-top: 2.5rem; display: grid; gap: 2rem; }
+@media (min-width: 900px) { .yt__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; } }
+.yt__utama { margin: 0; }
+.yt__play, .yt__frame { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ink); }
+.yt__play img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease), opacity 0.3s; }
+.yt__play:hover img { transform: scale(1.03); opacity: 0.85; }
+.yt__btn { position: absolute; inset: 0; margin: auto; width: 4.5rem; height: 4.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--red); color: var(--paper); transition: transform 0.3s var(--ease); }
+.yt__btn svg { width: 1.8rem; height: 1.8rem; margin-left: 0.2rem; }
+.yt__play:hover .yt__btn { transform: scale(1.08); }
+.yt__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt__utama figcaption { margin-top: 1rem; display: grid; gap: 0.4rem; }
+.yt__vjudul { font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1.2; font-weight: 300; }
+.yt__daftar { display: grid; gap: 1.25rem; border-top: 1px solid var(--ink); padding-top: 1.25rem; }
+.yt__item { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.yt__item img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--paper-2); }
+.yt__item > span { display: grid; gap: 0.35rem; }
+.yt__ijudul { font-size: 1.05rem; line-height: 1.25; transition: color 0.3s; }
+.yt__item:hover .yt__ijudul, .yt__item.is-on .yt__ijudul { color: var(--red); }

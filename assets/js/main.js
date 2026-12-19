@@ -584,3 +584,29 @@ document.addEventListener('click', async (e) => {
   }
   setTimeout(() => { b.textContent = asli; }, 2000);
 });
+
+/* Warta: pemutar YouTube baru dimuat saat video diklik (youtube-nocookie, tanpa cookie pelacak sebelum diputar) */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-yt]');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const fig = document.querySelector('.yt__utama');
+  if (!fig) return;
+  e.preventDefault();
+  const id = a.dataset.yt;
+  const box = fig.querySelector('.yt__play, .yt__frame');
+  const frame = document.createElement('div');
+  frame.className = 'yt__frame';
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+  f.title = a.dataset.ytJudul || 'Video YouTube';
+  f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  f.allowFullscreen = true;
+  frame.append(f);
+  box.replaceWith(frame);
+  if (a.classList.contains('yt__item')) { // video dari daftar: tampilkan judul & tanggalnya di bawah pemutar
+    fig.querySelector('.yt__vjudul').textContent = a.dataset.ytJudul || '';
+    fig.querySelector('figcaption .label').textContent = a.dataset.ytTgl || '';
+    document.querySelectorAll('.yt__item').forEach((x) => x.classList.toggle('is-on', x === a));
+    if (fig.getBoundingClientRect().top < 0) fig.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
