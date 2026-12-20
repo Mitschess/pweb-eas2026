@@ -392,7 +392,7 @@ a.month-nav__btn:hover { border-color: var(--ink); background: var(--ink); color
 
 /* Logo GKI di samping nama (ikut warna teks lewat mask) */
 .brand { display: inline-flex; align-items: center; gap: 0.55rem; line-height: 1; }
-.brand .logo { display: inline-block; flex: none; width: 1.9rem; aspect-ratio: 196 / 134; background: currentColor; -webkit-mask: url("../img/logo-gki.png") center / contain no-repeat; mask: url("../img/logo-gki.png") center / contain no-repeat; }
+.brand .logo { display: inline-block; flex: none; width: 1.9rem; aspect-ratio: 640 / 589; background: currentColor; -webkit-mask: url("../img/logo-gki.png") center / contain no-repeat; mask: url("../img/logo-gki.png") center / contain no-repeat; }
 
 /* Halaman Google Drive */
 .mt-form { margin-top: 1rem; }
