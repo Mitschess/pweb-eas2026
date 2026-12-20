@@ -15,7 +15,40 @@ declare(strict_types=1);
 const DB_FILE = __DIR__ . '/../storage/presensi.sqlite';
 
 /** Kelompok kegiatan yang dipakai untuk grafik & rata-rata kebaktian Minggu */
-const KELOMPOK_MINGGU = 'Kebaktian Minggu';
+const KELOMPOK_MINGGU = 'Kebaktian Umum';
+
+/**
+ * Rincian kehadiran tiap kegiatan: peran × pria/wanita (mengikuti formulir presensi kertas).
+ * Disimpan sebagai JSON di presensi.rincian, mis. {"penatua":[2,1],"jemaat":[40,52]}.
+ * presensi.jumlah tetap berisi totalnya, jadi grafik dan rekap tidak berubah.
+ */
+const PERAN = [
+    'penatua'    => 'Penatua',
+    'pemusik'    => 'Pemusik',
+    'pemandu'    => 'Pemandu Pujian',
+    'jemaat'     => 'Jemaat',
+    'simpatisan' => 'Simpatisan',
+];
+
+/** Label peran untuk satu kegiatan: di Sekolah Minggu, "Penatua" diganti "Guru Sekolah Minggu" */
+function peran_list(string $namaKegiatan): array
+{
+    $list = PERAN;
+    if (stripos($namaKegiatan, 'sekolah minggu') !== false) $list['penatua'] = 'Guru Sekolah Minggu';
+    return $list;
+}
+
+/** JSON rincian → [peran => [pria, wanita]] (kosong untuk data lama yang hanya punya total) */
+function rincian_parse(?string $json): array
+{
+    $d = $json ? json_decode($json, true) : null;
+    if (!is_array($d)) return [];
+    $out = [];
+    foreach (PERAN as $k => $_) {
+        if (isset($d[$k]) && is_array($d[$k])) $out[$k] = [(int) ($d[$k][0] ?? 0), (int) ($d[$k][1] ?? 0)];
+    }
+    return $out;
+}
 
 /**
  * Daftar kegiatan awal: [nama, kelompok]. Diisi ke tabel kegiatan hanya saat tabelnya
@@ -23,9 +56,9 @@ const KELOMPOK_MINGGU = 'Kebaktian Minggu';
  * (tambah, ubah, nonaktifkan, urutkan, hapus bila belum punya data).
  */
 const KEGIATAN_TETAP = [
-    ['Kebaktian Umum 1', KELOMPOK_MINGGU],
-    ['Kebaktian Umum 2', KELOMPOK_MINGGU],
-    ['Kebaktian Umum 3', KELOMPOK_MINGGU],
+    ['Kebaktian 1', KELOMPOK_MINGGU],
+    ['Kebaktian 2', KELOMPOK_MINGGU],
+    ['Kebaktian 3', KELOMPOK_MINGGU],
     ['Sekolah Minggu', 'Komisi Anak'],
     ['Ibadah Remaja', 'Komisi Remaja'],
     ['Kebersamaan', 'Komisi Pemuda'],
@@ -89,6 +122,12 @@ function db(): PDO
         db_migrate_konten($conn); // warta & artikel ditulis langsung di situs, dengan gambar/PDF unggahan (20 Desember 2026)
     }
     db_migrasi_sekali($conn, 'gambar-artikel-webp', 'db_migrate_gambar_webp'); // foto artikel lama kini .webp (20 Desember 2026)
+    if (!db_has_column($conn, 'presensi', 'rincian')) {
+        db_migrate_rincian($conn); // rincian peran × pria/wanita (Desember 2026)
+    }
+    // kategori "Kebaktian Minggu" berganti nama menjadi "Kebaktian Umum" (20 Desember 2026)
+    db_migrasi_sekali($conn, 'kategori-kebaktian-umum', fn(PDO $pdo) => $pdo
+        ->prepare('UPDATE kegiatan SET kelompok = ? WHERE kelompok = ?')->execute([KELOMPOK_MINGGU, 'Kebaktian Minggu']));
 
     return $pdo = $conn;
 }
@@ -162,6 +201,47 @@ function db_has_column(PDO $pdo, string $table, string $column): bool
     }
 }
 
+/**
+ * Sekali jalan per database (penandanya kolom presensi.rincian):
+ * - menambah kolom rincian (JSON peran × pria/wanita);
+ * - merapikan nama kebaktian Minggu: "Kebaktian Umum 1" / "Kebaktian Kebaktian Umum 1" → "Kebaktian 1";
+ * - menghapus kategori "Ibadah Kategorial" beserta kegiatan dan data presensinya.
+ */
+function db_migrate_rincian(PDO $pdo): void
+{
+    $pg = db_is_pg($pdo);
+    $pdo->beginTransaction();
+    try {
+        if ($pg) {
+            $pdo->query('SELECT pg_advisory_xact_lock(471100)');
+        }
+        // Cek tanpa memicu error: di PostgreSQL satu error membatalkan seluruh transaksi (25P02),
+        // jadi db_has_column() (SELECT yang gagal) tidak boleh dipakai di dalam transaksi.
+        if (!db_column_exists($pdo, 'presensi', 'rincian')) { // bisa saja sudah dibuat permintaan lain
+            $pdo->exec('ALTER TABLE presensi ADD COLUMN rincian TEXT');
+
+            $st = $pdo->prepare('SELECT id, nama FROM kegiatan WHERE kelompok IN (?, ?)');
+            $st->execute([KELOMPOK_MINGGU, 'Kebaktian Minggu']);
+            $upd = $pdo->prepare('UPDATE kegiatan SET nama = ? WHERE id = ?');
+            foreach ($st->fetchAll() as $k) {
+                if (preg_match('/^\s*(?:kebaktian\s+)+umum\s+(\d+)\s*$/i', $k['nama'], $m)) {
+                    $upd->execute(['Kebaktian ' . $m[1], $k['id']]);
+                }
+            }
+
+            $kat = 'Ibadah Kategorial';
+            $pdo->prepare('DELETE FROM presensi WHERE kegiatan_id IN (SELECT id FROM kegiatan WHERE kelompok = ?)')->execute([$kat]);
+            $pdo->prepare('DELETE FROM kegiatan WHERE kelompok = ?')->execute([$kat]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
 function db_ready(PDO $pdo): bool
 {
     try {
@@ -204,6 +284,7 @@ function db_migrate(PDO $pdo): void
             catatan      TEXT NOT NULL DEFAULT '',
             dicatat_oleh TEXT NOT NULL DEFAULT '',
             updated_at   TEXT NOT NULL DEFAULT '',
+            rincian      TEXT,
             UNIQUE (tanggal, kegiatan_id)
         )",
         'CREATE INDEX IF NOT EXISTS presensi_tanggal ON presensi (tanggal)',
