@@ -68,6 +68,32 @@
     return j;
   }
 
+  /* Lampiran langsung ke folder Google Drive gereja: server membuat sesi unggah, browser mengirim isinya ke Google */
+  async function unggahDrive(file, endpoint, csrf, kemajuan) {
+    const kirim = async (data) => {
+      const resp = await fetch(endpoint, { method: 'POST', body: new URLSearchParams({ csrf, ...data }), credentials: 'same-origin' });
+      let j = null;
+      try { j = await resp.json(); } catch { /* sesi habis */ }
+      if (!j) throw new Error('Unggahan gagal. Sesi mungkin habis; muat ulang halaman lalu coba lagi.');
+      if (!j.ok) throw new Error(j.pesan || 'Unggahan gagal.');
+      return j;
+    };
+    const mulai = await kirim({ aksi: 'gd_mulai', nama: file.name || 'lampiran.pdf', mime: file.type || 'application/pdf', ukuran: String(file.size) });
+    const hasil = await new Promise((res, rej) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', mulai.sesi);
+      x.upload.onprogress = (e) => { if (e.lengthComputable && kemajuan) kemajuan(Math.round((e.loaded / e.total) * 100)); };
+      x.onload = () => {
+        let j = null;
+        try { j = JSON.parse(x.responseText); } catch { /* bukan JSON */ }
+        if (x.status >= 200 && x.status < 300 && j && j.id) res(j); else rej(new Error('Google Drive menolak berkas (' + x.status + ').'));
+      };
+      x.onerror = () => rej(new Error('Koneksi ke Google Drive terputus. Coba lagi.'));
+      x.send(file);
+    });
+    return kirim({ aksi: 'gd_selesai', id: hasil.id });
+  }
+
   /* Perkecil foto di browser (maks. 1600 px, JPEG 0,85) agar cepat dimuat; GIF & berkas kecil dibiarkan */
   async function perkecil(file, maks = 1600) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
@@ -273,11 +299,17 @@
       btn.disabled = true;
       if (hint) hint.textContent = 'Mengunggah…';
       try {
-        if (accept.startsWith('image')) f = await perkecil(f);
-        if (f.size > MAKS) throw new Error('Berkas terlalu besar (maks. 4 MB).');
-        const j = await unggah(f, box.dataset.upload, box.dataset.csrf);
+        let j;
+        if (box.dataset.drive) {
+          if (f.size > 100 * 1024 * 1024) throw new Error('Berkas terlalu besar (maks. 100 MB).');
+          j = await unggahDrive(f, box.dataset.upload, box.dataset.csrf, (n) => { if (hint) hint.textContent = 'Mengunggah ke Google Drive… ' + n + '%'; });
+        } else {
+          if (accept.startsWith('image')) f = await perkecil(f);
+          if (f.size > MAKS) throw new Error('Berkas terlalu besar (maks. 4 MB).');
+          j = await unggah(f, box.dataset.upload, box.dataset.csrf);
+        }
         set(j.url);
-        if (hint) hint.textContent = 'Terunggah: ' + (f.name || 'berkas') + '. Jangan lupa simpan.';
+        if (hint) hint.textContent = (box.dataset.drive ? 'Tersimpan di Google Drive: ' : 'Terunggah: ') + (f.name || 'berkas') + '. Jangan lupa simpan.';
       } catch (err) {
         if (hint) hint.textContent = err.message;
       } finally {

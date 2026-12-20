@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-/* Simpanan data dari luar (mis. daftar video YouTube) di tabel cache_luar, dibuat otomatis saat pertama kali ditulis. */
+/* Simpanan data dari luar (mis. daftar video YouTube) di tabel cache_luar, dan pengaturan situs di tabel pengaturan.
+   Kedua tabel dibuat otomatis saat pertama kali ditulis. */
 
 function cache_luar_baca(string $kunci): ?array
 {
@@ -32,5 +33,36 @@ function cache_luar_tulis(string $kunci, array $data, ?int $waktu = null): void
         } catch (Throwable $e2) {
             error_log('Cache gagal disimpan: ' . $e2->getMessage());
         }
+    }
+}
+
+/** Pengaturan situs (mis. sambungan Google Drive); null bila belum ada */
+function pengaturan(string $kunci): ?string
+{
+    try {
+        $st = db()->prepare('SELECT nilai FROM pengaturan WHERE kunci = ?');
+        $st->execute([$kunci]);
+        $v = $st->fetchColumn();
+        return $v === false ? null : (string) $v;
+    } catch (Throwable $e) {
+        return null;
+    }
+}
+
+function pengaturan_simpan(string $kunci, ?string $nilai): void
+{
+    $pdo = db();
+    if ($nilai === null) {
+        try { $pdo->prepare('DELETE FROM pengaturan WHERE kunci = ?')->execute([$kunci]); } catch (Throwable $e) { /* belum ada */ }
+        return;
+    }
+    $sql = 'INSERT INTO pengaturan (kunci, nilai, diubah) VALUES (?, ?, ?) ON CONFLICT (kunci) DO UPDATE SET nilai = excluded.nilai, diubah = excluded.diubah';
+    $arg = [$kunci, $nilai, date('Y-m-d H:i:s')];
+    try {
+        $pdo->prepare($sql)->execute($arg);
+    } catch (Throwable $e) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS pengaturan (kunci TEXT PRIMARY KEY, nilai TEXT NOT NULL, diubah TEXT NOT NULL DEFAULT '')");
+        if (db_is_pg($pdo)) $pdo->exec('ALTER TABLE pengaturan ENABLE ROW LEVEL SECURITY');
+        $pdo->prepare($sql)->execute($arg);
     }
 }
