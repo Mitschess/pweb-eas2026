@@ -12,7 +12,7 @@
  * Ubah VERSION setiap kali daftar PRECACHE atau logika di bawah berubah,
  * agar cache lama dibersihkan saat service worker baru aktif.
  */
-const VERSION = 'gki-2026-12-20-8';
+const VERSION = 'gki-2026-12-20-9';
 const PRECACHE = `${VERSION}-precache`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
