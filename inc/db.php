@@ -215,7 +215,9 @@ function db_migrate_rincian(PDO $pdo): void
         if ($pg) {
             $pdo->query('SELECT pg_advisory_xact_lock(471100)');
         }
-        if (!db_has_column($pdo, 'presensi', 'rincian')) { // bisa saja sudah dibuat permintaan lain
+        // Cek tanpa memicu error: di PostgreSQL satu error membatalkan seluruh transaksi (25P02),
+        // jadi db_has_column() (SELECT yang gagal) tidak boleh dipakai di dalam transaksi.
+        if (!db_column_exists($pdo, 'presensi', 'rincian')) { // bisa saja sudah dibuat permintaan lain
             $pdo->exec('ALTER TABLE presensi ADD COLUMN rincian TEXT');
 
             $st = $pdo->prepare('SELECT id, nama FROM kegiatan WHERE kelompok IN (?, ?)');
