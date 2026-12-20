@@ -579,6 +579,14 @@ const PIC_ACTIONS = ['logout', 'simpan', 'password'];
 const ROLES = ['admin' => 'Admin', 'pic' => 'PIC presensi'];
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'ringkasan';
 
+$mediaMentah = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['aksi'] ?? '') === 'media_unggah'
+    && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/octet-stream')) {
+    // unggahan editor: isi berkas dikirim mentah (tanpa base64 yang membengkak 33%), token lewat header
+    $_POST = ['aksi' => 'media_unggah', 'csrf' => (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''), 'nama' => is_string($_GET['nama'] ?? null) ? $_GET['nama'] : ''];
+    $mediaMentah = (string) file_get_contents('php://input');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aksi = post('aksi');
     $back = post('kembali');
@@ -823,10 +831,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect(admin_url('artikel'));
 
-        case 'media_unggah': // dari editor (fetch): data = isi berkas base64; jawaban JSON
-            $raw = is_string($_POST['data'] ?? null) ? $_POST['data'] : '';
-            $raw = preg_replace('#^data:[^,]*,#', '', $raw);
-            $bytes = base64_decode($raw, true);
+        case 'media_unggah': // dari editor (fetch): isi berkas mentah, atau data base64 (cara lama); jawaban JSON
+            if ($mediaMentah !== null) {
+                $bytes = $mediaMentah;
+            } else {
+                $raw = is_string($_POST['data'] ?? null) ? $_POST['data'] : '';
+                $bytes = base64_decode((string) preg_replace('#^data:[^,]*,#', '', $raw), true);
+            }
             $hasil = $bytes === false ? 'Berkas rusak.' : media_simpan($pdo, $bytes, post('nama'), $user['username']);
             header('Content-Type: application/json; charset=utf-8');
             header('Cache-Control: no-store');
@@ -1438,7 +1449,7 @@ if ($p === 'warta') {
               <label class="fld"><span class="label">Tanggal (Minggu)</span><input name="tanggal" type="date" required value="<?= e($form['tanggal']) ?>"></label>
             </div>
             <?= editor_field((string) $form['isi'], 'Pengumuman, jadwal pelayanan, kabar jemaat…') ?>
-            <?= upload_field('file_pdf', 'Lampiran PDF (opsional)', (string) $form['file_pdf'], 'application/pdf', 'Maks. 3 MB. Bisa juga tempel tautan Google Drive.') ?>
+            <?= upload_field('file_pdf', 'Lampiran PDF (opsional)', (string) $form['file_pdf'], 'application/pdf', 'Maks. 4 MB. Bisa juga tempel tautan Google Drive.') ?>
             <button class="btn btn--primary" type="submit"><?= icon($ubah ? 'check' : 'plus') ?><?= $ubah ? 'Simpan perubahan' : 'Terbitkan warta' ?></button>
           </form>
         </section>

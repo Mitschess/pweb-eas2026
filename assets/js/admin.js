@@ -26,18 +26,18 @@
 /* Editor warta & artikel ala blog: toolbar + contenteditable, isinya disalin ke <textarea name="isi"> saat disimpan.
    Server tetap menyaring HTML-nya (inc/konten.php), jadi editor ini hanya kenyamanan menulis. */
 (() => {
-  const MAKS = 3 * 1024 * 1024; // sama dengan MEDIA_MAKS di server
+  const MAKS = 4 * 1024 * 1024; // sama dengan MEDIA_MAKS di server
 
   /* Unggah berkas ke admin (aksi=media_unggah) → {url, mime} */
   async function unggah(file, endpoint, csrf) {
-    const data = await new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result));
-      r.onerror = () => rej(new Error('Berkas tidak bisa dibaca.'));
-      r.readAsDataURL(file);
+    // dikirim mentah (bukan base64) agar berkas 4 MB tetap di bawah batas kiriman Vercel 4,5 MB
+    const url = new URL(endpoint, location.href);
+    url.searchParams.set('aksi', 'media_unggah');
+    url.searchParams.set('nama', file.name || 'berkas');
+    const resp = await fetch(url, {
+      method: 'POST', body: file, credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrf },
     });
-    const body = new URLSearchParams({ aksi: 'media_unggah', csrf, nama: file.name || 'berkas', data });
-    const resp = await fetch(endpoint, { method: 'POST', body, credentials: 'same-origin' });
     let j = null;
     try { j = await resp.json(); } catch { /* bukan JSON: sesi habis atau galat server */ }
     if (!j) throw new Error('Unggahan gagal. Sesi mungkin habis; muat ulang halaman lalu coba lagi.');
@@ -146,7 +146,7 @@
       status.textContent = 'Mengunggah gambar…';
       try {
         const kecil = await perkecil(file);
-        if (kecil.size > MAKS) throw new Error('Gambar terlalu besar (maks. 3 MB).');
+        if (kecil.size > MAKS) throw new Error('Gambar terlalu besar (maks. 4 MB).');
         const j = await unggah(kecil, endpoint, csrf);
         pulihkan();
         const alt = (file.name || '').replace(/\.\w+$/, '').replace(/[-_]+/g, ' ');
@@ -251,7 +251,7 @@
       if (hint) hint.textContent = 'Mengunggah…';
       try {
         if (accept.startsWith('image')) f = await perkecil(f);
-        if (f.size > MAKS) throw new Error('Berkas terlalu besar (maks. 3 MB).');
+        if (f.size > MAKS) throw new Error('Berkas terlalu besar (maks. 4 MB).');
         const j = await unggah(f, box.dataset.upload, box.dataset.csrf);
         set(j.url);
         if (hint) hint.textContent = 'Terunggah: ' + (f.name || 'berkas') + '. Jangan lupa simpan.';

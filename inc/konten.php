@@ -20,7 +20,7 @@ const KONTEN_TAG = [
 const KONTEN_BUANG = ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'select', 'textarea', 'svg', 'math', 'noscript', 'template', 'head', 'title', 'meta', 'link'];
 
 /** Batas ukuran unggahan (byte). Vercel menolak permintaan di atas ±4,5 MB, dan berkas dikirim sebagai base64 (+33%). */
-const MEDIA_MAKS = 3 * 1024 * 1024;
+const MEDIA_MAKS = 4 * 1024 * 1024; // di bawah batas kiriman Vercel 4,5 MB; berkas dikirim mentah, bukan base64
 
 /**
  * Menyaring HTML dari editor: hanya tag & atribut di KONTEN_TAG yang tersisa, tautan hanya http(s)/mailto/alamat situs,
