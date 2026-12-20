@@ -53,6 +53,7 @@ mencatat dan merekap kehadiran jemaat.
 - [x] Halaman Warta menampilkan video terbaru channel YouTube gereja (umpan RSS resmi, tanpa API key, disimpan sementara 1 jam di tabel `cache_luar`; `inc/youtube.php`). Pemutar baru dimuat saat video diklik
 - [x] Aplikasi **Presensi GKI** untuk PIC: dari halaman /admin di HP, pilih "Tambahkan ke layar utama" / "Instal aplikasi". Terpasang terpisah dari aplikasi situs (`presensi.webmanifest`) dan langsung membuka Input presensi. Centang "Ingat saya" agar tetap masuk 30 hari; tanpa itu sesi berakhir setelah 2 jam tidak aktif
 - [x] 10 artikel dari situs lama (gkikemangpratama.org, sudah mati) dipindahkan ke situs ini dari arsipnya (`database/arsip-artikel.json`, gambar di `assets/artikel/`)
+- [x] Lampiran warta bisa langsung diunggah ke folder Google Drive gereja (menu admin **Google Drive**, sambungan OAuth sekali; `inc/drive.php`). Tanpa sambungan, lampiran disimpan di situs (maks. 4 MB)
 - [x] Kelola akun admin (bisa lebih dari satu admin). Daftar kegiatan tetap, tidak diubah dari dashboard
 - [x] Data disimpan di Supabase (PostgreSQL) saat di Vercel, atau SQLite saat dijalankan di komputer sendiri
 

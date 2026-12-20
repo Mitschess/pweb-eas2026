@@ -393,3 +393,9 @@ a.month-nav__btn:hover { border-color: var(--ink); background: var(--ink); color
 /* Logo GKI di samping nama (ikut warna teks lewat mask) */
 .brand { display: inline-flex; align-items: center; gap: 0.55rem; line-height: 1; }
 .brand .logo { display: inline-block; flex: none; width: 1.9rem; aspect-ratio: 196 / 134; background: currentColor; -webkit-mask: url("../img/logo-gki.png") center / contain no-repeat; mask: url("../img/logo-gki.png") center / contain no-repeat; }
+
+/* Halaman Google Drive */
+.mt-form { margin-top: 1rem; }
+.langkah { list-style: decimal; padding-left: 1.4rem; display: grid; gap: 0.9rem; max-width: 46rem; }
+.langkah a { color: var(--red); text-decoration: underline; }
+.langkah code { display: inline-block; margin: 0.35rem 0; padding: 0.2rem 0.45rem; background: rgba(27, 24, 20, 0.06); word-break: break-all; user-select: all; }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/inc/helpers.php';
 require __DIR__ . '/inc/db.php';
 require __DIR__ . '/inc/konten.php';
+require __DIR__ . '/inc/drive.php';
 
 header('X-Frame-Options: DENY');
 header('Cache-Control: no-store');
@@ -223,6 +224,7 @@ const ICONS = [
     'home'     => '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
     'logout'   => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
     'check'    => '<path d="M20 6 9 17l-5-5"/>',
+    'cloud'    => '<path d="M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19Z"/>',
     'close'    => '<path d="M18 6 6 18M6 6l12 12"/>',
     'edit'     => '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     'trash'    => '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -472,6 +474,7 @@ function admin_page(string $title, string $active, callable $body, string $actio
         'kegiatan'  => ['Kegiatan', 'tag'],
         'warta'     => ['Warta', 'file'],
         'artikel'   => ['Artikel', 'list'],
+        'drive'     => ['Google Drive', 'cloud'],
         'akun'      => ['Akun', 'key'],
     ];
     if ($isPic) $nav = array_intersect_key($nav, array_flip(PIC_PAGES));
@@ -579,6 +582,35 @@ const PIC_PAGES = ['input', 'akun'];
 const PIC_ACTIONS = ['logout', 'simpan', 'password'];
 const ROLES = ['admin' => 'Admin', 'pic' => 'PIC presensi'];
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'ringkasan';
+
+/* Kembali dari halaman persetujuan Google (menyambungkan Google Drive): /admin?code=…&state=… */
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['state']) && (isset($_GET['code']) || isset($_GET['error']))) {
+    $harap = (string) ($_SESSION['gd_state'] ?? '');
+    unset($_SESSION['gd_state']);
+    if (!$user || $isPic || $harap === '' || !hash_equals($harap, (string) $_GET['state'])) {
+        flash('Sambungan Google Drive dibatalkan (sesi tidak cocok). Coba lagi.', 'err');
+    } elseif (isset($_GET['error'])) {
+        flash('Izin Google Drive tidak diberikan.', 'err');
+    } else {
+        $galat = gd_tukar_kode((string) $_GET['code']);
+        $d = gd_data();
+        if ($galat === null && !empty($d['folder'])) {
+            $f = gd_cek_folder((string) $d['folder']);
+            if (is_array($f)) { $d = gd_data(); $d['folder_nama'] = $f[0]; gd_simpan($d); }
+            else $galat = 'Akun tersambung, tetapi: ' . $f;
+        }
+        flash($galat ?? 'Google Drive tersambung. Tombol Unggah lampiran warta kini menyimpan ke folder itu.', $galat ? 'err' : 'ok');
+    }
+    redirect(admin_url('drive'));
+}
+
+$mediaMentah = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['aksi'] ?? '') === 'media_unggah'
+    && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/octet-stream')) {
+    // unggahan editor: isi berkas dikirim mentah (tanpa base64 yang membengkak 33%), token lewat header
+    $_POST = ['aksi' => 'media_unggah', 'csrf' => (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''), 'nama' => is_string($_GET['nama'] ?? null) ? $_GET['nama'] : ''];
+    $mediaMentah = (string) file_get_contents('php://input');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aksi = post('aksi');
@@ -843,10 +875,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect(admin_url('artikel'));
 
-        case 'media_unggah': // dari editor (fetch): data = isi berkas base64; jawaban JSON
-            $raw = is_string($_POST['data'] ?? null) ? $_POST['data'] : '';
-            $raw = preg_replace('#^data:[^,]*,#', '', $raw);
-            $bytes = base64_decode($raw, true);
+        case 'gd_simpan': // kredensial aplikasi Google + folder tujuan
+            $d = gd_data();
+            $folder = gd_folder_id(post('folder'));
+            if ($folder === '') { flash('Tautan folder Google Drive tidak dikenali.', 'err'); redirect(admin_url('drive')); }
+            $cid = post('client_id');
+            $sec = post('client_secret');
+            if ($cid !== '' && !preg_match('/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i', $cid)) {
+                flash('Client ID tidak dikenali (biasanya diakhiri .apps.googleusercontent.com).', 'err'); redirect(admin_url('drive'));
+            }
+            if ($cid !== '' && $cid !== ($d['client_id'] ?? '')) { unset($d['refresh'], $d['akses'], $d['akses_sampai'], $d['email']); }
+            if ($cid !== '') $d['client_id'] = $cid;
+            if ($sec !== '') $d['client_secret'] = $sec;
+            $d['folder'] = $folder;
+            $d['folder_nama'] = '';
+            gd_simpan($d);
+            if (!empty($d['refresh'])) {
+                $f = gd_cek_folder($folder);
+                if (is_array($f)) { $d = gd_data(); $d['folder_nama'] = $f[0]; gd_simpan($d); flash('Tersimpan. Folder tujuan: ' . $f[0] . '.'); }
+                else flash($f, 'err');
+            } else {
+                flash('Tersimpan. Sekarang klik Sambungkan dengan Google.');
+            }
+            redirect(admin_url('drive'));
+
+        case 'gd_sambung': // ke halaman persetujuan Google
+            $d = gd_data();
+            if (empty($d['client_id']) || empty($d['client_secret']) || empty($d['folder'])) {
+                flash('Isi Client ID, Client Secret, dan folder terlebih dahulu.', 'err'); redirect(admin_url('drive'));
+            }
+            $_SESSION['gd_state'] = bin2hex(random_bytes(16));
+            header('Location: ' . gd_url_izin($_SESSION['gd_state']), true, 303);
+            exit;
+
+        case 'gd_putus':
+            $d = gd_data();
+            unset($d['refresh'], $d['akses'], $d['akses_sampai'], $d['email']);
+            gd_simpan($d);
+            flash('Google Drive diputuskan. Lampiran kembali disimpan di situs (maks. 4 MB).');
+            redirect(admin_url('drive'));
+
+        case 'gd_mulai': // JSON: buat sesi unggah Drive untuk browser
+        case 'gd_selesai': // JSON: berkas sudah terunggah, buka aksesnya
+            $h = $aksi === 'gd_mulai' ? gd_mulai_unggah(post('nama'), post('mime'), (int) post('ukuran')) : gd_selesai(post('id'));
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo json_encode(is_array($h) ? ['ok' => true] + $h : ['ok' => false, 'pesan' => $h], JSON_UNESCAPED_SLASHES);
+            exit;
+
+        case 'media_unggah': // dari editor (fetch): isi berkas mentah, atau data base64 (cara lama); jawaban JSON
+            if ($mediaMentah !== null) {
+                $bytes = $mediaMentah;
+            } else {
+                $raw = is_string($_POST['data'] ?? null) ? $_POST['data'] : '';
+                $bytes = base64_decode((string) preg_replace('#^data:[^,]*,#', '', $raw), true);
+            }
             $hasil = $bytes === false ? 'Berkas rusak.' : media_simpan($pdo, $bytes, post('nama'), $user['username']);
             header('Content-Type: application/json; charset=utf-8');
             header('Cache-Control: no-store');
@@ -1008,7 +1091,7 @@ if (!$user) {
 /* ================================================================== */
 /* Halaman: Ringkasan                                                  */
 /* ================================================================== */
-if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'artikel', 'akun'], true)) {
+if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta', 'artikel', 'drive', 'akun'], true)) {
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
@@ -1365,7 +1448,8 @@ function editor_field(string $isi, string $placeholder): string
 function upload_field(string $name, string $label, string $value, string $accept, string $hint): string
 {
     $isImg = str_starts_with($accept, 'image');
-    return '<div class="fld fld--file" data-upload-field data-accept="' . e($accept) . '" data-upload="' . e(admin_url()) . '" data-csrf="' . e(token()) . '">'
+    $drive = !$isImg && gd_siap(); // lampiran langsung ke folder Google Drive bila sudah tersambung
+    return '<div class="fld fld--file" data-upload-field data-accept="' . e($accept) . '" data-upload="' . e(admin_url()) . '" data-csrf="' . e(token()) . '"' . ($drive ? ' data-drive="1"' : '') . '>'
         . '<span class="label">' . e($label) . '</span>'
         . '<div class="upl">'
         . ($isImg ? '<img class="upl__preview" alt="" src="' . e($value) . '"' . ($value === '' ? ' hidden' : '') . '>' : '')
@@ -1490,7 +1574,7 @@ if ($p === 'warta') {
               <label class="fld"><span class="label">Tanggal (Minggu)</span><input name="tanggal" type="date" required value="<?= e($form['tanggal']) ?>"></label>
             </div>
             <?= editor_field((string) $form['isi'], 'Pengumuman, jadwal pelayanan, kabar jemaat…') ?>
-            <?= upload_field('file_pdf', 'Lampiran PDF (opsional)', (string) $form['file_pdf'], 'application/pdf', 'Maks. 3 MB. Bisa juga tempel tautan Google Drive.') ?>
+            <?= upload_field('file_pdf', 'Lampiran PDF (opsional)', (string) $form['file_pdf'], 'application/pdf', gd_siap() ? 'Unggah langsung ke folder Google Drive gereja (maks. 100 MB), atau tempel tautan.' : 'Maks. 4 MB. Bisa juga tempel tautan Google Drive.') ?>
             <button class="btn btn--primary" type="submit"><?= icon($ubah ? 'check' : 'plus') ?><?= $ubah ? 'Simpan perubahan' : 'Terbitkan warta' ?></button>
           </form>
         </section>
@@ -1523,6 +1607,60 @@ if ($p === 'warta') {
         </section>
         <?php
     }, btn(url('warta'), 'Lihat halaman Warta', 'outline', 'home'));
+    exit;
+}
+
+/* ================================================================== */
+/* Halaman: Google Drive (lampiran warta langsung ke folder Drive)     */
+/* ================================================================== */
+if ($p === 'drive') {
+    $d = gd_data();
+    admin_page('Google <i>Drive</i>', 'drive', function () use ($d) {
+        $sambung = !empty($d['refresh']);
+        $folderUrl = !empty($d['folder']) ? 'https://drive.google.com/drive/folders/' . $d['folder'] : '';
+        ?>
+        <section class="box">
+          <div class="box__head"><div>
+            <h2 class="box__title"><?= $sambung ? 'Tersambung' . (!empty($d['email']) ? ' sebagai ' . e($d['email']) : '') : 'Belum tersambung' ?></h2>
+            <p class="label mute"><?php if ($sambung && $folderUrl): ?>Lampiran warta yang diunggah masuk ke folder <a href="<?= e($folderUrl) ?>" target="_blank" rel="noreferrer"><?= e(($d['folder_nama'] ?? '') !== '' ? $d['folder_nama'] : 'Google Drive') ?></a><?php else: ?>Selama belum tersambung, lampiran disimpan di situs (maks. 4 MB)<?php endif; ?></p>
+          </div></div>
+
+          <form method="post" class="wform wform--tulis mt-form">
+            <?= token_field() ?><input type="hidden" name="aksi" value="gd_simpan">
+            <label class="fld"><span class="label">Tautan folder Google Drive</span><input name="folder" required value="<?= e($folderUrl) ?>" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" spellcheck="false"></label>
+            <label class="fld"><span class="label">Client ID</span><input name="client_id" value="<?= e((string) ($d['client_id'] ?? '')) ?>" placeholder="123…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+            <label class="fld"><span class="label">Client Secret<?= !empty($d['client_secret']) ? ' (tersimpan; isi hanya untuk mengganti)' : '' ?></span><input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="<?= !empty($d['client_secret']) ? '••••••••' : 'GOCSPX-…' ?>"></label>
+            <button class="btn btn--outline" type="submit"><?= icon('check') ?>Simpan</button>
+          </form>
+
+          <?php if (!empty($d['client_id']) && !empty($d['client_secret']) && !empty($d['folder'])): ?>
+          <form method="post" class="mt-form"><?= token_field() ?><input type="hidden" name="aksi" value="gd_sambung">
+            <button class="btn btn--primary" type="submit"><?= icon('cloud') ?><?= $sambung ? 'Sambungkan ulang dengan Google' : 'Sambungkan dengan Google' ?></button>
+          </form>
+          <?php endif; ?>
+          <?php if ($sambung): ?>
+          <form method="post" data-confirm="Putuskan Google Drive? Lampiran baru akan kembali disimpan di situs. Berkas yang sudah ada di Drive tidak terhapus." class="mt-form"><?= token_field() ?><input type="hidden" name="aksi" value="gd_putus">
+            <button class="btn btn--ghost" type="submit"><?= icon('close') ?>Putuskan</button>
+          </form>
+          <?php endif; ?>
+        </section>
+
+        <section class="box">
+          <div class="box__head"><div>
+            <h2 class="box__title">Cara menyambungkan</h2>
+            <p class="label mute">Dilakukan sekali oleh pemilik folder Drive, ±10 menit</p>
+          </div></div>
+          <ol class="langkah">
+            <li><b>Buat proyek Google Cloud.</b> Buka <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">console.cloud.google.com</a> dengan akun Google pemilik folder, buat proyek baru (nama bebas, mis. "Situs GKI KP"). Gratis, tidak perlu kartu kredit.</li>
+            <li><b>Nyalakan Google Drive API.</b> Buka <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noreferrer">halaman Google Drive API</a> lalu klik <i>Enable</i>.</li>
+            <li><b>Atur layar izin.</b> Buka <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platform</a> → <i>Get started</i>: isi nama aplikasi dan email, pilih <i>External</i>. Lalu di <i>Audience</i> klik <i>Publish app</i> agar sambungan tidak putus setiap 7 hari.</li>
+            <li><b>Buat Client ID.</b> Di <i>Clients</i> → <i>Create client</i> → jenis <i>Web application</i>. Pada <i>Authorized redirect URIs</i> tambahkan persis alamat ini:<br><code><?= e(gd_redirect()) ?></code><br>Simpan, lalu salin <i>Client ID</i> dan <i>Client Secret</i>.</li>
+            <li><b>Isi formulir di atas</b> (tautan folder, Client ID, Client Secret), klik <i>Simpan</i>, lalu <i>Sambungkan dengan Google</i>. Masuk dengan akun pemilik folder. Bila muncul "Google belum memverifikasi aplikasi ini", klik <i>Lanjutan</i> → <i>Buka … (tidak aman)</i>; itu aplikasi milik Anda sendiri.</li>
+          </ol>
+          <p class="mute fld__hint">Setelah tersambung, tombol Unggah lampiran di form warta langsung menyimpan PDF ke folder itu dan membuatnya bisa dibuka siapa saja yang memiliki tautannya. Gambar artikel tetap disimpan di situs.</p>
+        </section>
+        <?php
+    });
     exit;
 }
 
