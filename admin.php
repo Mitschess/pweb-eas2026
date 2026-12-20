@@ -294,7 +294,8 @@ function week_data(string $kelompok, string $endDay, int $weeks = 4): array
         $k = date('Y-m-d', $mon);
         $dates[] = $k;
         $labels[$k] = (date('n', $mon) === date('n', $sun) ? date('j', $mon) : short_date($k)) . '–' . short_date(date('Y-m-d', $sun));
-        $titles[$k] = 'Minggu ' . $labels[$k] . ' ' . date('Y', $sun);
+        $titles[$k] = 'Minggu ' . (count($dates)) . ' (' . $labels[$k] . ' ' . date('Y', $sun) . ')';
+        $labels[$k] = 'Minggu ' . count($dates);
         $links[$k] = admin_url('riwayat', ['bulan' => date('Y-m', $sun), 'kelompok' => $kelompok]);
     }
     $st = db()->prepare('SELECT p.tanggal, p.kegiatan_id, p.jumlah FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
@@ -671,31 +672,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect(admin_url('input'));
             }
             $ids = array_map('intval', array_column(kegiatan_all(), 'id'));
-            $jumlah = is_array($_POST['jumlah'] ?? null) ? $_POST['jumlah'] : [];
+            // rincian[id][peran][0|1] = pria|wanita
+            $rincian = is_array($_POST['rincian'] ?? null) ? $_POST['rincian'] : [];
             $catatan = is_array($_POST['catatan'] ?? null) ? $_POST['catatan'] : [];
+            $legacy = is_array($_POST['lama'] ?? null) ? array_map('intval', array_keys($_POST['lama'])) : [];
             $saved = $removed = 0;
             $bad = [];
-            $up = $pdo->prepare("INSERT INTO presensi (tanggal, kegiatan_id, jumlah, catatan, dicatat_oleh, updated_at)
-                                 VALUES (?, ?, ?, ?, ?, ?)
+            $up = $pdo->prepare("INSERT INTO presensi (tanggal, kegiatan_id, jumlah, catatan, dicatat_oleh, updated_at, rincian)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?)
                                  ON CONFLICT (tanggal, kegiatan_id) DO UPDATE SET
-                                   jumlah = excluded.jumlah, catatan = excluded.catatan,
+                                   jumlah = excluded.jumlah, catatan = excluded.catatan, rincian = excluded.rincian,
                                    dicatat_oleh = excluded.dicatat_oleh, updated_at = excluded.updated_at");
             $del = $pdo->prepare('DELETE FROM presensi WHERE tanggal = ? AND kegiatan_id = ?');
             $pdo->beginTransaction();
-            foreach ($jumlah as $id => $v) {
+            foreach ($rincian as $id => $peran) {
                 $id = (int) $id;
-                if (!in_array($id, $ids, true)) continue;
-                $v = is_string($v) ? trim(str_replace('.', '', $v)) : '';
+                if (!in_array($id, $ids, true) || !is_array($peran)) continue;
                 $note = is_string($catatan[$id] ?? null) ? utf8_substr(trim($catatan[$id]), 0, 200) : '';
-                if ($v === '') {
+                $data = [];
+                $filled = false;
+                $ok = true;
+                foreach (PERAN as $key => $_) {
+                    $pair = [0, 0];
+                    foreach ([0, 1] as $g) {
+                        $v = $peran[$key][$g] ?? '';
+                        $v = is_string($v) ? trim(str_replace('.', '', $v)) : '';
+                        if ($v === '') continue;
+                        if (!ctype_digit($v) || (int) $v > MAX_JUMLAH) { $ok = false; continue; }
+                        $pair[$g] = (int) $v;
+                        $filled = true;
+                    }
+                    if ($pair[0] || $pair[1]) $data[$key] = $pair;
+                }
+                if (!$ok) { $bad[] = $id; continue; }
+                if (!$filled) {
+                    // data lama (hanya total) dibiarkan bila rinciannya tidak diisi; selain itu kosong = hapus
+                    if (in_array($id, $legacy, true)) continue;
                     $del->execute([$tgl, $id]);
                     $removed += $del->rowCount();
-                } elseif (ctype_digit($v) && (int) $v <= MAX_JUMLAH) {
-                    $up->execute([$tgl, $id, (int) $v, $note, $user['username'], db_now()]);
-                    $saved++;
-                } else {
-                    $bad[] = $id;
+                    continue;
                 }
+                $total = array_sum(array_map('array_sum', $data));
+                if ($total > MAX_JUMLAH) { $bad[] = $id; continue; }
+                $up->execute([$tgl, $id, $total, $note, $user['username'], db_now(), json_encode($data ?: new stdClass())]);
+                $saved++;
             }
             $pdo->commit();
             if ($bad) flash('Sebagian angka tidak valid dan dilewati. Isi dengan bilangan bulat 0–' . num(MAX_JUMLAH) . '.', 'err');
@@ -915,7 +935,7 @@ if ($isPic && !in_array($p, PIC_PAGES, true)) {
 /* ================================================================== */
 if ($user && $p === 'export') {
     [$where, $args, $bulan] = riwayat_filter();
-    $st = $pdo->prepare("SELECT p.tanggal, k.nama, k.kelompok, p.jumlah, p.catatan, p.dicatat_oleh
+    $st = $pdo->prepare("SELECT p.tanggal, k.nama, k.kelompok, p.jumlah, p.catatan, p.dicatat_oleh, p.rincian
                          FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id $where ORDER BY p.tanggal, k.urutan");
     $st->execute($args);
     header('Content-Type: text/csv; charset=utf-8');
@@ -924,8 +944,17 @@ if ($user && $p === 'export') {
     fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
     $safe = fn($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v; // cegah formula CSV
     // $escape = '' (format CSV standar). Wajib ditulis sejak PHP 8.4, kalau tidak muncul peringatan "Deprecated".
-    fputcsv($out, ['Tanggal', 'Kegiatan', 'Kelompok', 'Jumlah hadir', 'Catatan', 'Dicatat oleh'], ';', '"', '');
-    foreach ($st as $r) fputcsv($out, array_map($safe, array_values($r)), ';', '"', '');
+    $head = ['Tanggal', 'Kegiatan', 'Kelompok', 'Jumlah hadir', 'Catatan', 'Dicatat oleh'];
+    foreach (PERAN as $label) { $head[] = "$label (pria)"; $head[] = "$label (wanita)"; }
+    fputcsv($out, $head, ';', '"', '');
+    foreach ($st as $r) {
+        $rin = rincian_parse($r['rincian']);
+        unset($r['rincian']);
+        $row = array_values($r);
+        // data lama tanpa rincian: kolom rincian dikosongkan
+        foreach (PERAN as $key => $_) { $row[] = $rin ? ($rin[$key][0] ?? 0) : ''; $row[] = $rin ? ($rin[$key][1] ?? 0) : ''; }
+        fputcsv($out, array_map($safe, $row), ';', '"', '');
+    }
     exit;
 }
 
@@ -983,17 +1012,17 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta'
     $bulan = is_string($_GET['bulan'] ?? null) && valid_month($_GET['bulan']) ? $_GET['bulan'] : date('Y-m');
     $prev = prev_month($bulan);
 
-    $sum = $pdo->prepare('SELECT COALESCE(SUM(jumlah), 0) FROM presensi WHERE substr(tanggal, 1, 7) = ?');
-    $sum->execute([$bulan]); $total = (int) $sum->fetchColumn();
-    $sum->execute([$prev]);  $totalPrev = (int) $sum->fetchColumn();
+    // Rata-rata kehadiran Kebaktian Umum per hari Minggu dalam sebulan (total semua kebaktian di satu Minggu, dirata-rata)
+    $avgSt = $pdo->prepare('SELECT COALESCE(AVG(t), 0), COUNT(*) FROM (SELECT SUM(p.jumlah) t FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
+                            WHERE k.kelompok = ? AND substr(p.tanggal, 1, 7) = ? GROUP BY p.tanggal) x');
+    $avgSt->execute([KELOMPOK_MINGGU, $bulan]); [$avgKu, $nKu] = $avgSt->fetch(PDO::FETCH_NUM);
+    $avgSt->execute([KELOMPOK_MINGGU, $prev]);  [$avgKuPrev, $nKuPrev] = $avgSt->fetch(PDO::FETCH_NUM);
+    $avgKu = (float) $avgKu; $nKu = (int) $nKu; $avgKuPrev = (float) $avgKuPrev;
 
     $st = $pdo->prepare('SELECT p.tanggal, SUM(p.jumlah) t FROM presensi p JOIN kegiatan k ON k.id = p.kegiatan_id
                          WHERE k.kelompok = ? GROUP BY p.tanggal ORDER BY p.tanggal DESC LIMIT 1');
     $st->execute([KELOMPOK_MINGGU]);
     $last = $st->fetch();
-
-    $st = $pdo->prepare('SELECT COUNT(*) FROM presensi WHERE substr(tanggal, 1, 7) = ?');
-    $st->execute([$bulan]); $entries = (int) $st->fetchColumn();
 
     // Grafik: 12 tanggal terakhir (s.d. akhir bulan terpilih), bertumpuk per kegiatan dalam satu kategori
     $end = date('Y-m-t', strtotime($bulan . '-01'));
@@ -1013,7 +1042,7 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta'
     // Input terakhir
     $recent = $pdo->query('SELECT tanggal, SUM(jumlah) total, COUNT(*) n FROM presensi GROUP BY tanggal ORDER BY tanggal DESC LIMIT 6')->fetchAll();
 
-    $diff = $totalPrev > 0 ? ($total - $totalPrev) / $totalPrev * 100 : null;
+    $diff = $nKu && (int) $nKuPrev && $avgKuPrev > 0 ? ($avgKu - $avgKuPrev) / $avgKuPrev * 100 : null;
 
     $keep = isset($_GET['kategori']) && $kat !== '' ? ['kategori' => $kat] : [];
     $next = next_month($bulan);
@@ -1028,23 +1057,18 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta'
                . '<noscript><button class="btn btn--outline">Tampilkan</button></noscript></form>'
                . btn(admin_url('input'), 'Input presensi', 'primary', 'plus');
 
-    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $total, $diff, $last, $entries, $minggu, $recent, $katList, $kat, $katData, $katEnd) {
+    admin_page('Ringkasan <i>' . e(month_label($bulan)) . '</i>', 'ringkasan', function () use ($bulan, $avgKu, $nKu, $diff, $last, $minggu, $recent, $katList, $kat, $katData, $katEnd) {
         ?>
         <div class="tiles">
           <div class="tile">
-            <p class="label mute">Total kehadiran bulan ini</p>
-            <p class="tile__v tnum red"><?= num($total) ?></p>
-            <p class="tile__d"><?php if ($diff === null): ?>Belum ada data bulan lalu<?php else: ?><span class="<?= $diff >= 0 ? 'up' : 'down' ?>"><?= $diff >= 0 ? '▲' : '▼' ?> <?= num(abs($diff)) ?>%</span> dari bulan lalu<?php endif; ?></p>
+            <p class="label mute">Rata-rata kehadiran Kebaktian Umum</p>
+            <p class="tile__v tnum red"><?= $nKu ? num(round($avgKu)) : '–' ?></p>
+            <p class="tile__d"><?php if (!$nKu): ?>Belum ada data di <?= e(month_label($bulan)) ?><?php elseif ($diff === null): ?>per Minggu · <?= $nKu ?> Minggu di <?= e(month_label($bulan)) ?><?php else: ?><span class="<?= $diff >= 0 ? 'up' : 'down' ?>"><?= $diff >= 0 ? '▲' : '▼' ?> <?= num(abs($diff)) ?>%</span> dari bulan lalu · <?= $nKu ?> Minggu<?php endif; ?></p>
           </div>
           <div class="tile">
             <p class="label mute">Total kehadiran minggu terakhir</p>
             <p class="tile__v tnum"><?= $last ? num((int) $last['t']) : '–' ?></p>
             <p class="tile__d"><?= $last ? e(tanggal($last['tanggal'])) : 'Belum ada data' ?></p>
-          </div>
-          <div class="tile">
-            <p class="label mute">Data tercatat</p>
-            <p class="tile__v tnum"><?= num($entries) ?></p>
-            <p class="tile__d">entri di <?= e(month_label($bulan)) ?></p>
           </div>
         </div>
 
@@ -1054,7 +1078,7 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta'
             <?= stack_legend($minggu['series']) ?>
           </div>
           <?php if (!$minggu['dates']): ?>
-            <p class="empty">Belum ada data kebaktian Minggu. <a href="<?= e(admin_url('input')) ?>">Input presensi pertama</a>.</p>
+            <p class="empty">Belum ada data Kebaktian Umum. <a href="<?= e(admin_url('input')) ?>">Input presensi pertama</a>.</p>
           <?php else: ?>
             <?= stack_chart($minggu) ?>
           <?php endif; ?>
@@ -1108,7 +1132,7 @@ if ($p === 'ringkasan' || !in_array($p, ['input', 'riwayat', 'kegiatan', 'warta'
 /* ================================================================== */
 if ($p === 'input') {
     $tgl = is_string($_GET['tanggal'] ?? null) && valid_date($_GET['tanggal']) ? $_GET['tanggal'] : last_sunday();
-    $st = $pdo->prepare('SELECT kegiatan_id, jumlah, catatan FROM presensi WHERE tanggal = ?');
+    $st = $pdo->prepare('SELECT kegiatan_id, jumlah, catatan, rincian FROM presensi WHERE tanggal = ?');
     $st->execute([$tgl]);
     $existing = [];
     foreach ($st as $r) $existing[$r['kegiatan_id']] = $r;
@@ -1122,7 +1146,7 @@ if ($p === 'input') {
         ?>
         <form method="get" class="box datebar">
           <input type="hidden" name="p" value="input">
-          <label class="fld fld--inline"><span class="label">Tanggal ibadah</span>
+          <label class="fld fld--inline"><span class="label">Tanggal kegiatan</span>
             <input type="date" name="tanggal" value="<?= e($tgl) ?>" max="<?= e(today()) ?>" required data-autosubmit>
           </label>
           <noscript><button class="btn btn--outline">Buka</button></noscript>
@@ -1133,16 +1157,44 @@ if ($p === 'input') {
           <?= token_field() ?>
           <input type="hidden" name="aksi" value="simpan">
           <input type="hidden" name="tanggal" value="<?= e($tgl) ?>">
-          <p class="mute mb">Isi jumlah jemaat yang hadir. Kosongkan kegiatan yang tidak berlangsung; mengosongkan angka yang sudah ada akan menghapusnya.</p>
+          <p class="mute mb">Isi jumlah yang hadir per peran, pria dan wanita. Jumlah dihitung otomatis. Kosongkan kegiatan yang tidak berlangsung; mengosongkan semua angka yang sudah ada akan menghapusnya.</p>
           <?php foreach ($groups as $kel => $list): ?>
             <fieldset class="igroup">
               <legend class="label"><?= e($kel) ?></legend>
-              <?php foreach ($list as $k): $ex = $existing[$k['id']] ?? null; ?>
-                <div class="irow">
-                  <label for="j<?= $k['id'] ?>" class="irow__name"><?= e($k['nama']) ?><?= $k['aktif'] ? '' : ' <small class="label mute">(nonaktif)</small>' ?></label>
-                  <input id="j<?= $k['id'] ?>" class="irow__num tnum" name="jumlah[<?= $k['id'] ?>]" type="number" min="0" max="<?= MAX_JUMLAH ?>" step="1" inputmode="numeric" placeholder="–" value="<?= $ex ? (int) $ex['jumlah'] : '' ?>">
-                  <input class="irow__note" name="catatan[<?= $k['id'] ?>]" maxlength="200" placeholder="Catatan (opsional)" value="<?= e($ex['catatan'] ?? '') ?>" aria-label="Catatan <?= e($k['nama']) ?>">
-                </div>
+              <?php foreach ($list as $k):
+                $id = (int) $k['id'];
+                $ex = $existing[$id] ?? null;
+                $rin = rincian_parse($ex['rincian'] ?? null);
+                $isLegacy = $ex && !$rin; // data lama: hanya total, belum dirinci
+              ?>
+                <details class="ikeg" data-keg<?= $ex ? ' open' : '' ?>>
+                  <summary class="ikeg__head">
+                    <span class="ikeg__name"><?= e($k['nama']) ?><?= $k['aktif'] ? '' : ' <small class="label mute">(nonaktif)</small>' ?></span>
+                    <span class="ikeg__total tnum"><b data-keg-total><?= $ex ? num((int) $ex['jumlah']) : '–' ?></b> <small class="label">orang</small></span>
+                  </summary>
+                  <?php if ($isLegacy): ?>
+                    <input type="hidden" name="lama[<?= $id ?>]" value="1">
+                    <p class="ikeg__legacy label" data-legacy="<?= (int) $ex['jumlah'] ?>">Data lama: total <?= num((int) $ex['jumlah']) ?> orang, belum dirinci. Isi tabel di bawah untuk menggantinya.</p>
+                  <?php endif; ?>
+                  <div class="table-wrap">
+                    <table class="itable">
+                      <thead><tr><th class="label">Kehadiran</th><th class="label num">Pria</th><th class="label num">Wanita</th><th class="label num">Jumlah</th></tr></thead>
+                      <tbody>
+                        <?php foreach (peran_list($k['nama']) as $key => $label): $pair = $rin[$key] ?? null; ?>
+                          <tr data-row>
+                            <th scope="row"><?= e($label) ?></th>
+                            <?php foreach ([0 => 'Pria', 1 => 'Wanita'] as $g => $gl): ?>
+                              <td><input class="cell-input tnum" name="rincian[<?= $id ?>][<?= $key ?>][<?= $g ?>]" type="number" min="0" max="<?= MAX_JUMLAH ?>" step="1" inputmode="numeric" placeholder="–" value="<?= $pair && $pair[$g] ? $pair[$g] : '' ?>" data-g="<?= $g ?>" aria-label="<?= e("$label $gl · {$k['nama']}") ?>"></td>
+                            <?php endforeach; ?>
+                            <td class="num tnum" data-row-total>–</td>
+                          </tr>
+                        <?php endforeach; ?>
+                      </tbody>
+                      <tfoot><tr><th scope="row">Jumlah</th><td class="num tnum" data-col-total="0">–</td><td class="num tnum" data-col-total="1">–</td><td class="num tnum"><b data-grand-total>–</b></td></tr></tfoot>
+                    </table>
+                  </div>
+                  <input class="cell-input irow__note" name="catatan[<?= $id ?>]" maxlength="200" placeholder="Catatan (opsional)" value="<?= e($ex['catatan'] ?? '') ?>" aria-label="Catatan <?= e($k['nama']) ?>">
+                </details>
               <?php endforeach; ?>
             </fieldset>
           <?php endforeach; ?>
@@ -1208,7 +1260,7 @@ if ($p === 'riwayat') {
                     <tr>
                       <td class="nowrap"><?= e(tanggal($r['tanggal'], true, true)) ?></td>
                       <td><?= e($r['nama']) ?><small class="label mute"><?= e($r['kelompok']) ?></small></td>
-                      <td class="num tnum"><b><?= num((int) $r['jumlah']) ?></b></td>
+                      <td class="num tnum"><b><?= num((int) $r['jumlah']) ?></b><?php $rin = rincian_parse($r['rincian'] ?? null); if ($rin): ?><small class="label mute" title="<?= e(implode(', ', array_map(fn($k, $v) => peran_list($r['nama'])[$k] . ': ' . $v[0] . ' P / ' . $v[1] . ' W', array_keys($rin), $rin))) ?>">P <?= num(array_sum(array_column($rin, 0))) ?> · W <?= num(array_sum(array_column($rin, 1))) ?></small><?php endif; ?></td>
                       <td class="mute"><?= e($r['catatan']) ?></td>
                       <td class="acts">
                         <a href="<?= e(admin_url('input', ['tanggal' => $r['tanggal']])) ?>" class="iconbtn" title="Ubah" aria-label="Ubah"><?= icon('edit') ?></a>
