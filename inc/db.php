@@ -117,11 +117,10 @@ function db(): PDO
     if (!db_has_table($conn, 'artikel')) {
         db_migrate_artikel($conn); // tabel artikel ditambahkan belakangan (20 Desember 2026)
     }
-    db_migrasi_sekali($conn, 'kategori-artikel-lama', 'db_migrate_kategori_artikel'); // kategori seperti situs lama (20 Desember 2026)
     if (!db_has_table($conn, 'media')) { // dibuat dalam satu transaksi bersama kolom isi, jadi satu pengecekan cukup
         db_migrate_konten($conn); // warta & artikel ditulis langsung di situs, dengan gambar/PDF unggahan (20 Desember 2026)
     }
-    db_migrasi_sekali($conn, 'gambar-artikel-webp', 'db_migrate_gambar_webp'); // foto artikel lama kini .webp (20 Desember 2026)
+    db_migrasi_sekali($conn, 'hapus-konten-situs-lama', 'db_hapus_konten_lama'); // warta & artikel bawaan situs lama dibuang
     if (!db_has_column($conn, 'presensi', 'rincian')) {
         db_migrate_rincian($conn); // rincian peran × pria/wanita (Desember 2026)
     }
@@ -334,19 +333,7 @@ function db_migrate(PDO $pdo): void
     }
 }
 
-/**
- * Warta awal: [tanggal Minggu, judul, tautan PDF]. Diisi hanya saat tabel warta baru dibuat;
- * setelah itu warta diatur dari menu Warta di dashboard.
- */
-const WARTA_AWAL = [
-    ['2026-10-18', 'Warta Jemaat No. 786/XXII/18 Okt 2026', 'https://gkikemangpratama.org/warta/warta_210509_1620522287.pdf'],
-    ['2026-10-25', 'Warta Jemaat No. 787/XXII/25 Okt 2026', 'https://gkikemangpratama.org/warta/warta_210509_1620522287.pdf'],
-    ['2026-11-01', 'Warta Jemaat No. 788/XXII/01 Nov 2026', 'https://gkikemangpratama.org/warta/warta_210516_1621121788.pdf'],
-    ['2026-11-08', 'Warta Jemaat No. 789/XXII/08 Nov 2026', 'https://gkikemangpratama.org/warta/warta_210820_1629466183.pdf'],
-    ['2026-11-15', 'Warta Jemaat No. 790/XXII/15 Nov 2026', 'https://gkikemangpratama.org/warta/warta_220403_1648957972.pdf'],
-];
-
-/** Membuat tabel warta (judul, tanggal Minggu, tautan PDF) dan mengisi warta awal. */
+/** Membuat tabel warta (judul, tanggal Minggu, tautan PDF). */
 function db_migrate_warta(PDO $pdo): void
 {
     $pg = db_is_pg($pdo);
@@ -369,12 +356,6 @@ function db_migrate_warta(PDO $pdo): void
         if ($pg) {
             $pdo->exec('ALTER TABLE warta ENABLE ROW LEVEL SECURITY');
         }
-        if ((int) $pdo->query('SELECT COUNT(*) FROM warta')->fetchColumn() === 0) {
-            $ins = $pdo->prepare('INSERT INTO warta (tanggal, judul, file_pdf, updated_at) VALUES (?, ?, ?, ?)');
-            foreach (WARTA_AWAL as [$tgl, $judul, $pdf]) {
-                $ins->execute([$tgl, $judul, $pdf, db_now()]);
-            }
-        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -385,29 +366,9 @@ function db_migrate_warta(PDO $pdo): void
 }
 
 /** Kategori artikel. Filter di halaman Artikel memakai daftar ini. */
-/** Kategori artikel, sama seperti di situs lama (menu Renungan + Artikel: Kerohanian, Keluarga, Kesehatan, Umum) */
 const ARTIKEL_KATEGORI = ['Renungan', 'Kerohanian', 'Keluarga', 'Kesehatan', 'Umum'];
-/** cat_id di alamat situs lama → kategori */
-const ARTIKEL_KATEGORI_LAMA = [21 => 'Renungan', 11 => 'Kerohanian', 12 => 'Keluarga', 13 => 'Kesehatan', 14 => 'Umum'];
 
-/**
- * Artikel awal: [kategori, judul, tautan], urut seperti di halaman (paling atas dulu).
- * Diisi hanya saat tabel artikel baru dibuat; setelah itu diatur dari menu Artikel di dashboard.
- */
-const ARTIKEL_AWAL = [
-    ['Renungan', 'Pemberita yang Rendah Hati', 'https://gkikemangpratama.org/artikel/detail/cat_id/21/id/107.html'],
-    ['Renungan', 'Peka dan Hidup dalam Pembaruan', 'https://gkikemangpratama.org/artikel/detail/cat_id/21/id/106.html'],
-    ['Renungan', 'Ruang untuk Bersekutu', 'https://gkikemangpratama.org/artikel/detail/cat_id/21/id/105.html'],
-    ['Kerohanian', 'Membangun Gereja yang Beriman kepada Kristus', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/35.html'],
-    ['Kerohanian', 'Rabu Abu: Mengembalikan Tanda Pertobatan', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/28.html'],
-    ['Kerohanian', 'Tobat atau Kumat?', 'https://gkikemangpratama.org/artikel/detail/cat_id/11/id/32.html'],
-    ['Keluarga', 'Masihkah Keluarga Menjadi Tempat Menabur Asa?', 'https://gkikemangpratama.org/artikel/detail/cat_id/12/id/27.html'],
-    ['Keluarga', '“Tolong, Dengarkan Aku…”', 'https://gkikemangpratama.org/artikel/detail/cat_id/12/id/31.html'],
-    ['Kesehatan', 'Apakah Penyakit Jantung Itu?', 'https://gkikemangpratama.org/artikel/detail/cat_id/13/id/67.html'],
-    ['Umum', 'Eco Festival', 'https://gkikemangpratama.org/artikel/detail/cat_id/14/id/83.html'],
-];
-
-/** Membuat tabel artikel (kategori, judul, tautan) dan mengisi artikel awal. */
+/** Membuat tabel artikel (kategori, judul, tautan). */
 function db_migrate_artikel(PDO $pdo): void
 {
     $pg = db_is_pg($pdo);
@@ -430,12 +391,6 @@ function db_migrate_artikel(PDO $pdo): void
         if ($pg) {
             $pdo->exec('ALTER TABLE artikel ENABLE ROW LEVEL SECURITY');
         }
-        if ((int) $pdo->query('SELECT COUNT(*) FROM artikel')->fetchColumn() === 0) {
-            $ins = $pdo->prepare('INSERT INTO artikel (kategori, judul, tautan, urutan, updated_at) VALUES (?, ?, ?, ?, ?)');
-            foreach (ARTIKEL_AWAL as $i => [$kat, $judul, $url]) {
-                $ins->execute([$kat, $judul, $url, ($i + 1) * 10, db_now()]);
-            }
-        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -446,10 +401,9 @@ function db_migrate_artikel(PDO $pdo): void
 }
 
 /**
- * Warta dan artikel ditulis di situs ini (editor di dashboard), bukan lagi tautan ke situs lama
- * yang sudah mati. Menambah kolom isi (HTML yang sudah disaring), penulis, tanggal, gambar sampul,
- * tabel media (gambar & PDF unggahan, disimpan base64 karena Vercel tidak punya penyimpanan berkas),
- * lalu mengisi artikel lama dari arsipnya (database/arsip-artikel.json).
+ * Warta dan artikel ditulis di situs ini (editor di dashboard). Menambah kolom isi (HTML yang sudah
+ * disaring), penulis, tanggal, gambar sampul, dan tabel media (gambar & PDF unggahan, disimpan base64
+ * karena Vercel tidak punya penyimpanan berkas).
  */
 function db_migrate_konten(PDO $pdo): void
 {
@@ -480,17 +434,6 @@ function db_migrate_konten(PDO $pdo): void
         )");
         if ($pg) {
             $pdo->exec('ALTER TABLE media ENABLE ROW LEVEL SECURITY');
-        }
-
-        // Artikel lama: isi dari arsip situs lama, dicocokkan lewat tautannya
-        $file = __DIR__ . '/../database/arsip-artikel.json';
-        $arsip = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
-        if (is_array($arsip)) {
-            $upd = $pdo->prepare("UPDATE artikel SET isi = ?, penulis = ?, tanggal = ?, gambar = ? WHERE tautan = ? AND isi = ''");
-            foreach ($arsip as $a) {
-                if (!is_array($a) || empty($a['tautan']) || empty($a['isi'])) continue;
-                $upd->execute([(string) $a['isi'], (string) ($a['penulis'] ?? ''), (string) ($a['tanggal'] ?? ''), (string) ($a['gambar'] ?? ''), (string) $a['tautan']]);
-            }
         }
         $pdo->commit();
     } catch (Throwable $e) {
@@ -533,25 +476,17 @@ function db_migrasi_sekali(PDO $pdo, string $nama, callable $fn): void
     $pdo->prepare('INSERT INTO migrasi (nama, waktu) VALUES (?, ?) ON CONFLICT (nama) DO NOTHING')->execute([$nama, date('Y-m-d H:i:s')]);
 }
 
-/** Artikel dari situs lama mendapat kategorinya semula (dari cat_id di tautannya); kategori lain yang tidak dikenal menjadi Umum */
-function db_migrate_kategori_artikel(PDO $pdo): void
+/**
+ * Menghapus warta dan artikel yang berasal dari situs lama (gkikemangpratama.org), dikenali dari
+ * tautannya. Tulisan yang dibuat di dashboard tidak memakai alamat itu, jadi tidak tersentuh.
+ */
+function db_hapus_konten_lama(PDO $pdo): void
 {
-    $upd = $pdo->prepare('UPDATE artikel SET kategori = ? WHERE tautan LIKE ?');
-    foreach (ARTIKEL_KATEGORI_LAMA as $cat => $kat) {
-        $upd->execute([$kat, '%/cat_id/' . $cat . '/%']);
+    $lama = ['https://gkikemangpratama.org/%', 'http://gkikemangpratama.org/%'];
+    if (db_column_exists($pdo, 'warta', 'file_pdf')) { // database lokal lama belum punya kolom ini
+        $pdo->prepare('DELETE FROM warta WHERE file_pdf LIKE ? OR file_pdf LIKE ?')->execute($lama);
     }
-    $in = implode(', ', array_fill(0, count(ARTIKEL_KATEGORI), '?'));
-    $pdo->prepare("UPDATE artikel SET kategori = 'Umum' WHERE kategori NOT IN ($in)")->execute(ARTIKEL_KATEGORI);
-}
-
-/** Gambar artikel lama dipindah dari .jpg ke .webp (berkasnya diganti di assets/artikel/) */
-function db_migrate_gambar_webp(PDO $pdo): void
-{
-    $st = $pdo->query("SELECT id, gambar FROM artikel WHERE gambar LIKE '%assets/artikel/%.jpg'");
-    $upd = $pdo->prepare('UPDATE artikel SET gambar = ? WHERE id = ?');
-    foreach ($st->fetchAll() as $r) {
-        $upd->execute([preg_replace('/\.jpg$/', '.webp', (string) $r['gambar']), $r['id']]);
-    }
+    $pdo->prepare('DELETE FROM artikel WHERE tautan LIKE ? OR tautan LIKE ?')->execute($lama);
 }
 
 /** Semua artikel untuk halaman publik dan dashboard, urut seperti di halaman */
