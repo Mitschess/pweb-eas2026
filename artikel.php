@@ -10,7 +10,7 @@ require __DIR__ . '/inc/db.php';
 require __DIR__ . '/inc/konten.php';
 
 try {
-    $artikel = artikel_semua();
+    $artikel = artikel_publik();
 } catch (Throwable $e) {
     error_log('Artikel gagal dibaca: ' . $e->getMessage());
     $artikel = [];
