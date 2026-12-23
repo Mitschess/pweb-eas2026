@@ -46,10 +46,12 @@ mencatat dan merekap kehadiran jemaat.
 **Fitur khas: dashboard presensi (`/admin`)**
 - [x] Login admin: kata sandi di-hash, maksimal 5 percobaan per 15 menit, semua formulir memakai token CSRF
 - [x] Input jumlah jemaat yang hadir untuk semua kegiatan pada satu tanggal sekaligus (tambah, ubah, hapus)
+- [x] Aman dipakai beberapa petugas sekaligus: hanya kegiatan yang diubah yang disimpan, dan isian yang bentrok dengan petugas lain diberi tahu, bukan ditimpa
 - [x] Ringkasan: total kehadiran per bulan dibanding bulan lalu, rata-rata per Minggu,
   dan rekap per kegiatan
 - [x] Riwayat dengan filter bulan dan kegiatan, serta unduh CSV yang bisa dibuka di Excel
 - [x] Tulis warta & artikel langsung di dashboard dengan editor ala blog (tebal, miring, judul, kutipan, daftar, tautan, gambar). Gambar diperkecil otomatis sebelum diunggah; PDF warta bisa dilampirkan. Setiap tulisan punya halaman baca sendiri (`/warta/5-judul`, `/artikel/12-judul`)
+- [x] Warta & artikel bisa dijadwalkan lewat kolom "Tampil mulai" (kosong = langsung tampil)
 - [x] Halaman Warta menampilkan video terbaru channel YouTube gereja (umpan RSS resmi, tanpa API key, disimpan sementara 1 jam di tabel `cache_luar`; `inc/youtube.php`). Pemutar baru dimuat saat video diklik
 - [x] Aplikasi **Presensi GKI** untuk PIC: dari halaman /admin di HP, pilih "Tambahkan ke layar utama" / "Instal aplikasi". Terpasang terpisah dari aplikasi situs (`presensi.webmanifest`) dan langsung membuka Input presensi. Centang "Ingat saya" agar tetap masuk 30 hari; tanpa itu sesi berakhir setelah 2 jam tidak aktif
 - [x] Lampiran warta bisa langsung diunggah ke folder Google Drive gereja (menu admin **Google Drive**, sambungan OAuth sekali; `inc/drive.php`). Tanpa sambungan, lampiran disimpan di situs (maks. 4 MB)

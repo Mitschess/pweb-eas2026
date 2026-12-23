@@ -59,9 +59,19 @@ function token_ok(): bool
 function me(): ?array
 {
     if (empty($_SESSION['uid'])) return null;
-    $st = db()->prepare('SELECT id, username, role FROM users WHERE id = ?');
+    $st = db()->prepare('SELECT id, username, role, password_hash FROM users WHERE id = ?');
     $st->execute([$_SESSION['uid']]);
-    return $st->fetch() ?: null;
+    $u = $st->fetch();
+    // Sesi terikat pada kata sandi saat login: begitu kata sandi diganti, perangkat lain otomatis keluar
+    if (!$u || !hash_equals(sidik_sandi($u['password_hash']), (string) ($_SESSION['sandi'] ?? ''))) return null;
+    unset($u['password_hash']);
+    return $u;
+}
+
+/** Sidik jari hash kata sandi untuk disimpan di sesi (bukan kata sandi atau hash aslinya) */
+function sidik_sandi(string $hash): string
+{
+    return hash('sha256', 'sesi|' . $hash);
 }
 
 /**
@@ -148,6 +158,25 @@ function valid_date(string $s): bool
 function valid_month(string $s): bool
 {
     return (bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $s);
+}
+
+/**
+ * Penanda isi satu baris presensi ('' = belum ada data). Formulir input membawa penanda saat dibuka,
+ * sehingga saat disimpan terlihat kegiatan mana yang benar-benar diubah, dan apakah petugas lain sudah mengubahnya.
+ */
+function presensi_sidik(int $jumlah, array $rincian, string $catatan): string
+{
+    $isi = [];
+    foreach (PERAN as $k => $_) {
+        $pair = $rincian[$k] ?? [0, 0];
+        if ($pair[0] || $pair[1]) $isi[$k] = [(int) $pair[0], (int) $pair[1]];
+    }
+    return substr(hash('sha256', (string) json_encode([$jumlah, $isi, $catatan])), 0, 20);
+}
+
+function presensi_sidik_baris(?array $r): string
+{
+    return $r ? presensi_sidik((int) $r['jumlah'], rincian_parse($r['rincian']), (string) $r['catatan']) : '';
 }
 
 /** '2026-11-22' → '22 November 2026', $short → '22 Nov 2026', $day → 'Minggu, 22 November 2026' */
@@ -648,11 +677,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash($err, 'err');
                 redirect(admin_url());
             }
+            $hash = password_hash($pw, PASSWORD_DEFAULT);
             $pdo->prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
-                ->execute([$u, password_hash($pw, PASSWORD_DEFAULT), db_now()]);
+                ->execute([$u, $hash, db_now()]);
             if (setup_source() === 'file') @unlink(SETUP_FILE);
             session_regenerate_id(true);
             $_SESSION['uid'] = user_id_by_name($pdo, $u);
+            $_SESSION['sandi'] = sidik_sandi($hash);
             $_SESSION['aktif'] = time();
             flash('Akun admin dibuat. Selamat datang!');
             redirect(admin_url());
@@ -676,6 +707,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
             session_regenerate_id(true);
             $_SESSION['uid'] = (int) $row['id'];
+            $_SESSION['sandi'] = sidik_sandi($row['password_hash']);
             $_SESSION['aktif'] = time();
             $_SESSION['ingat'] = post('ingat') === '1';
             sesi_cookie();
@@ -703,13 +735,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Tanggal tidak valid (tidak boleh di masa depan).', 'err');
                 redirect(admin_url('input'));
             }
-            $ids = array_map('intval', array_column(kegiatan_all(), 'id'));
+            $namaKeg = array_column(kegiatan_all(), 'nama', 'id');
+            $ids = array_map('intval', array_keys($namaKeg));
+            $awal = is_array($_POST['awal'] ?? null) ? $_POST['awal'] : []; // penanda isi saat formulir dibuka
             // rincian[id][peran][0|1] = pria|wanita
             $rincian = is_array($_POST['rincian'] ?? null) ? $_POST['rincian'] : [];
             $catatan = is_array($_POST['catatan'] ?? null) ? $_POST['catatan'] : [];
             $legacy = is_array($_POST['lama'] ?? null) ? array_map('intval', array_keys($_POST['lama'])) : [];
             $saved = $removed = 0;
-            $bad = [];
+            $bad = $bentrok = $catatanSaja = [];
             $up = $pdo->prepare("INSERT INTO presensi (tanggal, kegiatan_id, jumlah, catatan, dicatat_oleh, updated_at, rincian)
                                  VALUES (?, ?, ?, ?, ?, ?, ?)
                                  ON CONFLICT (tanggal, kegiatan_id) DO UPDATE SET
@@ -717,6 +751,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    dicatat_oleh = excluded.dicatat_oleh, updated_at = excluded.updated_at");
             $del = $pdo->prepare('DELETE FROM presensi WHERE tanggal = ? AND kegiatan_id = ?');
             $pdo->beginTransaction();
+            if (db_is_pg($pdo)) { // simpanan lain untuk tanggal yang sama menunggu giliran
+                $pdo->prepare('SELECT pg_advisory_xact_lock(471103, ?)')->execute([(int) str_replace('-', '', $tgl)]);
+            }
+            $st = $pdo->prepare('SELECT kegiatan_id, jumlah, catatan, rincian, dicatat_oleh FROM presensi WHERE tanggal = ?');
+            $st->execute([$tgl]);
+            $kini = [];
+            foreach ($st as $r) $kini[(int) $r['kegiatan_id']] = $r;
             foreach ($rincian as $id => $peran) {
                 $id = (int) $id;
                 if (!in_array($id, $ids, true) || !is_array($peran)) continue;
@@ -737,22 +778,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($pair[0] || $pair[1]) $data[$key] = $pair;
                 }
                 if (!$ok) { $bad[] = $id; continue; }
-                if (!$filled) {
-                    // data lama (hanya total) dibiarkan bila rinciannya tidak diisi; selain itu kosong = hapus
-                    if (in_array($id, $legacy, true)) continue;
+                $total = array_sum(array_map('array_sum', $data));
+                if ($total > MAX_JUMLAH) { $bad[] = $id; continue; }
+                $dibuka = is_string($awal[$id] ?? null) ? $awal[$id] : '';
+                $baru = $filled ? presensi_sidik($total, $data, $note) : '';
+                // data lama (hanya total) dibiarkan bila rinciannya tidak diisi
+                if (!$filled && in_array($id, $legacy, true)) continue;
+                if (!$filled && $note !== '') $catatanSaja[] = $namaKeg[$id];
+                if ($baru === $dibuka) continue; // tidak diubah di formulir ini: jangan sentuh simpanan petugas lain
+                $sekarang = presensi_sidik_baris($kini[$id] ?? null);
+                if ($sekarang === $baru) continue; // petugas lain sudah menyimpan isi yang sama
+                if ($sekarang !== $dibuka) { // sudah diubah petugas lain sejak formulir ini dibuka
+                    $k = $kini[$id] ?? null;
+                    $bentrok[] = $namaKeg[$id] . ' (' . ($k ? 'tersimpan ' . num((int) $k['jumlah']) . ' oleh ' . $k['dicatat_oleh'] : 'sudah dihapus')
+                        . '; isian Anda ' . ($filled ? num($total) : 'kosong') . ')';
+                    continue;
+                }
+                if (!$filled) { // semua angka dikosongkan = hapus
                     $del->execute([$tgl, $id]);
                     $removed += $del->rowCount();
                     continue;
                 }
-                $total = array_sum(array_map('array_sum', $data));
-                if ($total > MAX_JUMLAH) { $bad[] = $id; continue; }
                 $up->execute([$tgl, $id, $total, $note, $user['username'], db_now(), json_encode($data ?: new stdClass())]);
                 $saved++;
             }
             $pdo->commit();
-            if ($bad) flash('Sebagian angka tidak valid dan dilewati. Isi dengan bilangan bulat 0–' . num(MAX_JUMLAH) . '.', 'err');
-            elseif (!$saved && !$removed) flash('Belum ada angka yang diisi.', 'err');
-            else flash('Presensi ' . tanggal($tgl, false, true) . ' tersimpan: ' . $saved . ' kegiatan' . ($removed ? ", $removed dihapus" : '') . '.');
+            $pesan = [];
+            if ($saved || $removed) $pesan[] = 'Presensi ' . tanggal($tgl, false, true) . ' tersimpan: ' . $saved . ' kegiatan' . ($removed ? ", $removed dihapus" : '') . '.';
+            if ($bentrok) $pesan[] = 'Belum disimpan karena baru saja diubah petugas lain: ' . implode(', ', $bentrok) . '. Periksa angkanya di bawah, lalu ubah lagi bila perlu.';
+            if ($bad) $pesan[] = 'Sebagian angka tidak valid dan dilewati. Isi dengan bilangan bulat 0–' . num(MAX_JUMLAH) . '.';
+            if ($catatanSaja) $pesan[] = 'Catatan tanpa angka kehadiran tidak disimpan: ' . implode(', ', $catatanSaja) . '. Isi juga angkanya (0 bila memang tidak ada yang hadir).';
+            flash($pesan ? implode(' ', $pesan) : 'Tidak ada perubahan untuk disimpan.', $bentrok || $bad || $catatanSaja || !$pesan ? 'err' : 'ok');
             redirect(admin_url('input', ['tanggal' => $tgl]));
 
         case 'hapus':
@@ -815,25 +871,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $judul = utf8_substr(post('judul'), 0, 150);
             $tgl = post('tanggal');
             $pdf = post('file_pdf');
+            $terbit = post('terbit');
             $isi = konten_bersih(is_string($_POST['isi'] ?? null) ? $_POST['isi'] : '');
             $err = [];
             if ($judul === '') $err[] = 'Judul warta wajib diisi.';
             if (!valid_warta_date($tgl)) $err[] = 'Tanggal tidak valid (paling jauh 60 hari ke depan).';
+            if (!valid_tanggal_opsional($terbit)) $err[] = 'Tanggal "Tampil mulai" tidak valid (paling jauh 60 hari ke depan).';
             if (!valid_lampiran($pdf)) $err[] = 'Lampiran harus berkas unggahan atau alamat lengkap yang diawali https://';
             if ($isi === '' && $pdf === '') $err[] = 'Tulis isi warta atau lampirkan PDF.';
             if ($err) {
-                $_SESSION['warta_form'] = ['id' => $wid, 'judul' => $judul, 'tanggal' => $tgl, 'file_pdf' => $pdf, 'isi' => $isi];
+                $_SESSION['warta_form'] = ['id' => $wid, 'judul' => $judul, 'tanggal' => $tgl, 'file_pdf' => $pdf, 'isi' => $isi, 'terbit' => $terbit];
                 flash(implode(' ', $err), 'err');
                 redirect(admin_url('warta', $wid ? ['ubah' => $wid] : []));
             }
             if ($wid) {
-                $pdo->prepare('UPDATE warta SET tanggal = ?, judul = ?, file_pdf = ?, isi = ?, dibuat_oleh = ?, updated_at = ? WHERE id = ?')
-                    ->execute([$tgl, $judul, $pdf, $isi, $user['username'], db_now(), $wid]);
+                $pdo->prepare('UPDATE warta SET tanggal = ?, judul = ?, file_pdf = ?, isi = ?, terbit = ?, dibuat_oleh = ?, updated_at = ? WHERE id = ?')
+                    ->execute([$tgl, $judul, $pdf, $isi, $terbit, $user['username'], db_now(), $wid]);
                 flash('Warta "' . $judul . '" diperbarui.');
             } else {
-                $pdo->prepare('INSERT INTO warta (tanggal, judul, file_pdf, isi, dibuat_oleh, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-                    ->execute([$tgl, $judul, $pdf, $isi, $user['username'], db_now()]);
-                flash('Warta "' . $judul . '" ditambahkan.');
+                $pdo->prepare('INSERT INTO warta (tanggal, judul, file_pdf, isi, terbit, dibuat_oleh, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+                    ->execute([$tgl, $judul, $pdf, $isi, $terbit, $user['username'], db_now()]);
+                flash('Warta "' . $judul . '" ditambahkan.' . ($terbit > today() ? ' Tampil di situs mulai ' . tanggal($terbit) . '.' : ''));
             }
             redirect(admin_url('warta'));
 
@@ -850,6 +908,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $penulis = utf8_substr(post('penulis'), 0, 80);
             $tgl = post('tanggal');
             $gambar = post('gambar');
+            $terbit = post('terbit');
             $isi = konten_bersih(is_string($_POST['isi'] ?? null) ? $_POST['isi'] : '');
             $err = [];
             if ($judul === '') $err[] = 'Judul artikel wajib diisi.';
@@ -857,21 +916,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($url !== '' && !valid_pdf_url($url)) $err[] = 'Tautan luar harus alamat lengkap yang diawali https://';
             if ($isi === '' && $url === '') $err[] = 'Tulis isi artikel (atau isi tautan ke tulisan di situs lain).';
             if (!valid_tanggal_opsional($tgl)) $err[] = 'Tanggal tidak valid.';
+            if (!valid_tanggal_opsional($terbit)) $err[] = 'Tanggal "Tampil mulai" tidak valid (paling jauh 60 hari ke depan).';
             if ($gambar !== '' && !konten_url_aman($gambar, true)) $err[] = 'Gambar sampul tidak valid.';
             if ($err) {
-                $_SESSION['artikel_form'] = ['id' => $aid, 'judul' => $judul, 'kategori' => $kat, 'tautan' => $url, 'penulis' => $penulis, 'tanggal' => $tgl, 'gambar' => $gambar, 'isi' => $isi];
+                $_SESSION['artikel_form'] = ['id' => $aid, 'judul' => $judul, 'kategori' => $kat, 'tautan' => $url, 'penulis' => $penulis, 'tanggal' => $tgl, 'gambar' => $gambar, 'isi' => $isi, 'terbit' => $terbit];
                 flash(implode(' ', $err), 'err');
                 redirect(admin_url('artikel', $aid ? ['ubah' => $aid] : []));
             }
             if ($aid) {
-                $pdo->prepare('UPDATE artikel SET kategori = ?, judul = ?, tautan = ?, penulis = ?, tanggal = ?, gambar = ?, isi = ?, dibuat_oleh = ?, updated_at = ? WHERE id = ?')
-                    ->execute([$kat, $judul, $url, $penulis, $tgl, $gambar, $isi, $user['username'], db_now(), $aid]);
+                $pdo->prepare('UPDATE artikel SET kategori = ?, judul = ?, tautan = ?, penulis = ?, tanggal = ?, gambar = ?, isi = ?, terbit = ?, dibuat_oleh = ?, updated_at = ? WHERE id = ?')
+                    ->execute([$kat, $judul, $url, $penulis, $tgl, $gambar, $isi, $terbit, $user['username'], db_now(), $aid]);
                 flash('Artikel "' . $judul . '" diperbarui.');
             } else { // artikel baru tampil paling atas
                 $min = (int) $pdo->query('SELECT COALESCE(MIN(urutan), 0) FROM artikel')->fetchColumn();
-                $pdo->prepare('INSERT INTO artikel (kategori, judul, tautan, penulis, tanggal, gambar, isi, urutan, dibuat_oleh, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                    ->execute([$kat, $judul, $url, $penulis, $tgl, $gambar, $isi, $min - 1, $user['username'], db_now()]);
-                flash('Artikel "' . $judul . '" ditambahkan di urutan teratas.');
+                $pdo->prepare('INSERT INTO artikel (kategori, judul, tautan, penulis, tanggal, gambar, isi, terbit, urutan, dibuat_oleh, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                    ->execute([$kat, $judul, $url, $penulis, $tgl, $gambar, $isi, $terbit, $min - 1, $user['username'], db_now()]);
+                flash('Artikel "' . $judul . '" ditambahkan di urutan teratas.' . ($terbit > today() ? ' Tampil di situs mulai ' . tanggal($terbit) . '.' : ''));
             }
             redirect(admin_url('artikel'));
 
@@ -968,10 +1028,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($err) {
                 flash($err, 'err');
             } else {
-                $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $user['id']]);
+                $hash = password_hash($pw, PASSWORD_DEFAULT);
+                $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$hash, $user['id']]);
                 session_regenerate_id(true);
+                $_SESSION['sandi'] = sidik_sandi($hash);
                 sesi_cookie(); // tetap ingat perangkat ini dengan ID sesi baru
-                flash('Kata sandi diganti.');
+                flash('Kata sandi diganti. Perangkat lain yang masuk dengan akun ini otomatis keluar.');
             }
             redirect(admin_url('akun'));
 
@@ -1255,6 +1317,7 @@ if ($p === 'input') {
                     <span class="ikeg__name"><?= e($k['nama']) ?><?= $k['aktif'] ? '' : ' <small class="label mute">(nonaktif)</small>' ?></span>
                     <span class="ikeg__total tnum"><b data-keg-total><?= $ex ? num((int) $ex['jumlah']) : '–' ?></b> <small class="label">orang</small></span>
                   </summary>
+                  <input type="hidden" name="awal[<?= $id ?>]" value="<?= e(presensi_sidik_baris($ex)) ?>">
                   <?php if ($isLegacy): ?>
                     <input type="hidden" name="lama[<?= $id ?>]" value="1">
                     <p class="ikeg__legacy label" data-legacy="<?= (int) $ex['jumlah'] ?>">Data lama: total <?= num((int) $ex['jumlah']) ?> orang, belum dirinci. Isi tabel di bawah untuk menggantinya.</p>
@@ -1465,9 +1528,9 @@ function upload_field(string $name, string $label, string $value, string $accept
 if ($p === 'artikel') {
     $list = artikel_semua();
     $ubah = (int) ($_GET['ubah'] ?? 0);
-    $form = ['id' => 0, 'judul' => '', 'kategori' => ARTIKEL_KATEGORI[0], 'tautan' => '', 'penulis' => '', 'tanggal' => date('Y-m-d'), 'gambar' => '', 'isi' => ''];
+    $form = ['id' => 0, 'judul' => '', 'kategori' => ARTIKEL_KATEGORI[0], 'tautan' => '', 'penulis' => '', 'tanggal' => date('Y-m-d'), 'gambar' => '', 'isi' => '', 'terbit' => ''];
     if ($ubah) {
-        $st = $pdo->prepare('SELECT id, kategori, judul, tautan, penulis, tanggal, gambar, isi FROM artikel WHERE id = ?');
+        $st = $pdo->prepare('SELECT id, kategori, judul, tautan, penulis, tanggal, gambar, isi, terbit FROM artikel WHERE id = ?');
         $st->execute([$ubah]);
         $row = $st->fetch();
         if ($row) $form = $row; else $ubah = 0;
@@ -1494,6 +1557,7 @@ if ($p === 'artikel') {
                 </select></label>
               <label class="fld"><span class="label">Penulis</span><input name="penulis" maxlength="80" value="<?= e($form['penulis']) ?>" placeholder="mis. Pdt. Ricardo T. Sitorus"></label>
               <label class="fld"><span class="label">Tanggal</span><input name="tanggal" type="date" value="<?= e($form['tanggal']) ?>"></label>
+              <label class="fld"><span class="label">Tampil mulai (kosong = sekarang)</span><input name="terbit" type="date" value="<?= e($form['terbit']) ?>"></label>
             </div>
             <?= upload_field('gambar', 'Gambar sampul (opsional)', (string) $form['gambar'], 'image/*', 'Tampil di atas artikel dan saat tautan dibagikan.') ?>
             <?= editor_field((string) $form['isi'], 'Mulai menulis…') ?>
@@ -1516,7 +1580,7 @@ if ($p === 'artikel') {
                   <?php foreach ($list as $i => $a): $lokal = trim((string) $a['isi']) !== ''; ?>
                     <tr id="a<?= (int) $a['id'] ?>"<?= (int) $a['id'] === $ubah ? ' class="is-editing"' : '' ?>>
                       <td class="nowrap col-wide"><span class="label"><?= e($a['kategori']) ?></span></td>
-                      <td><small class="label mute col-narrow"><?= e($a['kategori']) ?></small><a href="<?= e($lokal ? konten_url('artikel', $a) : $a['tautan']) ?>" target="_blank" rel="noreferrer" class="link-pdf"><?= e($a['judul']) ?></a><?php if (!$lokal): ?> <small class="label mute">· tautan luar</small><?php endif; ?></td>
+                      <td><small class="label mute col-narrow"><?= e($a['kategori']) ?></small><a href="<?= e($a['terbit'] > today() ? admin_url('artikel', ['ubah' => $a['id']]) . '#form' : ($lokal ? konten_url('artikel', $a) : $a['tautan'])) ?>"<?= $a['terbit'] > today() ? '' : ' target="_blank" rel="noreferrer"' ?> class="link-pdf"><?= e($a['judul']) ?></a><?php if ($a['terbit'] > today()): ?> <small class="label red">· Tampil mulai <?= e(tanggal($a['terbit'], true)) ?></small><?php endif; ?><?php if (!$lokal): ?> <small class="label mute">· tautan luar</small><?php endif; ?></td>
                       <td class="mute nowrap col-wide"><small class="label"><?= e($a['dibuat_oleh'] ?: '—') ?></small><?= e($a['updated_at'] ? tanggal(substr($a['updated_at'], 0, 10), true) : '') ?></td>
                       <td class="acts">
                         <form method="post"><?= token_field() ?><input type="hidden" name="aksi" value="artikel_geser"><input type="hidden" name="arah" value="naik"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
@@ -1546,11 +1610,11 @@ if ($p === 'artikel') {
 /* Halaman: Warta                                                      */
 /* ================================================================== */
 if ($p === 'warta') {
-    $list = $pdo->query('SELECT id, tanggal, judul, file_pdf, isi, dibuat_oleh, updated_at FROM warta ORDER BY tanggal DESC, id DESC')->fetchAll();
+    $list = $pdo->query('SELECT id, tanggal, judul, file_pdf, isi, terbit, dibuat_oleh, updated_at FROM warta ORDER BY tanggal DESC, id DESC')->fetchAll();
     $ubah = (int) ($_GET['ubah'] ?? 0);
-    $form = ['id' => 0, 'judul' => '', 'tanggal' => date('Y-m-d', strtotime('next sunday')), 'file_pdf' => '', 'isi' => ''];
+    $form = ['id' => 0, 'judul' => '', 'tanggal' => date('Y-m-d', strtotime('next sunday')), 'file_pdf' => '', 'isi' => '', 'terbit' => ''];
     if ($ubah) {
-        $st = $pdo->prepare('SELECT id, tanggal, judul, file_pdf, isi FROM warta WHERE id = ?');
+        $st = $pdo->prepare('SELECT id, tanggal, judul, file_pdf, isi, terbit FROM warta WHERE id = ?');
         $st->execute([$ubah]);
         $row = $st->fetch();
         if ($row) $form = $row; else $ubah = 0;
@@ -1572,6 +1636,7 @@ if ($p === 'warta') {
             <label class="fld wform__judul"><span class="label">Judul</span><input name="judul" required maxlength="150" value="<?= e($form['judul']) ?>" placeholder="Warta Jemaat Minggu, 27 Desember 2026"></label>
             <div class="wform__meta">
               <label class="fld"><span class="label">Tanggal (Minggu)</span><input name="tanggal" type="date" required value="<?= e($form['tanggal']) ?>"></label>
+              <label class="fld"><span class="label">Tampil mulai (kosong = sekarang)</span><input name="terbit" type="date" value="<?= e($form['terbit']) ?>"></label>
             </div>
             <?= editor_field((string) $form['isi'], 'Pengumuman, jadwal pelayanan, kabar jemaat…') ?>
             <?= upload_field('file_pdf', 'Lampiran PDF (opsional)', (string) $form['file_pdf'], 'application/pdf', gd_siap() ? 'Unggah langsung ke folder Google Drive gereja (maks. 100 MB), atau tempel tautan.' : 'Maks. 4 MB. Bisa juga tempel tautan Google Drive.') ?>
@@ -1590,7 +1655,7 @@ if ($p === 'warta') {
                   <?php foreach ($list as $w): $lokal = trim((string) $w['isi']) !== ''; ?>
                     <tr<?= (int) $w['id'] === $ubah ? ' class="is-editing"' : '' ?>>
                       <td class="nowrap"><?= e(tanggal($w['tanggal'], true)) ?></td>
-                      <td><a href="<?= e($lokal ? konten_url('warta', $w) : $w['file_pdf']) ?>" target="_blank" rel="noreferrer" class="link-pdf"><?= e($w['judul']) ?></a><?php if ($w['file_pdf'] !== ''): ?> <small class="label mute">· PDF</small><?php endif; ?></td>
+                      <td><a href="<?= e($w['terbit'] > today() ? admin_url('warta', ['ubah' => $w['id']]) . '#form' : ($lokal ? konten_url('warta', $w) : $w['file_pdf'])) ?>"<?= $w['terbit'] > today() ? '' : ' target="_blank" rel="noreferrer"' ?> class="link-pdf"><?= e($w['judul']) ?></a><?php if ($w['terbit'] > today()): ?> <small class="label red">· Tampil mulai <?= e(tanggal($w['terbit'], true)) ?></small><?php endif; ?><?php if ($w['file_pdf'] !== ''): ?> <small class="label mute">· PDF</small><?php endif; ?></td>
                       <td class="mute nowrap col-wide"><small class="label"><?= e($w['dibuat_oleh'] ?: '—') ?></small><?= e($w['updated_at'] ? tanggal(substr($w['updated_at'], 0, 10), true) : '') ?></td>
                       <td class="acts">
                         <a href="<?= e(admin_url('warta', ['ubah' => $w['id']])) ?>#form" class="iconbtn" title="Ubah" aria-label="Ubah warta"><?= icon('edit') ?></a>
