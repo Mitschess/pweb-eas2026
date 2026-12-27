@@ -44,6 +44,7 @@ CREATE TABLE public.warta (
   dibuat_oleh text NOT NULL DEFAULT ''::text,
   updated_at text NOT NULL DEFAULT ''::text,
   isi text NOT NULL DEFAULT ''::text,  -- HTML dari editor, sudah disaring
+  terbit text NOT NULL DEFAULT ''::text, -- mulai tampil di situs ('' = langsung)
   CONSTRAINT warta_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.artikel (
@@ -58,6 +59,7 @@ CREATE TABLE public.artikel (
   penulis text NOT NULL DEFAULT ''::text,
   tanggal text NOT NULL DEFAULT ''::text,
   gambar text NOT NULL DEFAULT ''::text,
+  terbit text NOT NULL DEFAULT ''::text, -- mulai tampil di situs ('' = langsung)
   CONSTRAINT artikel_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.media (            -- gambar & PDF unggahan editor, disajikan di /media/{id}

@@ -120,6 +120,9 @@ function db(): PDO
     if (!db_has_table($conn, 'media')) { // dibuat dalam satu transaksi bersama kolom isi, jadi satu pengecekan cukup
         db_migrate_konten($conn); // warta & artikel ditulis langsung di situs, dengan gambar/PDF unggahan (20 Desember 2026)
     }
+    if (!db_has_column($conn, 'warta', 'terbit')) {
+        db_migrate_terbit($conn); // tulisan bisa dijadwalkan tampil (24 Desember 2026)
+    }
     db_migrasi_sekali($conn, 'hapus-konten-situs-lama', 'db_hapus_konten_lama'); // warta & artikel bawaan situs lama dibuang
     if (!db_has_column($conn, 'presensi', 'rincian')) {
         db_migrate_rincian($conn); // rincian peran × pria/wanita (Desember 2026)
@@ -444,6 +447,28 @@ function db_migrate_konten(PDO $pdo): void
     }
 }
 
+/** Kolom terbit di warta & artikel: tanggal mulai tampil di situs ('' = langsung tampil) */
+function db_migrate_terbit(PDO $pdo): void
+{
+    $pdo->beginTransaction();
+    try {
+        if (db_is_pg($pdo)) {
+            $pdo->query('SELECT pg_advisory_xact_lock(471102)');
+        }
+        foreach (['artikel', 'warta'] as $t) {
+            if (!db_column_exists($pdo, $t, 'terbit')) {
+                $pdo->exec("ALTER TABLE $t ADD COLUMN terbit TEXT NOT NULL DEFAULT ''");
+            }
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
 /** Seperti db_has_column, tetapi aman dipakai di dalam transaksi PostgreSQL (query gagal membatalkan transaksi) */
 function db_column_exists(PDO $pdo, string $table, string $column): bool
 {
@@ -489,17 +514,24 @@ function db_hapus_konten_lama(PDO $pdo): void
     $pdo->prepare('DELETE FROM artikel WHERE tautan LIKE ? OR tautan LIKE ?')->execute($lama);
 }
 
-/** Semua artikel untuk halaman publik dan dashboard, urut seperti di halaman */
+/** Semua artikel untuk dashboard (termasuk yang masih dijadwalkan), urut seperti di halaman */
 function artikel_semua(): array
 {
-    return db()->query('SELECT id, kategori, judul, tautan, urutan, penulis, tanggal, gambar, isi, dibuat_oleh, updated_at FROM artikel ORDER BY urutan, id')->fetchAll();
+    return db()->query('SELECT id, kategori, judul, tautan, urutan, penulis, tanggal, gambar, isi, terbit, dibuat_oleh, updated_at FROM artikel ORDER BY urutan, id')->fetchAll();
 }
 
-/** Warta terbaru untuk halaman publik, urut dari tanggal terbaru */
+/** Artikel untuk halaman publik: yang dijadwalkan belum ikut */
+function artikel_publik(): array
+{
+    return array_values(array_filter(artikel_semua(), fn($a) => $a['terbit'] <= date('Y-m-d')));
+}
+
+/** Warta terbaru untuk halaman publik (yang dijadwalkan belum ikut), urut dari tanggal terbaru */
 function warta_terbaru(int $limit = 0): array
 {
-    $sql = 'SELECT id, tanggal, judul, file_pdf, isi FROM warta ORDER BY tanggal DESC, id DESC' . ($limit > 0 ? ' LIMIT ' . $limit : '');
-    return db()->query($sql)->fetchAll();
+    $st = db()->prepare('SELECT id, tanggal, judul, file_pdf, isi FROM warta WHERE terbit <= ? ORDER BY tanggal DESC, id DESC' . ($limit > 0 ? ' LIMIT ' . $limit : ''));
+    $st->execute([date('Y-m-d')]);
+    return $st->fetchAll();
 }
 
 /** Waktu sekarang untuk kolom teks created_at / updated_at */
